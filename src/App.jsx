@@ -156,7 +156,8 @@ function App() {
   // ============================================================
   const currentHostname = window.location.hostname;
   const isLocalDev = currentHostname === 'localhost' || currentHostname === '127.0.0.1';
-  const isAdminDomain = currentHostname.startsWith('admin.') || (isLocalDev && location.pathname.startsWith('/admin'));
+  // admin.zyratechhub.com (production admin) and admin-staging.zyratechhub.com (staging admin)
+  const isAdminDomain = /^admin[.-]/.test(currentHostname) || (isLocalDev && location.pathname.startsWith('/admin'));
 
   // ============================================================
   // BRANCH 1 — ADMIN PORTAL  (admin.zyratechhub.com)
