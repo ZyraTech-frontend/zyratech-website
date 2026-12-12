@@ -202,11 +202,15 @@ export const jobsService = {
   },
 
   // Admin: Update application status
+  // Backend: PUT /api/admin/job-applications/:id/status  body { status, reviewNotes }
+  // Allowed statuses: 'approved' | 'rejected' | 'pending'. The UI's "hired" maps to 'approved'.
   updateApplicationStatus: async (applicationId, status, notes = '') => {
     try {
-      const response = await api.patch(`/admin/job-applications/${applicationId}`, { 
-        status, 
-        notes 
+      const STATUS_MAP = { hired: 'approved', accepted: 'approved', shortlisted: 'pending', reviewed: 'pending' };
+      const apiStatus = STATUS_MAP[status] || status;
+      const response = await api.put(`/admin/job-applications/${applicationId}/status`, {
+        status: apiStatus,
+        reviewNotes: notes || undefined
       });
       return response.data?.data || response.data;
     } catch (error) {

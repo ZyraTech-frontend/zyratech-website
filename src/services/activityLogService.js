@@ -10,7 +10,8 @@
 import axios from 'axios';
 
 // Activity Logs API base URL (different from main API)
-const ACTIVITY_LOGS_API_BASE = 'https://api.zyratechhub.com/api/admin/logs';
+// Built from VITE_API_BASE_URL so staging and local builds hit their own API (was hard-coded to production)
+const ACTIVITY_LOGS_API_BASE = `${(import.meta.env.VITE_API_BASE_URL || 'https://api.zyratechhub.com/api').trim().replace(/\/+$/, '')}/admin/logs`;
 
 /**
  * Get the authentication token

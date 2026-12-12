@@ -1,0 +1,91 @@
+# Frontend guide — `ZyraTech-website`
+
+One React app holds the **public website** and the **admin dashboard** (`/admin/*`). React 19, Vite 7, React Router 6,
+Redux Toolkit, Tailwind 4, Framer Motion, Axios. Hosted on AWS Amplify.
+
+## Folder layout
+
+```
+ZyraTech-website/
+├── src/
+│   ├── main.jsx, App.jsx        # routes: public pages (lazy-loaded) + /admin pages behind ProtectedRoute
+│   ├── pages/
+│   │   ├── public/              # website pages (home, about, training, jobs, blog, gallery, projects, contact…)
+│   │   └── admin/               # dashboard pages (one folder per area)
+│   ├── components/
+│   │   ├── pages/               # sections used by public pages
+│   │   └── admin/               # layout (sidebar, header), common, dashboard widgets, settings tabs, training
+│   ├── services/                # ALL API calls (one file per area); api.js = shared axios instance
+│   ├── store/                   # Redux: authSlice, coursesSlice, paymentsSlice, settingsSlice, uiSlice, usersSlice
+│   ├── hooks/                   # useAuth, usePermissions, useSettings, useActivityLogger
+│   ├── utils/                   # constants, permissions (old role list — C-011), permissionHelper, imageUrl
+│   ├── data/                    # static sample data: blog fallback, partnership form options, training courses (see C-024)
+│   └── test/                    # Vitest setup
+├── public/                      # images, robots.txt, sitemap
+├── scripts/generate-sitemap.js  # runs before every build
+├── amplify.yml                  # Amplify build + security/cache headers
+├── .github/workflows/ci.yml     # lint + build on push/PR to main and dev
+├── zyratech-postman-collection.json
+└── docs/platform/               # this documentation (master copy) + tools/
+```
+
+## How data flows
+
+`Page → service function (src/services/<area>Service.js) → api.js (adds Bearer token, refreshes on 401) → API`.
+Pages never build full URLs. The base URL comes from `VITE_API_BASE_URL`.
+
+## Services → backend area
+
+| Service | Backend area |
+| --- | --- |
+| `authService` | auth (login, 2FA, profile, sessions) |
+| `userService` | admin users |
+| `trainingService`, `trainingApplicationService` | courses, enrollments |
+| `paymentService` | payments, transactions, refunds |
+| `jobsService` | jobs, job applications |
+| `partnersService` | partnerships |
+| `contactInquiryService` | contact inquiries |
+| `newsletterService` | newsletter |
+| `blogService`, `galleryService`, `projectsService`, `projectRequestService`, `faqService`, `testimonialsService` | matching areas |
+| `contentService`, `heroService` | CMS items/pages |
+| `impactService`, `metricsService` | impact — **broken / mock (Q-001)** |
+| `settingsService`, `emailService` | settings, SMTP, email addresses/templates |
+| `dashboardService` | dashboard numbers, pending actions |
+| `activityLogService` | activity logs (super admin) |
+| `emailNotificationService` | no-op; the backend sends emails (D-008, C-006) |
+
+## The five states (D-021)
+
+Every data area shows loading (delayed grey skeleton), empty (one sentence, one action), error (plain words, reference
+code, Try again), populated and offline (banner; network buttons greyed out). Use `DataState` and friends from
+`src/components/states/`; rules, pattern and checklist: [guides/five-states.md](guides/five-states.md).
+
+## Where the admin is served
+
+`App.jsx` shows the admin portal when the host name starts with `admin.` or `admin-` (`admin.zyratechhub.com` = live,
+`admin-staging.zyratechhub.com` = staging); every other host shows the public site. Locally, open `/admin`. Branches and
+domains: `guides/staging.md` → Website branches.
+
+## Admin access in the UI
+
+`ProtectedRoute` lets in only logged-in admins. `usePermissions` / `permissions.js` hide menu items, but **the backend
+decides** what is allowed (`02-users-roles.md`). A 403 shows the backend's friendly message.
+
+## Build settings
+
+| Variable | Set by | Value |
+| --- | --- | --- |
+| `VITE_API_BASE_URL` | Amplify branch variable → `amplify.yml` → `.env`; locally `.env.local` | `main`, `production`: `https://api.zyratechhub.com/api`; `dev`: `https://staging-api.zyratechhub.com/api`; local: `http://localhost:5000/api`. `vite.config.js` passes it to the code as `__API_BASE_URL__` (D-020) |
+| `VITE_ENABLE_DYNAMIC_API` | `amplify.yml` | `true` |
+| `VITE_APP_NAME`, `VITE_APP_URL` | `amplify.yml` | app name; site URL per branch |
+
+## Scripts
+
+`npm run dev` (Vite) · `npm run build` (sitemap + build) · `npm run lint` · `npm test` (Vitest) · `npm run preview`.
+Image helpers: `optimize-images`, `webp-migration`.
+
+## Clean-up items in this repo
+
+Stray files in the root (build logs, `temp_*.jsx`, `update*.py`, `.bak`) — C-017. Dead service functions — C-007.
+Token logging in `api.js` — C-014. Admin Analytics and the regular-admin dashboard still read course figures from
+`src/data/trainingCourses.js` (sample data), not the API — C-024.

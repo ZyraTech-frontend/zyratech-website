@@ -14,9 +14,10 @@
 4. [Role-Based Access Control](#role-based-access-control)
 5. [Feature Modules by Role](#feature-modules-by-role)
 6. [Common Tasks & Workflows](#common-tasks--workflows)
-7. [Testing Scenarios](#testing-scenarios)
-8. [Troubleshooting](#troubleshooting)
-9. [Support & Resources](#support--resources)
+7. [System Actions & Notifications](#system-actions--notifications)
+8. [Testing Scenarios](#testing-scenarios)
+9. [Troubleshooting](#troubleshooting)
+10. [Support & Resources](#support--resources)
 
 ---
 
@@ -847,6 +848,388 @@ ADMIN ACTIONS:
 
 ---
 
+---
+
+## System Actions & Notifications
+
+**CRITICAL INFORMATION:** Every action taken in the admin portal triggers automatic email notifications to relevant stakeholders. This section documents exactly who gets notified when and what they receive.
+
+### Notification Architecture
+
+The system uses **AWS SES (Simple Email Service)** to send transactional and bulk emails. When an action is performed:
+
+1. **Action is triggered** in the admin panel
+2. **Backend processes the action** with role-based authorization
+3. **Email templates are rendered** with action-specific data
+4. **Emails are queued** in AWS SES
+5. **Recipients receive notifications** within 1-5 minutes
+
+---
+
+### Training Course Actions & Notifications
+
+#### Action 1: User Submits Training Course Application
+
+**Who Takes Action:** Student/User (from public website)  
+**Where:** Training course enrollment form  
+**Role Permission:** Public (no login required)
+
+**Stakeholders Notified:**
+
+| Recipient | Email Content | When Sent |
+|-----------|---------------|-----------|
+| **Student** | Application confirmation with reference ID | Immediately |
+| **Training Team (Admin)** | New application notification with applicant details | Immediately |
+| **Training Manager** | Pending application alert (dashboard notification) | Immediately |
+
+**Email Details:**
+- **To Student:** "Thank you for applying to [Course Name]. Your application ID is [ID]. We will review and get back to you within 2-3 business days."
+- **To Training Team:** "[Student Name] has applied for [Course Name]. Please review application and approve/reject."
+
+---
+
+#### Action 2: Admin Approves Course Application
+
+**Who Takes Action:** Admin/Super Admin  
+**Where:** Applications → Training Applications → Click applicant → Click "Approve"  
+**Role Permission:** Admin, Super Admin
+
+**Stakeholders Notified:**
+
+| Recipient | Email Content | When Sent |
+|-----------|---------------|-----------|
+| **Student** | Application approved! Course access details | Immediately |
+| **Training Team** | Enrollment confirmation for internal tracking | Immediately |
+| **Finance Team** (if paid course) | Invoice/payment details | Immediately |
+
+**Email Details:**
+- **To Student:** "Congratulations! Your application for [Course Name] has been approved. Your course starts on [Date]. Login to access: [course link]. Questions? Reply to this email."
+- **To Training Team:** "[Student Name] approved for [Course Name]. Enrollment ID: [ID]. Status changed from Pending → Active."
+
+---
+
+#### Action 3: Admin Rejects Course Application
+
+**Who Takes Action:** Admin/Super Admin  
+**Where:** Applications → Training Applications → Click applicant → Click "Reject"  
+**Role Permission:** Admin, Super Admin
+
+**Stakeholders Notified:**
+
+| Recipient | Email Content | When Sent |
+|-----------|---------------|-----------|
+| **Student** | Application rejected with reason | Immediately |
+| **Training Team** | Rejection confirmation for tracking | Immediately |
+
+**Email Details:**
+- **To Student:** "Thank you for your application to [Course Name]. We regret to inform you that your application was not approved at this time. Reason: [Admin's message]. Feel free to reapply in [X months]."
+
+---
+
+### Job Application Actions & Notifications
+
+#### Action 4: User Submits Job Application
+
+**Who Takes Action:** Job Applicant (from public website)  
+**Where:** Job posting page → Click "Apply Now"  
+**Role Permission:** Public (no login required)
+
+**Stakeholders Notified:**
+
+| Recipient | Email Content | When Sent |
+|-----------|---------------|-----------|
+| **Applicant** | Application confirmation with reference ID | Immediately |
+| **HR Team (Admin)** | New job application alert with resume attachment | Immediately |
+| **Hiring Manager** | Application received notification | Immediately |
+
+**Email Details:**
+- **To Applicant:** "We received your application for [Job Title]. Your reference number is [ID]. We will review and contact you within 1 week."
+- **To HR Team:** "New application received for [Job Title] from [Applicant Name]. Download resume: [link]. Application ID: [ID]."
+
+---
+
+#### Action 5: Admin Changes Job Application Status
+
+**Who Takes Action:** Admin/Super Admin  
+**Where:** Applications → Job Applications → Select status (Shortlisted, Interview, Offered, Rejected)  
+**Role Permission:** Admin, Super Admin
+
+**Stakeholders Notified:**
+
+| Recipient | Email Content | When Sent |
+|-----------|---------------|-----------|
+| **Applicant** | Status update with next steps | Immediately |
+| **HR Team** | Status change confirmation | Immediately |
+
+**Email Details:**
+- **To Applicant (if Shortlisted):** "Congratulations! Your application for [Job Title] has been shortlisted. Next steps: [Details]. Interview date: [Date]."
+- **To Applicant (if Rejected):** "Thank you for applying to [Job Title]. We appreciate your interest but have decided to move forward with other candidates."
+- **To HR Team:** "Job application status updated. [Applicant Name] - [Job Title] → [New Status]."
+
+---
+
+### Contact Inquiry Actions & Notifications
+
+#### Action 6: Customer Submits Contact Form
+
+**Who Takes Action:** Visitor (from public website)  
+**Where:** Contact Us page → Submit form  
+**Role Permission:** Public (no login required)
+
+**Stakeholders Notified:**
+
+| Recipient | Email Content | When Sent |
+|-----------|---------------|-----------|
+| **Customer** | Contact form received confirmation | Immediately |
+| **Support Team (Admin)** | New inquiry alert with customer details | Immediately |
+| **Department Lead** | Inquiry routed to relevant department | Immediately |
+
+**Email Details:**
+- **To Customer:** "We received your message: '[Subject]'. We will get back to you within 24 hours. Reference: [ID]."
+- **To Support Team:** "New inquiry from [Customer Name] ([Email]). Subject: [Subject]. Message: [Full text]. Please respond ASAP."
+
+---
+
+#### Action 7: Admin Replies to Contact Inquiry
+
+**Who Takes Action:** Admin/Super Admin  
+**Where:** Contact Inquiries → Select inquiry → Click "Reply"  
+**Role Permission:** Admin, Super Admin
+
+**Stakeholders Notified:**
+
+| Recipient | Email Content | When Sent |
+|-----------|---------------|-----------|
+| **Customer** | Admin's response message | Immediately |
+| **Support Team** | Reply confirmation for tracking | Immediately |
+
+**Email Details:**
+- **To Customer:** "[Admin Name] replied to your inquiry '[Subject]':\n\n[Admin's response message]\n\nIf you have more questions, reply to this email."
+- **Status Change:** Inquiry automatically marked as "Replied"
+
+---
+
+### Newsletter Actions & Notifications
+
+#### Action 8: User Subscribes to Newsletter
+
+**Who Takes Action:** Visitor (from public website)  
+**Where:** Website footer, blog, or landing pages  
+**Role Permission:** Public (no login required)
+
+**Stakeholders Notified:**
+
+| Recipient | Email Content | When Sent |
+|-----------|---------------|-----------|
+| **Subscriber** | Subscription confirmation (may include double opt-in link) | Immediately |
+| **Newsletter Team (Admin)** | New subscriber alert | Within 1 hour |
+
+**Email Details:**
+- **To Subscriber:** "Thank you for subscribing to our newsletter! You'll now receive our latest updates, tips, and exclusive offers. Manage your preferences: [link]"
+- **To Newsletter Team:** "New newsletter subscriber: [Email]. Total subscribers: [Count]."
+
+---
+
+#### Action 9: Admin Sends Newsletter Campaign
+
+**Who Takes Action:** Admin/Super Admin  
+**Where:** Newsletter → Click "Send Newsletter"  
+**Role Permission:** Admin, Super Admin
+
+**Stakeholders Notified:**
+
+| Recipient | Email Content | When Sent |
+|-----------|---------------|-----------|
+| **All Subscribers** | Newsletter content (subject, body, CTA links) | Scheduled time (or immediately) |
+| **Newsletter Team** | Campaign sent confirmation with analytics | Immediately after send |
+
+**Email Details:**
+- **To Subscribers:** "[Newsletter Subject] - [Content with images/links] - Unsubscribe: [link]"
+- **To Newsletter Team:** "Campaign sent to [X] subscribers. Subject: '[Subject]'. Open rate: [%]. Click rate: [%]."
+
+---
+
+### Payment Actions & Notifications
+
+#### Action 10: Payment Transaction Completed
+
+**Who Takes Action:** Customer (via payment gateway)  
+**Where:** Checkout page → Complete payment  
+**Role Permission:** Public (customer)
+
+**Stakeholders Notified:**
+
+| Recipient | Email Content | When Sent |
+|-----------|---------------|-----------|
+| **Customer** | Payment receipt with invoice details | Immediately |
+| **Finance Team (Admin)** | Payment confirmation for accounting | Immediately |
+| **Course/Service Team** | Revenue notification | Within 5 minutes |
+
+**Email Details:**
+- **To Customer:** "Payment Successful!\n\nAmount: [Amount]\nTransaction ID: [ID]\nCourse/Product: [Name]\nInvoice: [PDF link]\n\nAccess your purchase: [link]"
+- **To Finance Team:** "Payment received: [Amount] from [Customer Name]. Transaction ID: [ID]. Status: Completed. Invoice generated: [link]."
+
+---
+
+#### Action 11: Admin Processes Refund (Super Admin Only)
+
+**Who Takes Action:** Super Admin  
+**Where:** Payments → Click on transaction → Click "Process Refund"  
+**Role Permission:** Super Admin only
+
+**Stakeholders Notified:**
+
+| Recipient | Email Content | When Sent |
+|-----------|---------------|-----------|
+| **Customer** | Refund initiated notification | Immediately |
+| **Finance Team** | Refund confirmation for accounting | Immediately |
+| **Super Admin** | Refund processing confirmation | Immediately |
+
+**Email Details:**
+- **To Customer:** "Your refund has been processed!\n\nRefund Amount: [Amount]\nOriginal Transaction: [ID]\nRefund Status: Processing\nExpected in account: 3-5 business days"
+- **To Finance Team:** "Refund processed: [Amount] to [Customer Name]. Original transaction: [ID]. Refund ID: [ID]. Status: Processing."
+
+---
+
+### User Management Actions & Notifications (Super Admin)
+
+#### Action 12: Super Admin Creates New Admin User
+
+**Who Takes Action:** Super Admin  
+**Where:** Users → Click "+ New User"  
+**Role Permission:** Super Admin only
+
+**Stakeholders Notified:**
+
+| Recipient | Email Content | When Sent |
+|-----------|---------------|-----------|
+| **New Admin User** | Invitation email with login link and temp password | Immediately |
+| **Super Admin** | User creation confirmation | Immediately |
+| **IT/Security Team** | New user onboarding alert | Immediately |
+
+**Email Details:**
+- **To New User:** "Welcome to ZyraTech Admin Portal!\n\nYour account has been created.\nRole: [Role]\nDepartment: [Department]\n\nSet your password: [link]\n\nFirst login instructions: [guide link]"
+- **To Super Admin:** "New admin user created: [Name] ([Email]). Role: [Role]. Activation link sent to email."
+
+---
+
+#### Action 13: Super Admin Changes User Role
+
+**Who Takes Action:** Super Admin  
+**Where:** Users → Select user → Change Role → Save  
+**Role Permission:** Super Admin only
+
+**Stakeholders Notified:**
+
+| Recipient | Email Content | When Sent |
+|-----------|---------------|-----------|
+| **User** | Role change notification with new permissions | Immediately |
+| **Super Admin** | Role change confirmation for audit | Immediately |
+| **Security Team** | Permission change alert | Immediately |
+
+**Email Details:**
+- **To User:** "Your role in ZyraTech Admin Portal has been updated.\n\nPrevious Role: [Old Role]\nNew Role: [New Role]\n\nYour permissions have changed. New accessible features: [list]. Questions? Contact: [support email]"
+- **Status:** Activity logged in audit trail
+
+---
+
+### Content Publishing Actions & Notifications
+
+#### Action 14: Editor Creates Draft Course/Blog
+
+**Who Takes Action:** Editor  
+**Where:** Content → Courses/Blog → Click "+ New"  
+**Role Permission:** Editor, Admin, Super Admin
+
+**Stakeholders Notified:**
+
+| Recipient | Email Content | When Sent |
+|-----------|---------------|-----------|
+| **Content Manager (Admin)** | Draft notification for review | Within 1 hour |
+| **Editor** | Save confirmation (in-app only, no email) | Immediately |
+
+**Email Details:**
+- **To Content Manager:** "[Editor Name] created a draft [Content Type]: '[Title]'. Review and approve for publishing: [link]. Awaiting your action."
+
+---
+
+#### Action 15: Admin Publishes Content
+
+**Who Takes Action:** Admin/Super Admin  
+**Where:** Content section → Find draft → Click "Publish"  
+**Role Permission:** Admin, Super Admin
+
+**Stakeholders Notified:**
+
+| Recipient | Email Content | When Sent |
+|-----------|---------------|-----------|
+| **Editor** | Content published notification | Immediately |
+| **Marketing Team** | New content alert (for promotion) | Within 1 hour |
+| **Subscribers (if applicable)** | New course/blog notification | Within 1 hour |
+
+**Email Details:**
+- **To Editor:** "Your content has been published! '[Title]' is now live on the website: [link]. View analytics: [link]"
+- **To Marketing Team:** "New [content type] published: '[Title]'. Promote on social media: [details]"
+- **To Subscribers:** "Check out our new [content type]: '[Title]' - [description link]"
+
+---
+
+### System Notifications Summary Table
+
+**Quick Reference: Who Gets Notified When**
+
+| Action | Triggered By | Primary Recipients | Secondary Recipients |
+|--------|--------------|-------------------|----------------------|
+| Course Application Submit | Student | Student + Training Team | Finance (if paid) |
+| Course Approval | Admin | Student + Training Team | Finance |
+| Job Application Submit | Applicant | Applicant + HR Team | Hiring Manager |
+| Job Status Change | Admin | Applicant + HR Team | — |
+| Contact Form Submit | Customer | Customer + Support Team | Department Lead |
+| Contact Reply | Admin | Customer + Support Team | — |
+| Newsletter Subscribe | Subscriber | Subscriber + Newsletter Team | — |
+| Newsletter Send | Admin | All Subscribers | Newsletter Team |
+| Payment Completed | Customer | Customer + Finance Team | Course Team |
+| Refund Process | Super Admin | Customer + Finance Team | Super Admin |
+| New Admin User | Super Admin | New User + Super Admin | IT/Security |
+| Role Change | Super Admin | User + Super Admin | Security Team |
+| Draft Created | Editor | Content Manager | — |
+| Content Published | Admin | Editor + Marketing + Subscribers | — |
+
+---
+
+### Email Delivery & Troubleshooting
+
+**Typical Email Delivery Times:**
+- ✅ Transactional (instant): 0-2 minutes (applications, payments, replies)
+- ✅ Bulk (campaigns): 2-5 minutes (newsletters, notifications)
+- ⏱️ Scheduled: Delivered at specified time
+
+**If Recipients Don't Receive Emails:**
+1. Check spam/junk folder (often first place emails go)
+2. Verify email addresses are correct in user profiles
+3. Super Admin: Check SMTP settings in Settings → Email Configuration
+4. Check email gateway logs for bounced/failed sends
+5. Verify recipient has not unsubscribed (for newsletters)
+6. Contact backend team to check AWS SES delivery logs
+
+**Email Preferences:**
+- Users can manage their email preferences (Settings → Email Preferences)
+- Unsubscribe links available in all marketing/newsletter emails
+- Transactional emails (confirmations, passwords) cannot be unsubscribed
+
+---
+
+### Important Notes for Admin Team
+
+**Remember:**
+1. **Every action is logged** - All notifications are tracked for compliance and auditing
+2. **Email addresses matter** - Ensure all user profiles have correct email addresses
+3. **Bulk operations** - When sending newsletters or bulk actions, double-check recipients
+4. **Response times** - Customers expect responses within 24 hours (set team expectations)
+5. **Communication** - Some customers receive multiple emails; this is normal and expected
+6. **Archives** - All sent emails are archived in the system for compliance
+
+---
 ## Testing Scenarios
 
 Use these scenarios to test and validate the system. Test users have been created for each role.
@@ -1440,4 +1823,5 @@ Use these scenarios to test and validate the system. Test users have been create
 **Next Review Date:** February 19, 2027
 
 *This guide should be reviewed and updated every quarter or when significant features change.*
+
 
