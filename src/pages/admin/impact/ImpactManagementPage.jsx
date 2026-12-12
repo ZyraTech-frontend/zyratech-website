@@ -113,6 +113,7 @@ const METRIC_TYPE_CONFIG = {
 import contentService from '../../../services/contentService';
 import Loader from '../../../components/admin/shared/LoadingSpinner';
 
+import { DelayedSkeleton, ErrorState, SkeletonList } from '../../../components/states';
 // ... (keep conversions and icons configs)
 
 // Format number with commas
@@ -155,6 +156,8 @@ const ImpactManagementPage = () => {
     const [metrics, setMetrics] = useState([]);
     const [successStories, setSuccessStories] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
+    const [reloadKey, setReloadKey] = useState(0);
 
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('all');
@@ -165,6 +168,7 @@ const ImpactManagementPage = () => {
 
     useEffect(() => {
         const fetchData = async () => {
+            setLoadError(null);
             try {
                 const [metricsRes, storiesRes] = await Promise.all([
                     contentService.getImpactMetrics(),
@@ -173,6 +177,7 @@ const ImpactManagementPage = () => {
                 setMetrics(metricsRes.data);
                 setSuccessStories(storiesRes.data);
             } catch (error) {
+                setLoadError(error);
                 console.error("Failed to fetch impact data:", error);
                 dispatch(openConfirmDialog({
                     title: "Error",
@@ -184,7 +189,7 @@ const ImpactManagementPage = () => {
             }
         };
         fetchData();
-    }, [dispatch]);
+    }, [dispatch, reloadKey]);
 
     // Filter metrics
     const filteredMetrics = useMemo(() => {
@@ -303,7 +308,15 @@ const ImpactManagementPage = () => {
     if (loading) {
         return (
             <AdminLayout>
-                <Loader text="Loading impact data..." />
+                <DelayedSkeleton><SkeletonList /></DelayedSkeleton>
+            </AdminLayout>
+        );
+    }
+
+    if (loadError) {
+        return (
+            <AdminLayout>
+                <ErrorState error={loadError} onRetry={() => { setLoadError(null); setLoading(true); setReloadKey((n) => n + 1); }} />
             </AdminLayout>
         );
     }

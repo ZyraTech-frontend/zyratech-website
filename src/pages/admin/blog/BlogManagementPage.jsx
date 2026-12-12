@@ -33,6 +33,7 @@ import {
     ToggleRight
 } from 'lucide-react';
 
+import { TableStateRows } from '../../../components/states';
 // Status badge component
 const StatusBadge = ({ status = 'draft' }) => {
     const isPublished = status === 'published';
@@ -60,6 +61,7 @@ const BlogManagementPage = () => {
     // State management
     const [articles, setArticles] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
     const [actionLoadingId, setActionLoadingId] = useState(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -81,6 +83,7 @@ const BlogManagementPage = () => {
 
     // Fetch articles from live backend API
     const loadArticles = useCallback(async () => {
+        setLoadError(null);
         setLoading(true);
         try {
             const params = {
@@ -95,6 +98,7 @@ const BlogManagementPage = () => {
             setArticles(res.data || []);
             setPagination(res.pagination || { page: currentPage, limit: itemsPerPage, total: res.data?.length || 0, totalPages: 1 });
         } catch (err) {
+            setLoadError(err);
             console.error('Failed to load blog articles:', err);
             dispatch(addNotification({
                 type: 'error',
@@ -333,14 +337,7 @@ const BlogManagementPage = () => {
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-100">
-                                    {loading ? (
-                                        <tr>
-                                            <td colSpan="6" className="px-6 py-16 text-center">
-                                                <Loader2 size={32} className="animate-spin text-[#004fa2] mx-auto mb-2" />
-                                                <p className="text-xs text-gray-500">Loading articles from live database...</p>
-                                            </td>
-                                        </tr>
-                                    ) : articles.length > 0 ? (
+                                    {articles.length > 0 && !loadError ? (
                                         articles.map((article) => {
                                             const isActionLoading = actionLoadingId === article.id;
                                             return (
@@ -457,30 +454,8 @@ const BlogManagementPage = () => {
                                             );
                                         })
                                     ) : (
-                                        <tr>
-                                            <td colSpan="6" className="px-6 py-14 text-center">
-                                                <FileText size={42} className="mx-auto text-gray-300 mb-2" />
-                                                <p className="text-sm font-semibold text-gray-700">No articles found</p>
-                                                <p className="text-xs text-gray-500 mt-1">
-                                                    {searchQuery || selectedCategory !== 'all' || selectedStatus !== 'all'
-                                                        ? 'Try clearing your filters or search terms.'
-                                                        : 'Get started by creating your first blog article!'}
-                                                </p>
-                                                <button
-                                onClick={() => {
-                                    if (!canCreateBlog) {
-                                        handlePermissionDenied();
-                                        return;
-                                    }
-                                    navigate('/admin/blog/new');
-                                }}
-                                                    className="mt-4 inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#004fa2] text-white text-xs font-semibold rounded-lg hover:bg-blue-800 transition-colors shadow-xs"
-                                                >
-                                                    <Plus size={14} />
-                                                    Create Article
-                                                </button>
-                                            </td>
-                                        </tr>
+                                        <TableStateRows colSpan={6} loading={loading} error={loadError} onRetry={loadArticles}
+    empty={searchQuery || selectedCategory !== 'all' || selectedStatus !== 'all' ? { message: 'No articles match these filters.' } : { message: 'No articles yet.', actionLabel: 'Create article', onAction: () => (canCreateBlog ? navigate('/admin/blog/new') : handlePermissionDenied()) }} />
                                     )}
                                 </tbody>
                             </table>

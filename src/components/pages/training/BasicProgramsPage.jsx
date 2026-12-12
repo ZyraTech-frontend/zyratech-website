@@ -11,6 +11,7 @@ import { getCourseImageUrl } from '../../../utils/imageUrl';
 import TrainingBreadcrumb from './TrainingBreadcrumb';
 import useSEO from '../../../hooks/useSEO';
 
+import { DataState } from '../../states';
 const BasicProgramsPage = () => {
   useSEO({
     title: 'Basic Training Programs',
@@ -34,6 +35,7 @@ const BasicProgramsPage = () => {
   const [basicPrograms, setBasicPrograms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
@@ -53,7 +55,7 @@ const BasicProgramsPage = () => {
       } catch (err) {
         console.error('Failed to fetch courses from backend:', err);
         if (isMounted) {
-          setError('Unable to load courses. Please try again later.');
+          setError(err);
           setBasicPrograms([]);
         }
       } finally {
@@ -65,7 +67,7 @@ const BasicProgramsPage = () => {
     
     loadCourses();
     return () => { isMounted = false; };
-  }, []);
+  }, [reloadKey]);
 
   return (
     <div className="min-h-screen bg-white">
@@ -163,25 +165,22 @@ const BasicProgramsPage = () => {
             </p>
           </motion.div>
 
-          {/* Error State */}
-          {error && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
-              <p className="text-red-800 font-medium">{error}</p>
-            </div>
-          )}
 
-          {/* Loading State */}
-          {loading && (
-            <CourseGridSkeleton count={6} />
-          )}
 
-          {/* Empty State */}
-          {!loading && basicPrograms.length === 0 && !error && (
-            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6 text-center">
-              <p className="text-yellow-800 font-medium">No basic programs available from backend. Please contact support.</p>
-            </div>
-          )}
 
+          {/* Five states: loading / error / empty (grid below is the populated state) */}
+          {(loading || error || basicPrograms.length === 0) && (
+              <DataState
+                  loading={loading}
+                  error={error}
+                  isEmpty={true}
+                  onRetry={() => { setLoading(true); setReloadKey((n) => n + 1); }}
+                  skeleton={<CourseGridSkeleton count={6} />}
+                  empty={{ message: 'No basic programmes are open right now. Check back soon, or contact us to ask about the next intake.' }}
+              >
+                  {null}
+              </DataState>
+          )}
           {/* Programs Grid */}
           {!loading && basicPrograms.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

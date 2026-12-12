@@ -20,6 +20,7 @@ import contentService from '../../../services/contentService';
 import { addNotification } from '../../../store/slices/uiSlice';
 import { useActivityLogger } from '../../../hooks/useActivityLogger';
 
+import { DelayedSkeleton, ErrorState, SkeletonForm } from '../../../components/states';
 const MILESTONE_ICONS = [
     { value: 'CheckCircle', label: 'Check Circle', icon: CheckCircle },
     { value: 'Flag', label: 'Flag', icon: Flag },
@@ -47,6 +48,8 @@ const MilestoneFormPage = () => {
     const { logAction } = useActivityLogger();
     
     const [loading, setLoading] = useState(!!id);
+    
+    const [loadError, setLoadError] = useState(null);
     const [saving, setSaving] = useState(false);
     const [formData, setFormData] = useState({
         title: '',
@@ -62,6 +65,7 @@ const MilestoneFormPage = () => {
     }, [id]);
 
     const fetchMilestone = async () => {
+        setLoadError(null);
         try {
             setLoading(true);
             // contentService.getMilestone already returns the milestone object directly
@@ -72,8 +76,8 @@ const MilestoneFormPage = () => {
                 icon: milestone.icon || 'CheckCircle'
             });
         } catch (err) {
+            setLoadError(err);
             console.error('Error fetching milestone:', err);
-            setError('Failed to load milestone');
         } finally {
             setLoading(false);
         }
@@ -150,11 +154,8 @@ const MilestoneFormPage = () => {
                 </div>
 
                 {/* Loading State */}
-                {loading && (
-                    <div className="bg-white rounded-xl border border-gray-200 p-12 flex items-center justify-center">
-                        <Loader className="animate-spin text-[#004fa2]" size={32} />
-                    </div>
-                )}
+                {loading && <DelayedSkeleton minHeight="min-h-[16rem]"><SkeletonForm /></DelayedSkeleton>}
+                {!loading && loadError && <ErrorState error={loadError} onRetry={() => fetchMilestone()} />}
 
                 {/* Error Message */}
                 {error && (
@@ -164,7 +165,7 @@ const MilestoneFormPage = () => {
                 )}
 
                 {/* Form */}
-                {!loading && (
+                {!loading && !loadError && (
                     <form onSubmit={handleSubmit} className="space-y-6">
                         <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm space-y-6">
                             {/* Title */}

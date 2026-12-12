@@ -2,7 +2,7 @@ import axios from 'axios';
 
 // API base URL comes from the build (Amplify branch settings / amplify.yml). Only stray ')' and whitespace are cleaned;
 // staging URLs are NOT rewritten to production (see docs/platform/guides/staging.md).
-const rawBaseURL = /* global __API_BASE_URL__ */ __API_BASE_URL__ || import.meta.env.VITE_API_BASE_URL || 'https://api.zyratechhub.com/api';
+const rawBaseURL = /* global __API_BASE_URL__ */ (typeof __API_BASE_URL__ !== 'undefined' && __API_BASE_URL__) || import.meta.env.VITE_API_BASE_URL || 'https://api.zyratechhub.com/api';
 const baseURL = (rawBaseURL || '')
   .replace(/\)+$/, '')
   .trim() || 'https://api.zyratechhub.com/api';
@@ -46,6 +46,18 @@ export const clearAuthStorage = () => {
   localStorage.removeItem('refreshToken');
   localStorage.removeItem('user');
 };
+
+// Five states — Offline: don't send requests without a connection; fail fast with a clear, recognisable error
+// (code OFFLINE) that ErrorState shows as "You're offline" and DataState uses to keep loaded content on screen.
+api.interceptors.request.use((config) => {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    const offlineError = new Error('You are offline. Connect to the internet and try again.');
+    offlineError.code = 'OFFLINE';
+    offlineError.config = config;
+    return Promise.reject(offlineError);
+  }
+  return config;
+});
 
 // Request interceptor to attach bearer token
 api.interceptors.request.use(

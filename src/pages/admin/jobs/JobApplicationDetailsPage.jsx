@@ -28,12 +28,15 @@ import {
     Users
 } from 'lucide-react';
 
+import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
 const JobApplicationDetailsPage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const dispatch = useDispatch();
     const [application, setApplication] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
+    const [reloadKey, setReloadKey] = useState(0);
     const [error, setError] = useState(null);
     const [activeTab, setActiveTab] = useState('overview');
     const [previewOpen, setPreviewOpen] = useState(false);
@@ -44,6 +47,7 @@ const JobApplicationDetailsPage = () => {
         let isMounted = true;
 
         const loadApplication = async () => {
+            setLoadError(null);
             try {
                 setError(null);
                 console.log('Fetching application details for ID:', id);
@@ -92,6 +96,7 @@ const JobApplicationDetailsPage = () => {
                     console.log('✅ Application loaded:', mappedApp);
                 }
             } catch (err) {
+                setLoadError(err);
                 console.error('Failed to fetch application:', err);
                 if (isMounted) {
                     setError('Failed to load application details');
@@ -106,15 +111,20 @@ const JobApplicationDetailsPage = () => {
 
         loadApplication();
         return () => { isMounted = false; };
-    }, [id]);
+    }, [id, reloadKey]);
 
     if (loading) {
         return (
             <AdminLayout>
-                <div className="flex flex-col items-center justify-center min-h-[60vh]">
-                    <Loader size={48} className="text-[#004fa2] animate-spin mb-4" />
-                    <h2 className="text-lg font-semibold text-gray-900">Loading application details...</h2>
-                </div>
+                <DelayedSkeleton><SkeletonDetail /></DelayedSkeleton>
+            </AdminLayout>
+        );
+    }
+
+    if (loadError) {
+        return (
+            <AdminLayout>
+                <ErrorState error={loadError} onRetry={() => { setLoadError(null); setLoading(true); setReloadKey((n) => n + 1); }} />
             </AdminLayout>
         );
     }

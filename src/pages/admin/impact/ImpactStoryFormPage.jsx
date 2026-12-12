@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import impactService from '../../../services/impactService';
 
+import { DelayedSkeleton, ErrorState, SkeletonForm } from '../../../components/states';
 const ImpactStoryFormPage = () => {
     const dispatch = useDispatch();
     const { userPermissions, userRole } = useAuth();
@@ -41,6 +42,8 @@ const ImpactStoryFormPage = () => {
 
     const [story, setStory] = useState(null);
     const [loading, setLoading] = useState(isEditing);
+    const [loadError, setLoadError] = useState(null);
+    const [reloadKey, setReloadKey] = useState(0);
     const [submitting, setSubmitting] = useState(false);
     const [errors, setErrors] = useState({});
 
@@ -61,6 +64,7 @@ const ImpactStoryFormPage = () => {
     useEffect(() => {
         if (isEditing) {
             const loadStory = async () => {
+                setLoadError(null);
                 try {
                     const data = await impactService.fetchSuccessStory(id);
                     if (data) {
@@ -79,6 +83,7 @@ const ImpactStoryFormPage = () => {
                         });
                     }
                 } catch (error) {
+                    setLoadError(error);
                     console.error('Error loading story:', error);
                     setErrors({ submit: 'Failed to load story' });
                 } finally {
@@ -87,7 +92,7 @@ const ImpactStoryFormPage = () => {
             };
             loadStory();
         }
-    }, [isEditing, id]);
+    }, [isEditing, id, reloadKey]);
 
     const validateForm = () => {
         const newErrors = {};
@@ -154,9 +159,15 @@ const ImpactStoryFormPage = () => {
     if (loading) {
         return (
             <AdminLayout>
-                <div className="flex items-center justify-center min-h-screen">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#004fa2]"></div>
-                </div>
+                <DelayedSkeleton><SkeletonForm /></DelayedSkeleton>
+            </AdminLayout>
+        );
+    }
+
+    if (loadError) {
+        return (
+            <AdminLayout>
+                <ErrorState error={loadError} onRetry={() => { setLoadError(null); setLoading(true); setReloadKey((n) => n + 1); }} />
             </AdminLayout>
         );
     }

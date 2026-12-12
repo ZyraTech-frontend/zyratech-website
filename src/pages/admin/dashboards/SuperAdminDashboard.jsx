@@ -25,6 +25,7 @@ import AttentionCarousel from '../../../components/admin/dashboard/AttentionCaro
 
 import dashboardService from '../../../services/dashboardService';
 
+import { DelayedSkeleton, ErrorState, SkeletonStats, SkeletonCards } from '../../../components/states';
 const SuperAdminDashboard = ({ user }) => {
     const navigate = useNavigate();
     const [loading, setLoading] = useState(true);
@@ -100,7 +101,7 @@ const SuperAdminDashboard = ({ user }) => {
             console.log('[Dashboard] Analytics - Growth:', analyticsDataRes.growth);
         } catch (error) {
             console.error('[Dashboard] Error fetching data:', error);
-            setError('Failed to load dashboard data. Please try refreshing.');
+            setError(error);
         } finally {
             setLoading(false);
         }
@@ -122,11 +123,13 @@ const SuperAdminDashboard = ({ user }) => {
 
     if (loading) {
         return (
-            <div className="flex items-center justify-center h-96">
-                <div className="text-center">
-                    <RefreshCw className="animate-spin text-[#004fa2] mx-auto mb-4" size={40} />
-                    <p className="text-gray-600">Loading dashboard...</p>
-                </div>
+            <div className="px-6 py-6 max-w-[1600px] mx-auto">
+                <DelayedSkeleton>
+                    <div className="space-y-6">
+                        <SkeletonStats />
+                        <SkeletonCards count={3} />
+                    </div>
+                </DelayedSkeleton>
             </div>
         );
     }
@@ -192,21 +195,7 @@ const SuperAdminDashboard = ({ user }) => {
 
             <div className="px-6 max-w-[1600px] mx-auto">
                 {/* Error Alert */}
-                {error && (
-                    <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6 flex items-start gap-3">
-                        <AlertCircle className="text-red-600 flex-shrink-0 mt-0.5" size={20} />
-                        <div className="flex-1">
-                            <h3 className="font-semibold text-red-900 mb-1">Error Loading Dashboard</h3>
-                            <p className="text-sm text-red-800">{error}</p>
-                        </div>
-                        <button 
-                            onClick={fetchDashboardData}
-                            className="text-sm font-medium text-red-600 hover:text-red-800"
-                        >
-                            Retry
-                        </button>
-                    </div>
-                )}
+                {error && <ErrorState error={error} onRetry={() => fetchDashboardData()} />}
 
                 {/* Items Requiring Attention - Auto-Rotating Carousel */}
                 {((stats.pendingKYC || 0) > 0 || (stats.pendingApplications || 0) > 0 || (stats.enrollments?.pending || 0) > 0 || (stats.unreadInquiries || 0) > 0) && (

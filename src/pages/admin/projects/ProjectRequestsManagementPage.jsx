@@ -43,6 +43,7 @@ import {
     ArrowRight,
 } from 'lucide-react';
 
+import { DataState, SkeletonTable } from '../../../components/states';
 // Status configuration for project requests
 const STATUS_CONFIG = {
     'pending': { label: 'Pending', color: 'bg-amber-100 text-amber-700 border-amber-200', icon: Clock, bg: 'bg-amber-50' },
@@ -133,7 +134,7 @@ const ProjectRequestsManagementPage = () => {
             setRequests(response.requests || []);
         } catch (err) {
             console.error('Failed to fetch project requests:', err);
-            setError(err.message || 'Failed to load project requests');
+            setError(err);
             dispatch(addNotification({
                 type: 'error',
                 message: 'Failed to load project requests from server'
@@ -303,29 +304,7 @@ const ProjectRequestsManagementPage = () => {
     return (
         <AdminLayout>
             <div className="space-y-3 md:space-y-6 pb-8">
-                {/* Error Alert */}
-                {error && (
-                    <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-start gap-3">
-                        <AlertCircle className="text-red-600 flex-shrink-0 mt-0.5" size={18} />
-                        <div>
-                            <h3 className="font-semibold text-red-900">Error Loading Requests</h3>
-                            <p className="text-sm text-red-700 mt-1">{error}</p>
-                        </div>
-                    </div>
-                )}
 
-                {/* Loading State */}
-                {loading && (
-                    <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 flex items-center gap-3">
-                        <div className="animate-spin">
-                            <Clock className="text-blue-600" size={18} />
-                        </div>
-                        <div>
-                            <p className="font-semibold text-blue-900">Loading requests...</p>
-                            <p className="text-sm text-blue-700">Fetching project requests from the server</p>
-                        </div>
-                    </div>
-                )}
 
                 {/* Page Header */}
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center bg-white p-2 md:p-4 rounded-xl border border-gray-100 shadow-sm gap-3 mb-4">
@@ -410,25 +389,14 @@ const ProjectRequestsManagementPage = () => {
                 </div>
 
                 {/* Requests Table */}
-                {loading || error ? (
-                    <div className="bg-white rounded-xl p-12 text-center shadow-sm border border-gray-100">
-                        <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                            {loading ? (
-                                <Clock className="text-gray-400 animate-spin" size={28} />
-                            ) : (
-                                <AlertCircle className="text-red-400" size={28} />
-                            )}
-                        </div>
-                        <h3 className="text-lg font-semibold text-gray-900 mb-2">{loading ? 'Loading Requests' : 'Error Loading Requests'}</h3>
-                        <p className="text-sm text-gray-500">{loading ? 'Fetching project requests from the server...' : error}</p>
-                    </div>
-                ) : paginatedRequests.length === 0 ? (
-                    <div className="bg-white rounded-xl p-12 text-center shadow-sm border border-gray-100">
-                        <Inbox className="text-gray-300 mx-auto mb-4" size={48} />
-                        <h3 className="text-lg font-semibold text-gray-900 mb-2">No Requests Found</h3>
-                        <p className="text-sm text-gray-500">No project requests match your current filters.</p>
-                    </div>
-                ) : (
+                <DataState
+                    loading={loading}
+                    error={error}
+                    isEmpty={paginatedRequests.length === 0}
+                    onRetry={fetchRequests}
+                    skeleton={<SkeletonTable />}
+                    empty={requests.length > 0 ? { message: 'No requests match these filters.', actionLabel: 'Reset filters', onAction: resetFilters } : { message: 'No project requests yet. Requests from the website will appear here.' }}
+                >
                     <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
                         {/* Desktop Table View */}
                         <div className="hidden md:block overflow-x-auto">
@@ -704,7 +672,7 @@ const ProjectRequestsManagementPage = () => {
                             </div>
                         )}
                     </div>
-                )}
+                </DataState>
 
                 {/* Status Update Modal */}
                 {statusModal && (

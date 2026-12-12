@@ -38,10 +38,11 @@ import {
 } from 'lucide-react';
 import PaymentSettingsTab from '../../../components/admin/settings/PaymentSettingsTab';
 
+import { ErrorState } from '../../../components/states';
 const SettingsPage = () => {
   const dispatch = useDispatch();
   const { userPermissions, userRole } = useAuth();
-  const { values: settings, loading } = useSelector((state) => state.settings);
+  const { values: settings, loading, error: settingsError } = useSelector((state) => state.settings);
   const [activeTab, setActiveTab] = useState('branding');
   const [formData, setFormData] = useState({});
   // Permission checks
@@ -140,6 +141,14 @@ const SettingsPage = () => {
     return (
       <AdminLayout>
         <LoadingSpinner text="Loading settings..." />
+      </AdminLayout>
+    );
+  }
+
+  if (settingsError && !formData.siteName) {
+    return (
+      <AdminLayout>
+        <ErrorState error={settingsError} onRetry={() => dispatch(fetchSettings())} />
       </AdminLayout>
     );
   }

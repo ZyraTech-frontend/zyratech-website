@@ -49,6 +49,7 @@ import {
     Award
 } from 'lucide-react';
 
+import { DataState, SkeletonCards } from '../../../components/states';
 // Category colors and labels
 const CATEGORY_CONFIG = {
     'Transportation': { label: 'Transportation', color: 'bg-blue-100 text-blue-700 border-blue-200', icon: Zap },
@@ -126,6 +127,7 @@ const ProjectsManagementPage = () => {
     const [projects, setProjects] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [reloadKey, setReloadKey] = useState(0);
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('all');
     const [selectedStatus, setSelectedStatus] = useState('all');
@@ -154,7 +156,7 @@ const ProjectsManagementPage = () => {
                 setProjects(normalizedProjects);
             } catch (err) {
                 console.error('Failed to fetch projects:', err);
-                setError(err.message || 'Failed to load projects');
+                setError(err);
                 dispatch(addNotification({
                     type: 'error',
                     message: 'Failed to load projects from server'
@@ -165,7 +167,7 @@ const ProjectsManagementPage = () => {
         };
 
         fetchProjects();
-    }, [dispatch]);
+    }, [dispatch, reloadKey]);
 
     // Filter and search projects
     const filteredProjects = useMemo(() => {
@@ -306,29 +308,7 @@ const ProjectsManagementPage = () => {
     return (
         <AdminLayout>
             <div className="space-y-3 md:space-y-6 pb-8">
-                {/* Error Alert */}
-                {error && (
-                    <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-start gap-3">
-                        <AlertCircle className="text-red-600 flex-shrink-0 mt-0.5" size={18} />
-                        <div>
-                            <h3 className="font-semibold text-red-900">Error Loading Projects</h3>
-                            <p className="text-sm text-red-700 mt-1">{error}</p>
-                        </div>
-                    </div>
-                )}
 
-                {/* Loading State */}
-                {loading && (
-                    <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 flex items-center gap-3">
-                        <div className="animate-spin">
-                            <Clock className="text-blue-600" size={18} />
-                        </div>
-                        <div>
-                            <p className="font-semibold text-blue-900">Loading projects...</p>
-                            <p className="text-sm text-blue-700">Fetching your projects from the server</p>
-                        </div>
-                    </div>
-                )}
 
                 {/* Page Header */}
                 {/* Page Header & Actions */}
@@ -433,19 +413,15 @@ const ProjectsManagementPage = () => {
                 </div>
 
                 {/* Projects Grid/List */}
-                {loading || error ? (
-                    <div className="bg-white rounded-xl p-12 text-center shadow-sm border border-gray-100">
-                        <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                            {loading ? (
-                                <Clock className="text-gray-400 animate-spin" size={28} />
-                            ) : (
-                                <AlertCircle className="text-red-400" size={28} />
-                            )}
-                        </div>
-                        <h3 className="text-lg font-semibold text-gray-900 mb-2">{loading ? 'Loading Projects' : 'Error Loading Projects'}</h3>
-                        <p className="text-sm text-gray-500">{loading ? 'Fetching your projects from the server...' : error}</p>
-                    </div>
-                ) : viewMode === 'grid' ? (
+                <DataState
+                    loading={loading}
+                    error={error}
+                    isEmpty={filteredProjects.length === 0}
+                    onRetry={() => setReloadKey((n) => n + 1)}
+                    skeleton={<SkeletonCards count={8} columns="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" withImage />}
+                    empty={projects.length > 0 ? { message: 'No projects match these filters.', actionLabel: 'Reset filters', onAction: resetFilters } : { message: 'No projects yet.', actionLabel: 'Add project', onAction: () => (canCreateProject ? handleAddNew() : handlePermissionDenied()) }}
+                >
+                {viewMode === 'grid' ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
                         {paginatedProjects.map((project) => (
                             <div key={project.id} className="bg-white rounded-xl shadow-sm border border-gray-100 flex flex-col hover:border-[#004fa2] transition-colors group p-2">
@@ -612,25 +588,8 @@ const ProjectsManagementPage = () => {
                         </div>
                     </div>
                 )}
+                </DataState>
 
-                {/* Empty State */}
-                {!loading && !error && filteredProjects.length === 0 && (
-                    <div className="bg-white rounded-xl p-12 text-center shadow-sm border border-gray-100">
-                        <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                            <FolderKanban className="text-gray-400" size={28} />
-                        </div>
-                        <h3 className="text-lg font-semibold text-gray-900 mb-2">No projects found</h3>
-                        <p className="text-sm text-gray-500 mb-4">
-                            Try adjusting your search or filter criteria
-                        </p>
-                        <button
-                            onClick={resetFilters}
-                            className="px-4 py-2 text-sm text-[#004fa2] hover:bg-blue-50 rounded-lg transition-colors font-medium"
-                        >
-                            Reset Filters
-                        </button>
-                    </div>
-                )}
 
                 {/* Pagination */}
                 {totalPages > 1 && (

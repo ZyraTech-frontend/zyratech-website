@@ -35,6 +35,7 @@ import {
 import newsletterService from '../../../services/newsletterService';
 import { ALL_TEMPLATES } from '../../../components/admin/newsletter/NewsletterTemplates';
 
+import { DataState, SkeletonCards } from '../../../components/states';
 // Status configuration
 const STATUS_CONFIG = {
     'subscribed': {
@@ -75,6 +76,7 @@ const NewsletterManagementPage = () => {
     const [subscribers, setSubscribers] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [reloadKey, setReloadKey] = useState(0);
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
     const [currentPage, setCurrentPage] = useState(1);
@@ -134,9 +136,7 @@ const NewsletterManagementPage = () => {
                 setSubscribers(Array.isArray(data) ? data : []);
             } catch (err) {
                 console.error('[Admin Newsletter] Error:', err);
-                setError(err.response?.status === 404 
-                    ? 'Newsletter API endpoint not available. Please check with backend team.'
-                    : err.message || 'Failed to load subscribers. Please try again.');
+                setError(err);
                 setSubscribers([]);
             } finally {
                 setLoading(false);
@@ -144,7 +144,7 @@ const NewsletterManagementPage = () => {
         };
 
         fetchSubscribers();
-    }, [currentPage, itemsPerPage, statusFilter, searchTerm]);
+    }, [currentPage, itemsPerPage, statusFilter, searchTerm, reloadKey]);
 
     // Remove local filtering since backend now handles it
     const filteredSubscribers = useMemo(() => {
@@ -326,24 +326,7 @@ const NewsletterManagementPage = () => {
                 </div>
 
                 {/* Loading State */}
-                {loading ? (
-                    <div className="col-span-full py-12 text-center bg-white rounded-xl border border-gray-100">
-                        <Loader2 className="w-8 h-8 animate-spin text-[#004fa2] mx-auto mb-3" />
-                        <p className="text-gray-600">Loading subscribers...</p>
-                    </div>
-                ) : error ? (
-                    <div className="col-span-full py-12 text-center bg-red-50 rounded-xl border border-red-200">
-                        <XCircle className="w-8 h-8 text-red-600 mx-auto mb-3" />
-                        <p className="text-red-700 font-semibold">{error}</p>
-                        <p className="text-red-600 text-sm mt-2">
-                            Backend endpoint: GET /api/admin/newsletter/
-                        </p>
-                    </div>
-                ) : subscribers.length === 0 ? (
-                    <div className="col-span-full py-12 text-center text-gray-500 bg-white rounded-xl border border-gray-100">
-                        No subscribers found
-                    </div>
-                ) : (
+                {paginatedSubscribers.length > 0 && !error ? (
                     paginatedSubscribers.map((subscriber) => {
                         const statusConfig = STATUS_CONFIG[subscriber.status];
                         const StatusIcon = statusConfig?.icon;
@@ -382,6 +365,19 @@ const NewsletterManagementPage = () => {
                             </div>
                         );
                     })
+                ) : (
+                    <div className="col-span-full">
+<DataState
+                            loading={loading}
+                            error={error}
+                            isEmpty={true}
+                            onRetry={() => setReloadKey((n) => n + 1)}
+                            skeleton={<SkeletonCards count={6} />}
+                            empty={searchTerm || statusFilter !== 'all' ? { message: 'No subscribers match these filters.' } : { message: 'No subscribers yet. People who sign up on the website will appear here.' }}
+                        >
+                        {null}
+                        </DataState>
+                    </div>
                 )}
 
                 {/* Pagination Footer */}

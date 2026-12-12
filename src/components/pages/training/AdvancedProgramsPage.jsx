@@ -11,6 +11,7 @@ import { getCourseImageUrl } from '../../../utils/imageUrl';
 import TrainingBreadcrumb from './TrainingBreadcrumb';
 import useSEO from '../../../hooks/useSEO';
 
+import { DataState } from '../../states';
 const AdvancedProgramsPage = () => {
   useSEO({
     title: 'Advanced Training Programs',
@@ -33,6 +34,7 @@ const AdvancedProgramsPage = () => {
   const [advancedPrograms, setAdvancedPrograms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
@@ -50,7 +52,7 @@ const AdvancedProgramsPage = () => {
       } catch (err) {
         console.error('Failed to fetch courses from backend:', err);
         if (isMounted) {
-          setError('Unable to load courses. Please try again later.');
+          setError(err);
           setAdvancedPrograms([]);
         }
       } finally {
@@ -62,7 +64,7 @@ const AdvancedProgramsPage = () => {
     
     loadCourses();
     return () => { isMounted = false; };
-  }, []);
+  }, [reloadKey]);
 
   const benefits = [
     {
@@ -244,6 +246,19 @@ const AdvancedProgramsPage = () => {
             </p>
           </motion.div>
 
+          {/* Five states: loading / error / empty (grid below is the populated state) */}
+          {(loading || error || advancedPrograms.length === 0) && (
+              <DataState
+                  loading={loading}
+                  error={error}
+                  isEmpty={true}
+                  onRetry={() => { setLoading(true); setReloadKey((n) => n + 1); }}
+                  skeleton={<CourseGridSkeleton count={6} />}
+                  empty={{ message: 'No advanced programmes are open right now. Check back soon, or contact us to ask about the next intake.' }}
+              >
+                  {null}
+              </DataState>
+          )}
           {/* Programs Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {advancedPrograms.map((program, index) => {

@@ -15,6 +15,7 @@ import {
     Users
 } from 'lucide-react';
 
+import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
 const JOB_TYPE_CONFIG = {
     'Full-time': { label: 'Full-time', color: 'bg-emerald-100 text-emerald-700' },
     'Part-time': { label: 'Part-time', color: 'bg-blue-100 text-blue-700' },
@@ -29,17 +30,21 @@ const JobDetailsPage = () => {
     const navigate = useNavigate();
     const [job, setJob] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
+    const [reloadKey, setReloadKey] = useState(0);
     const [error, setError] = useState(null);
 
     useEffect(() => {
         let isMounted = true;
         const loadJob = async () => {
+            setLoadError(null);
             try {
                 const jobData = await jobsService.getJob(id);
                 if (isMounted) {
                     setJob(jobData);
                 }
             } catch (err) {
+                setLoadError(err);
                 console.error('Failed to load job:', err);
                 if (isMounted) {
                     setError('Failed to load job details');
@@ -52,14 +57,20 @@ const JobDetailsPage = () => {
         };
         loadJob();
         return () => { isMounted = false; };
-    }, [id]);
+    }, [id, reloadKey]);
 
     if (loading) {
         return (
             <AdminLayout>
-                <div className="flex justify-center items-center min-h-[60vh]">
-                    <div className="w-12 h-12 border-4 border-[#004fa2]/20 border-t-[#004fa2] rounded-full animate-spin"></div>
-                </div>
+                <DelayedSkeleton><SkeletonDetail /></DelayedSkeleton>
+            </AdminLayout>
+        );
+    }
+
+    if (loadError) {
+        return (
+            <AdminLayout>
+                <ErrorState error={loadError} onRetry={() => { setLoadError(null); setLoading(true); setReloadKey((n) => n + 1); }} />
             </AdminLayout>
         );
     }

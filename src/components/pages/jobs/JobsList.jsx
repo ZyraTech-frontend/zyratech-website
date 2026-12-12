@@ -4,12 +4,14 @@ import JobListSkeleton from '../../common/skeletons/JobListSkeleton';
 import jobsService from '../../../services/jobsService';
 import { Search } from 'lucide-react';
 
+import { DataState } from '../../states';
 const JobsList = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedType, setSelectedType] = useState('all');
   const [allJobs, setAllJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
@@ -26,7 +28,7 @@ const JobsList = () => {
       } catch (err) {
         console.error('Failed to fetch jobs from backend:', err);
         if (isMounted) {
-          setError('Unable to load job listings. Please try again later.');
+          setError(err);
           setAllJobs([]);
         }
       } finally {
@@ -38,7 +40,7 @@ const JobsList = () => {
 
     loadJobs();
     return () => { isMounted = false; };
-  }, []);
+  }, [reloadKey]);
 
   const types = ['all', ...new Set(allJobs.map(j => j.type))];
   
@@ -90,27 +92,20 @@ const JobsList = () => {
       </div>
 
       {/* Jobs List */}
-      {loading ? (
-        <JobListSkeleton count={3} />
-      ) : error ? (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
-          <p className="text-red-800 font-medium">{error}</p>
-        </div>
-      ) : allJobs.length === 0 ? (
-        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6 text-center">
-          <p className="text-yellow-800 font-medium">No job positions available. Please check back soon.</p>
-        </div>
-      ) : filtered.length > 0 ? (
-        <div className="space-y-3 sm:space-y-4">
+      <DataState
+          loading={loading}
+          error={error}
+          isEmpty={filtered.length === 0}
+          onRetry={() => { setLoading(true); setReloadKey((n) => n + 1); }}
+          skeleton={<JobListSkeleton count={3} />}
+          empty={allJobs.length === 0 ? { message: 'No open positions right now. Check back soon.' } : { message: 'No positions match your search.' }}
+      >
+          <div className="space-y-3 sm:space-y-4">
           {filtered.map(job => (
             <JobCard key={job.id} job={job} />
           ))}
         </div>
-      ) : (
-        <div className="text-center py-8 sm:py-12">
-          <p className="text-gray-600 text-base sm:text-lg">No positions match your search.</p>
-        </div>
-      )}
+      </DataState>
     </div>
   );
 };

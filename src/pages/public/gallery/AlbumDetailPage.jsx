@@ -6,6 +6,7 @@ import AlbumDetailSkeleton from '../../../components/common/skeletons/AlbumDetai
 import galleryService from '../../../services/galleryService';
 import useSEO from '../../../hooks/useSEO';
 
+import { DelayedSkeleton, ErrorState } from '../../../components/states';
 // Add smooth fade-in animation
 const imageLoadStyle = `
   @keyframes fadeIn {
@@ -37,6 +38,8 @@ const AlbumDetailPage = () => {
   const { id } = useParams();
   const [album, setAlbum] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [error, setError] = useState(null);
   const [selectedImageIndex, setSelectedImageIndex] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -50,6 +53,7 @@ const AlbumDetailPage = () => {
   // Fetch album from backend
   useEffect(() => {
     const fetchAlbum = async () => {
+      setLoadError(null);
       try {
         setIsLoading(true);
         setError(null);
@@ -63,8 +67,8 @@ const AlbumDetailPage = () => {
           setAlbum(fetchedAlbum);
         }
       } catch (err) {
+        setLoadError(err);
         console.error('Error fetching album:', err);
-        setError('Album not found. Please check the URL and try again.');
         setAlbum(null);
       } finally {
         setIsLoading(false);
@@ -74,7 +78,7 @@ const AlbumDetailPage = () => {
     if (id) {
       fetchAlbum();
     }
-  }, [id]);
+  }, [id, reloadKey]);
 
   useSEO({
     title: album ? `${album?.title} - Gallery` : 'Album',
@@ -114,7 +118,19 @@ const AlbumDetailPage = () => {
   }, [selectedImageIndex, album]);
 
   if (isLoading) {
-    return <AlbumDetailSkeleton />;
+      return (
+          <div>
+              <DelayedSkeleton><AlbumDetailSkeleton /></DelayedSkeleton>
+          </div>
+      );
+  }
+
+  if (loadError) {
+      return (
+          <div>
+              <ErrorState error={loadError} onRetry={() => { setLoadError(null); setIsLoading(true); setReloadKey((n) => n + 1); }} />
+          </div>
+      );
   }
 
   if (error || !album) {

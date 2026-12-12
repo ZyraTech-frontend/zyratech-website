@@ -7,10 +7,12 @@ import { useAuth } from '../../../../hooks/useAuth';
 import { Mail, Server, Key, CheckCircle, XCircle, Shield, Save, TestTube } from 'lucide-react';
 import { getSmtpConfig, updateSmtpConfig, testSmtpConnection } from '../../../../services/emailService';
 
+import { DelayedSkeleton, ErrorState, SkeletonForm } from '../../../../components/states';
 const SmtpConfigPage = () => {
   const dispatch = useDispatch();
   const { userPermissions, userRole } = useAuth();
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState(null);
@@ -30,6 +32,7 @@ const SmtpConfigPage = () => {
   }, []);
 
   const loadSmtpConfig = async () => {
+    setLoadError(null);
     try {
       const response = await getSmtpConfig();
       console.log('[SmtpConfigPage] Raw SMTP config response:', response);
@@ -49,6 +52,7 @@ const SmtpConfigPage = () => {
         console.log('[SmtpConfigPage] No SMTP config found, using defaults');
       }
     } catch (error) {
+      setLoadError(error);
       console.error('[SmtpConfigPage] Error loading SMTP config:', error);
       console.log('[SmtpConfigPage] No existing config yet or error occurred');
     } finally {
@@ -136,11 +140,19 @@ const SmtpConfigPage = () => {
   }
 
   if (loading) {
-    return (
-      <AdminLayout>
-        <LoadingSpinner text="Loading SMTP configuration..." />
-      </AdminLayout>
-    );
+      return (
+          <AdminLayout>
+              <DelayedSkeleton><SkeletonForm /></DelayedSkeleton>
+          </AdminLayout>
+      );
+  }
+
+  if (loadError) {
+      return (
+          <AdminLayout>
+              <ErrorState error={loadError} onRetry={() => loadSmtpConfig()} />
+          </AdminLayout>
+      );
   }
 
   return (

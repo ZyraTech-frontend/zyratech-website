@@ -5,6 +5,7 @@ import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import { Plus, ChevronLeft, ChevronRight, AlertCircle, Loader } from 'lucide-react';
 import newsletterService from '../../../services/newsletterService';
 
+import { DataState, SkeletonTable } from '../../../components/states';
 const CampaignHistoryPage = () => {
   const navigate = useNavigate();
   const { userPermissions, userRole } = useAuth();
@@ -28,6 +29,7 @@ const CampaignHistoryPage = () => {
 
   const fetchCampaigns = async () => {
     try {
+      setError(null);
       setLoading(true);
       const res = await newsletterService.getCampaigns(
         page,
@@ -38,7 +40,7 @@ const CampaignHistoryPage = () => {
       setTotalPages(res.pagination?.pages || 1);
       setError(null);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to load campaigns');
+      setError(err);
     } finally {
       setLoading(false);
     }
@@ -81,18 +83,14 @@ const CampaignHistoryPage = () => {
           </Link>
         </div>
 
-        {error && (
-          <div className='mb-6 bg-red-50 border border-red-200 rounded-lg p-4'>
-            <AlertCircle className='inline mr-2 text-red-600' />
-            <span className='text-red-800'>{error}</span>
-          </div>
-        )}
-
-        {loading ? (
-          <div className='flex justify-center py-12'>
-            <Loader size={32} className='animate-spin text-gray-400' />
-          </div>
-        ) : (
+        <DataState
+            loading={loading}
+            error={error}
+            isEmpty={campaigns.length === 0}
+            onRetry={fetchCampaigns}
+            skeleton={<SkeletonTable columns={6} />}
+            empty={{ message: statusFilter === 'all' ? 'No campaigns yet.' : 'No campaigns with this status.' }}
+        >
           <div className='bg-white rounded-lg shadow-sm border border-gray-200 overflow-auto'>
             <table className='w-full text-sm'>
               <thead>
@@ -135,7 +133,7 @@ const CampaignHistoryPage = () => {
               </tbody>
             </table>
           </div>
-        )}
+        </DataState>
 
         {!loading && campaigns.length > 0 && (
           <div className='mt-4 flex items-center justify-between'>

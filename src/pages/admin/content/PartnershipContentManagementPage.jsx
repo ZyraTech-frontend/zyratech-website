@@ -16,6 +16,7 @@ import { useDispatch } from 'react-redux';
 import { openConfirmDialog, addNotification } from '../../../store/slices/uiSlice';
 import { useActivityLogger } from '../../../hooks/useActivityLogger';
 
+import { DelayedSkeleton, ErrorState, SkeletonList } from '../../../components/states';
 // --- Sub-components (defined outside to preserve focus) ---
 
 const HeroForm = ({ data, onChange, onSubmit, saving, onImageUpload, uploading, canCreateContent, handlePermissionDenied }) => {
@@ -428,6 +429,7 @@ const PartnershipContentManagementPage = () => {
     };
     const [activeTab, setActiveTab] = useState('hero');
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
     const [uploadingHero, setUploadingHero] = useState(false);
 
     // Data States
@@ -444,6 +446,7 @@ const PartnershipContentManagementPage = () => {
     }, []);
 
     const fetchAll = async () => {
+        setLoadError(null);
         try {
             setLoading(true);
             const [hero, why, storiesRes] = await Promise.all([
@@ -455,6 +458,7 @@ const PartnershipContentManagementPage = () => {
             setWhyPartner(why.data);
             setStories(storiesRes.data);
         } catch (e) {
+            setLoadError(e);
             console.error(e);
         } finally {
             setLoading(false);
@@ -514,7 +518,21 @@ const PartnershipContentManagementPage = () => {
         dispatch(openConfirmDialog({ title: 'Success', message: 'Why Partner updated', confirmText: 'OK', hideCancelButton: true }));
     };
 
-    if (loading) return <AdminLayout><div className="h-64 flex items-center justify-center"><Loader className="animate-spin text-[#004fa2]" size={32} /></div></AdminLayout>;
+    if (loading) {
+        return (
+            <AdminLayout>
+                <DelayedSkeleton><SkeletonList /></DelayedSkeleton>
+            </AdminLayout>
+        );
+    }
+
+    if (loadError) {
+        return (
+            <AdminLayout>
+                <ErrorState error={loadError} onRetry={() => fetchAll()} />
+            </AdminLayout>
+        );
+    }
 
     return (
         <AdminLayout>

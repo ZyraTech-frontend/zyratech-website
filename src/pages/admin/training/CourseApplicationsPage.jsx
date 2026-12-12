@@ -31,6 +31,7 @@ import {
     Loader
 } from 'lucide-react';
 
+import { DataState, SkeletonTable } from '../../../components/states';
 // Status configuration
 const STATUS_CONFIG = {
     pending: { label: 'Pending Review', color: 'bg-amber-100 text-amber-700', icon: Clock },
@@ -71,6 +72,7 @@ const CourseApplicationsPage = () => {
     
     const [applications, setApplications] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
     const [totalRevenue, setTotalRevenue] = useState(0);
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedStatus, setSelectedStatus] = useState('all');
@@ -90,6 +92,7 @@ const CourseApplicationsPage = () => {
     }, [currentPage, selectedStatus, selectedCourse, searchQuery]);
     
     const loadApplications = async () => {
+        setLoadError(null);
         try {
             setLoading(true);
             
@@ -121,6 +124,7 @@ const CourseApplicationsPage = () => {
             // Calculate total revenue from completed payments
             await calculateTotalRevenue();
         } catch (error) {
+            setLoadError(error);
             console.error('Failed to load applications:', error);
             dispatch(addNotification({
                 type: 'error',
@@ -366,16 +370,14 @@ const CourseApplicationsPage = () => {
 
                 {/* Applications Table */}
                 <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-                    {loading ? (
-                        <div className="flex items-center justify-center py-12">
-                            <Loader className="animate-spin text-blue-600" size={32} />
-                        </div>
-                    ) : applications.length === 0 ? (
-                        <div className="text-center py-12 text-gray-500">
-                            <Users size={48} className="mx-auto mb-3 opacity-30" />
-                            <p className="font-medium">No applications found</p>
-                        </div>
-                    ) : (
+                    <DataState
+                        loading={loading}
+                        error={loadError}
+                        isEmpty={applications.length === 0}
+                        onRetry={loadApplications}
+                        skeleton={<SkeletonTable />}
+                        empty={searchQuery ? { message: 'No applications match your search.' } : { message: 'No applications yet.' }}
+                    >
                         <>
                             <div className="overflow-x-auto">
                                 <table className="w-full">
@@ -477,7 +479,7 @@ const CourseApplicationsPage = () => {
                                 </div>
                             )}
                         </>
-                    )}
+                    </DataState>
                 </div>
             </div>
             

@@ -11,6 +11,7 @@ import ParallaxDivider from '../../../components/common/ParallaxDivider.jsx';
 import contentService from '../../../services/contentService'; // Import content service
 import useSEO from '../../../hooks/useSEO';
 
+import { DelayedSkeleton, ErrorState, SkeletonCards } from '../../../components/states';
 const ImpactPage = () => {
   useSEO({
     title: 'Our Impact',
@@ -23,9 +24,12 @@ const ImpactPage = () => {
   const [metrics, setMetrics] = useState([]);
   const [stories, setStories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     const fetchData = async () => {
+      setLoadError(null);
       try {
         // ✅ Use PUBLIC endpoint (no authentication required)
         const response = await contentService.getPublicImpact();
@@ -34,13 +38,14 @@ const ImpactPage = () => {
         setMetrics(allData);
         setStories(allData);
       } catch (error) {
+        setLoadError(error);
         console.error("Failed to fetch impact data:", error);
       } finally {
         setLoading(false);
       }
     };
     fetchData();
-  }, []);
+  }, [reloadKey]);
 
   const values = [
     {
@@ -107,11 +112,19 @@ const ImpactPage = () => {
   ];
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#004fa2]"></div>
-      </div>
-    );
+      return (
+          <div className="max-w-7xl mx-auto px-4 py-10">
+              <DelayedSkeleton><SkeletonCards /></DelayedSkeleton>
+          </div>
+      );
+  }
+
+  if (loadError) {
+      return (
+          <div className="max-w-7xl mx-auto px-4 py-10">
+              <ErrorState error={loadError} onRetry={() => { setLoadError(null); setLoading(true); setReloadKey((n) => n + 1); }} />
+          </div>
+      );
   }
 
   return (

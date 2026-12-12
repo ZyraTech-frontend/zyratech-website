@@ -23,12 +23,14 @@ import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import heroService from '../../../services/heroService';
 import { openConfirmDialog, addNotification } from '../../../store/slices/uiSlice';
 
+import { DataState, SkeletonCards } from '../../../components/states';
 const HeroSlidesManagementPage = () => {
     const navigate = useNavigate();
     const { userPermissions, userRole } = useAuth();
     const dispatch = useDispatch();
     const [slides, setSlides] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
 
     // Permission check helper
     // Permission checks
@@ -50,12 +52,14 @@ const HeroSlidesManagementPage = () => {
     }, []);
 
     const fetchSlides = async () => {
+        setLoadError(null);
         try {
             setLoading(true);
             const response = await heroService.getAllSlides();
             // heroService returns { data: [...] }, so extract it
             setSlides(response.data || []);
         } catch (error) {
+            setLoadError(error);
             console.error('Error fetching slides:', error);
         } finally {
             setLoading(false);
@@ -143,26 +147,14 @@ const HeroSlidesManagementPage = () => {
                 </div>
 
                 {/* Content List */}
-                {loading ? (
-                    <div className="flex justify-center items-center h-64">
-                        <Loader className="animate-spin text-[#004fa2]" size={32} />
-                    </div>
-                ) : filteredSlides.length === 0 ? (
-                    <div className="bg-white rounded-xl border border-blue-100 p-12 text-center">
-                        <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                            <ImageIcon className="text-[#004fa2]" size={32} />
-                        </div>
-                        <h3 className="text-lg font-semibold text-gray-900 mb-2">No slides found</h3>
-                        <p className="text-gray-500 mb-6">Get started by creating your first hero slide.</p>
-                        <button
-                            onClick={handleAddClick}
-                            className="inline-flex items-center gap-2 text-[#004fa2] font-medium hover:underline"
-                        >
-                            <Plus size={16} />
-                            Create Slide
-                        </button>
-                    </div>
-                ) : (
+                <DataState
+                    loading={loading}
+                    error={loadError}
+                    isEmpty={filteredSlides.length === 0}
+                    onRetry={fetchSlides}
+                    skeleton={<SkeletonCards withImage />}
+                    empty={searchTerm ? { message: 'No slides match your search.' } : { message: 'No hero slides yet.', actionLabel: 'Add slide', onAction: handleAddClick }}
+                >
                     <div className="grid grid-cols-1 gap-4">
                         {filteredSlides.map((slide, index) => (
                             <div
@@ -247,7 +239,7 @@ const HeroSlidesManagementPage = () => {
                             </div>
                         ))}
                     </div>
-                )}
+                </DataState>
             </div>
         </AdminLayout>
     );

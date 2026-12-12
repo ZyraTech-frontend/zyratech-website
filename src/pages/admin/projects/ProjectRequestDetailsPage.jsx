@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import paymentService from '../../../services/paymentService';
 
+import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
 // Status configuration - simple, no colors
 const STATUS_CONFIG = {
     'pending': { label: 'Pending' },
@@ -56,6 +57,7 @@ const ProjectRequestDetailsPage = () => {
     const [payment, setPayment] = useState(null);
     const [paymentLoading, setPaymentLoading] = useState(false);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
     const [error, setError] = useState(null);
     const [statusModal, setStatusModal] = useState(null);
     const [statusNotes, setStatusNotes] = useState('');
@@ -67,6 +69,7 @@ const ProjectRequestDetailsPage = () => {
     }, [id]);
 
     const fetchRequestDetails = async () => {
+        setLoadError(null);
         try {
             setLoading(true);
             setError(null);
@@ -78,6 +81,7 @@ const ProjectRequestDetailsPage = () => {
                 await fetchPaymentInfo(response.projectTitle);
             }
         } catch (err) {
+            setLoadError(err);
             console.error('Failed to fetch project request:', err);
             setError(err.message || 'Failed to load project request details');
             dispatch(addNotification({
@@ -238,12 +242,15 @@ const ProjectRequestDetailsPage = () => {
     if (loading) {
         return (
             <AdminLayout>
-                <div className="flex items-center justify-center min-h-screen">
-                    <div className="text-center">
-                        <Loader className="w-12 h-12 text-blue-600 animate-spin mx-auto mb-4" />
-                        <p className="text-gray-600 text-sm">Loading request details...</p>
-                    </div>
-                </div>
+                <DelayedSkeleton><SkeletonDetail /></DelayedSkeleton>
+            </AdminLayout>
+        );
+    }
+
+    if (loadError) {
+        return (
+            <AdminLayout>
+                <ErrorState error={loadError} onRetry={() => fetchRequestDetails()} />
             </AdminLayout>
         );
     }

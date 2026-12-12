@@ -48,6 +48,7 @@ import {
 } from 'lucide-react';
 import AdminJobCardSkeleton from '../../../components/common/skeletons/AdminJobCardSkeleton';
 
+import { DataState } from '../../../components/states';
 // Job type colors and labels
 const JOB_TYPE_CONFIG = {
     'Full-time': { label: 'Full-time', color: 'bg-emerald-100 text-emerald-700 border-emerald-200', icon: Briefcase },
@@ -99,6 +100,8 @@ const JobsManagementPage = () => {
     const [loading, setLoading] = useState(true);
     const [appsLoading, setAppsLoading] = useState(false);
     const [error, setError] = useState(null);
+    const [reloadKey, setReloadKey] = useState(0);
+    const reloadJobs = () => { setLoading(true); setReloadKey((k) => k + 1); };
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedType, setSelectedType] = useState('all');
     const [selectedLocation, setSelectedLocation] = useState('all');
@@ -120,7 +123,7 @@ const JobsManagementPage = () => {
         } catch (err) {
           console.error('Failed to fetch jobs:', err);
           if (isMounted) {
-            setError('Failed to load jobs');
+            setError(err);
             setJobs([]);
           }
         } finally {
@@ -132,7 +135,7 @@ const JobsManagementPage = () => {
 
       loadJobs();
       return () => { isMounted = false; };
-    }, []);
+    }, [reloadKey]);
 
     // Fetch application counts for all jobs on initial load
     useEffect(() => {
@@ -546,13 +549,20 @@ const JobsManagementPage = () => {
                         </div>
 
                         {/* Job Cards Grid */}
-                        {loading ? (
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <DataState
+                            loading={loading}
+                            error={error}
+                            isEmpty={filteredJobs.length === 0}
+                            onRetry={reloadJobs}
+                            skeleton={(
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                                 {Array.from({ length: 6 }).map((_, i) => (
                                     <AdminJobCardSkeleton key={i} />
                                 ))}
                             </div>
-                        ) : (
+                            )}
+                            empty={jobs.length > 0 ? { message: 'No jobs match these filters.', actionLabel: 'Reset filters', onAction: resetFilters } : { message: 'No jobs yet.', actionLabel: 'Add job', onAction: handleAddNew }}
+                        >
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                             {paginatedJobs.map((job) => (
                                 <div
@@ -610,26 +620,7 @@ const JobsManagementPage = () => {
                                 </div>
                             ))}
                         </div>
-                        )}
-
-                        {/* Empty State */}
-                        {filteredJobs.length === 0 && (
-                            <div className="bg-white rounded-xl p-12 text-center shadow-sm border border-gray-100">
-                                <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                                    <Briefcase className="text-gray-400" size={28} />
-                                </div>
-                                <h3 className="text-lg font-semibold text-gray-900 mb-2">No jobs found</h3>
-                                <p className="text-sm text-gray-500 mb-4">
-                                    Try adjusting your search or filter criteria
-                                </p>
-                                <button
-                                    onClick={resetFilters}
-                                    className="px-4 py-2 text-sm text-[#004fa2] hover:bg-blue-50 rounded-lg transition-colors font-medium"
-                                >
-                                    Reset Filters
-                                </button>
-                            </div>
-                        )}
+                        </DataState>
 
                         {/* Pagination */}
                         {totalPages > 1 && (

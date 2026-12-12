@@ -10,6 +10,7 @@ import { getCourseImageUrl } from '../../../utils/imageUrl';
 import { ArrowLeft, Edit, Clock, Users, BookOpen, Tag, Calendar, Award, Target, CheckCircle, User } from 'lucide-react';
 import trainingService from '../../../services/trainingService';
 
+import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
 // Helper to extract numeric price from string like "GHS 500.00"
 const getPriceValue = (priceStr) => {
     if (!priceStr) return 0;
@@ -30,22 +31,26 @@ const CourseDetailsPage = () => {
     const navigate = useNavigate();
     const [course, setCourse] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
+    const [reloadKey, setReloadKey] = useState(0);
 
     useEffect(() => {
         const loadCourse = async () => {
+            setLoadError(null);
             try {
                 setLoading(true);
                 const response = await trainingService.getCourse(id);
                 const courseData = response?.course || response?.data || response;
                 setCourse(courseData);
             } catch (error) {
+                setLoadError(error);
                 console.error('Error loading course:', error);
             } finally {
                 setLoading(false);
             }
         };
         loadCourse();
-    }, [id]);
+    }, [id, reloadKey]);
 
     const handleEdit = () => navigate(`/admin/training/edit/${id}`);
     const handleBack = () => navigate('/admin/training');
@@ -53,12 +58,15 @@ const CourseDetailsPage = () => {
     if (loading) {
         return (
             <AdminLayout>
-                <div className="flex items-center justify-center min-h-[60vh]">
-                    <div className="text-center">
-                        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                        <p className="text-gray-600">Loading course details...</p>
-                    </div>
-                </div>
+                <DelayedSkeleton><SkeletonDetail /></DelayedSkeleton>
+            </AdminLayout>
+        );
+    }
+
+    if (loadError) {
+        return (
+            <AdminLayout>
+                <ErrorState error={loadError} onRetry={() => { setLoadError(null); setLoading(true); setReloadKey((n) => n + 1); }} />
             </AdminLayout>
         );
     }

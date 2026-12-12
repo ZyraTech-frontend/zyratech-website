@@ -9,6 +9,7 @@ import NewsletterHero from '../../../components/pages/home/NewsletterHero';
 import HrContactSection from '../../../components/common/HrContactSection';
 import useSEO from '../../../hooks/useSEO';
 
+import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
 const BlogDetailPage = () => {
   const { slug } = useParams();
   const shouldReduceMotion = useReducedMotion();
@@ -17,6 +18,8 @@ const BlogDetailPage = () => {
   const mockFallback = getArticleBySlug(slug);
   const [article, setArticle] = useState(mockFallback ? normalizeArticle(mockFallback) : null);
   const [loading, setLoading] = useState(!mockFallback);
+  const [loadError, setLoadError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [notFound, setNotFound] = useState(false);
   const [relatedArticles, setRelatedArticles] = useState([]);
 
@@ -25,6 +28,7 @@ const BlogDetailPage = () => {
     let isMounted = true;
 
     const fetchArticle = async () => {
+      setLoadError(null);
       try {
         const liveArticle = await blogService.getPublicArticleBySlug(slug);
         if (isMounted && liveArticle) {
@@ -32,6 +36,7 @@ const BlogDetailPage = () => {
           setNotFound(false);
         }
       } catch (err) {
+        if (!mockFallback) setLoadError(err);
         console.warn('Live article fetch failed, using fallback if available:', err);
         if (isMounted) {
           if (!mockFallback) {
@@ -45,7 +50,7 @@ const BlogDetailPage = () => {
 
     fetchArticle();
     return () => { isMounted = false; };
-  }, [slug, mockFallback]);
+  }, [slug, mockFallback, reloadKey]);
 
   // Load related articles
   useEffect(() => {
@@ -87,14 +92,19 @@ const BlogDetailPage = () => {
   });
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <Loader2 size={36} className="animate-spin text-[#004fa2] mx-auto mb-3" />
-          <p className="text-sm font-semibold text-gray-700">Loading article...</p>
-        </div>
-      </div>
-    );
+      return (
+          <div className="max-w-7xl mx-auto px-4 py-10">
+              <DelayedSkeleton><SkeletonDetail /></DelayedSkeleton>
+          </div>
+      );
+  }
+
+  if (loadError) {
+      return (
+          <div className="max-w-7xl mx-auto px-4 py-10">
+              <ErrorState error={loadError} onRetry={() => { setLoadError(null); setLoading(true); setReloadKey((n) => n + 1); }} />
+          </div>
+      );
   }
 
   if (notFound || !article) {

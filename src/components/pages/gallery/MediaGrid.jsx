@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import galleryService from '../../../services/galleryService';
 import api from '../../../services/api';
 
+import { DelayedSkeleton, ErrorState, EmptyState } from '../../states';
 const MediaGrid = ({ filters = {} }) => {
   const navigate = useNavigate();
   const [viewMode, setViewMode] = useState('grid');
@@ -15,6 +16,7 @@ const MediaGrid = ({ filters = {} }) => {
   const [albums, setAlbums] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const touchStartX = useRef(null);
   const touchEndX = useRef(null);
 
@@ -49,7 +51,7 @@ const MediaGrid = ({ filters = {} }) => {
         setAlbums(albums);
       } catch (err) {
         console.error('Error fetching gallery albums:', err);
-        setError('Failed to load gallery. Please try again later.');
+        setError(err);
         setAlbums([]);
       } finally {
         setIsLoading(false);
@@ -57,7 +59,7 @@ const MediaGrid = ({ filters = {} }) => {
     };
 
     fetchPublicAlbums();
-  }, []);
+  }, [reloadKey]);
 
   // Transform albums to media items
   const allMediaItems = useMemo(() => 
@@ -175,6 +177,7 @@ const MediaGrid = ({ filters = {} }) => {
 
         {/* Loading State */}
         {isLoading && (
+          <DelayedSkeleton minHeight="min-h-[20rem]">
           <div className={`grid gap-6 ${
             viewMode === 'grid' 
               ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4' 
@@ -195,24 +198,15 @@ const MediaGrid = ({ filters = {} }) => {
               </div>
             ))}
           </div>
+          </DelayedSkeleton>
         )}
 
         {/* Error State */}
-        {error && !isLoading && (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
-            <p className="text-red-700 font-medium">{error}</p>
-          </div>
-        )}
+        {error && !isLoading && <ErrorState error={error} onRetry={() => { setIsLoading(true); setReloadKey((n) => n + 1); }} />}
 
         {/* Results Summary or Empty State */}
         {!isLoading && !error && filteredItems.length === 0 ? (
-          <div className="text-center py-12">
-            <div className="text-gray-400 mb-4">
-              <Search size={48} className="mx-auto" />
-            </div>
-            <h3 className="text-lg font-medium text-gray-900 mb-2">No media found</h3>
-            <p className="text-gray-600">Try adjusting your search or filters to find what you're looking for.</p>
-          </div>
+          <EmptyState message={filters.searchTerm || (filters.category && filters.category !== 'all') ? 'No albums match your search.' : 'No albums yet. Check back soon.'} />
         ) : (
           <>
             {/* Media Grid */}

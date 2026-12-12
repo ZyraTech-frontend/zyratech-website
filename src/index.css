@@ -63,3 +63,12 @@ body {
 .cta-ghost:hover {
   @apply bg-[#004fa2] text-white;
 }
+/* Five states — Offline (docs/platform/guides/five-states.md).
+   <OfflineBanner /> sets html[data-offline] while there is no connection. Buttons that need the network are greyed
+   out and can't be pressed; the banner says why. Mark other network buttons with data-needs-network. */
+html[data-offline] form button[type="submit"],
+html[data-offline] [data-needs-network] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
