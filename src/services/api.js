@@ -2,7 +2,7 @@ import axios from 'axios';
 
 // API base URL comes from the build (Amplify branch settings / amplify.yml). Only stray ')' and whitespace are cleaned;
 // staging URLs are NOT rewritten to production (see docs/platform/guides/staging.md).
-const rawBaseURL = import.meta.env.VITE_API_BASE_URL || 'https://api.zyratechhub.com/api';
+const rawBaseURL = /* global __API_BASE_URL__ */ __API_BASE_URL__ || import.meta.env.VITE_API_BASE_URL || 'https://api.zyratechhub.com/api';
 const baseURL = (rawBaseURL || '')
   .replace(/\)+$/, '')
   .trim() || 'https://api.zyratechhub.com/api';

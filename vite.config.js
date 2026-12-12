@@ -7,7 +7,7 @@ const API_URL = (process.env.VITE_API_BASE_URL || loadEnv('production', process.
 console.log('[vite.config] API =', API_URL, '| env =', process.env.VITE_API_BASE_URL)
 
 export default defineConfig({
-  define: { 'import.meta.env.VITE_API_BASE_URL': JSON.stringify(API_URL) },
+  define: { __API_BASE_URL__: JSON.stringify(API_URL) }, // read by src/services/api.js + activityLogService.js
   plugins: [
     react(),
     tailwindcss(),
