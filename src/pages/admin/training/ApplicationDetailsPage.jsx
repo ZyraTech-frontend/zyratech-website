@@ -28,6 +28,7 @@ import {
     Eye
 } from 'lucide-react';
 
+import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
 const ApplicationDetailsPage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -36,6 +37,7 @@ const ApplicationDetailsPage = () => {
     const [application, setApplication] = useState(null);
     const [payment, setPayment] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
     const [error, setError] = useState(null);
     const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
     const [paymentInfo, setPaymentInfo] = useState(null);
@@ -46,6 +48,7 @@ const ApplicationDetailsPage = () => {
     }, [id]);
 
     const fetchApplication = async () => {
+        setLoadError(null);
         try {
             setLoading(true);
             setError(null);
@@ -64,6 +67,7 @@ const ApplicationDetailsPage = () => {
             
             setPayment(paymentData);
         } catch (err) {
+            setLoadError(err);
             console.error('Failed to fetch application:', err);
             setError(err.response?.data?.message || 'Failed to load application details');
         } finally {
@@ -74,7 +78,15 @@ const ApplicationDetailsPage = () => {
     if (loading) {
         return (
             <AdminLayout>
-                <LoadingSpinner text="Loading application details..." />
+                <DelayedSkeleton><SkeletonDetail /></DelayedSkeleton>
+            </AdminLayout>
+        );
+    }
+
+    if (loadError) {
+        return (
+            <AdminLayout>
+                <ErrorState error={loadError} onRetry={() => fetchApplication()} />
             </AdminLayout>
         );
     }

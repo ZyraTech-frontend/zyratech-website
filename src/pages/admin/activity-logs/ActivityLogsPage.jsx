@@ -63,6 +63,7 @@ import {
     Key
 } from 'lucide-react';
 
+import { DataState, SkeletonList } from '../../../components/states';
 // Activity type configuration
 const ACTIVITY_TYPE_CONFIG = {
     // Authentication
@@ -279,7 +280,7 @@ const ActivityLogsPage = () => {
                 setRealLogs(logs || []);
             } catch (err) {
                 console.error('[ActivityLogsPage] Failed to fetch logs:', err);
-                setApiError(err.message);
+                setApiError(err);
                 setRealLogs([]);
             } finally {
                 setLoading(false);
@@ -655,23 +656,18 @@ const ActivityLogsPage = () => {
                         })}
                     </div>
 
-                    {/* Empty State */}
-                    {filteredLogs.length === 0 && (
-                        <div className="p-12 text-center">
-                            <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                                <Activity className="text-gray-400" size={28} />
-                            </div>
-                            <h3 className="text-lg font-semibold text-gray-900 mb-2">No activity logs found</h3>
-                            <p className="text-sm text-gray-500 mb-4">
-                                Try adjusting your search or filter criteria
-                            </p>
-                            <button
-                                onClick={resetFilters}
-                                className="px-4 py-2 text-sm text-[#004fa2] hover:bg-blue-50 rounded-lg transition-colors font-medium"
-                            >
-                                Reset Filters
-                            </button>
-                        </div>
+                    {/* Five states: loading / error / empty (logs above are the populated state) */}
+                    {(filteredLogs.length === 0 || apiError) && (
+                        <DataState
+                            loading={loading}
+                            error={apiError}
+                            isEmpty={true}
+                            onRetry={() => setRefreshKey((k) => k + 1)}
+                            skeleton={<SkeletonList rows={8} />}
+                            empty={allLogs.length > 0 ? { message: 'No activity matches these filters.', actionLabel: 'Reset filters', onAction: resetFilters } : { message: 'No activity recorded yet.' }}
+                        >
+                            {null}
+                        </DataState>
                     )}
                 </div>
 

@@ -21,6 +21,7 @@ import { useDispatch } from 'react-redux';
 import { openConfirmDialog, addNotification } from '../../../store/slices/uiSlice';
 import { useActivityLogger } from '../../../hooks/useActivityLogger';
 
+import { DataState, SkeletonCards } from '../../../components/states';
 const ServicesManagementPage = () => {
     const navigate = useNavigate();
     const dispatch = useDispatch();
@@ -42,6 +43,7 @@ const ServicesManagementPage = () => {
     const [services, setServices] = useState([]);
     const [benefits, setBenefits] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
     const [searchTerm, setSearchTerm] = useState('');
 
 
@@ -52,6 +54,7 @@ const ServicesManagementPage = () => {
     }, []);
 
     const fetchData = async () => {
+        setLoadError(null);
         try {
             setLoading(true);
             const [servicesRes, benefitsRes] = await Promise.all([
@@ -62,6 +65,7 @@ const ServicesManagementPage = () => {
             setServices(Array.isArray(servicesRes) ? servicesRes : []);
             setBenefits(Array.isArray(benefitsRes) ? benefitsRes : []);
         } catch (error) {
+            setLoadError(error);
             console.error('Error fetching data:', error);
         } finally {
             setLoading(false);
@@ -206,32 +210,14 @@ const ServicesManagementPage = () => {
                 </div>
 
                 {/* Content List */}
-                {loading ? (
-                    <div className="flex justify-center items-center h-64">
-                        <Loader className="animate-spin text-[#004fa2]" size={32} />
-                    </div>
-                ) : filteredData.length === 0 ? (
-                    <div className="bg-white rounded-xl border border-gray-100 p-12 text-center">
-                        <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                            {activeTab === 'services' ? (
-                                <Briefcase className="text-gray-400" size={32} />
-                            ) : (
-                                <CheckCircle className="text-gray-400" size={32} />
-                            )}
-                        </div>
-                        <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                            No {activeTab === 'services' ? 'services' : 'benefits'} found
-                        </h3>
-                        <p className="text-gray-500 mb-6">Get started by adding your first item.</p>
-                        <button
-                            onClick={handleAddClick}
-                            className="inline-flex items-center gap-2 text-[#004fa2] font-medium hover:underline"
-                        >
-                            <Plus size={16} />
-                            Add {activeTab === 'services' ? 'Service' : 'Benefit'}
-                        </button>
-                    </div>
-                ) : (
+                <DataState
+                    loading={loading}
+                    error={loadError}
+                    isEmpty={filteredData.length === 0}
+                    onRetry={fetchData}
+                    skeleton={<SkeletonCards />}
+                    empty={searchTerm ? { message: 'Nothing matches your search.' } : { message: activeTab === 'services' ? 'No services yet.' : 'No benefits yet.', actionLabel: activeTab === 'services' ? 'Add service' : 'Add benefit', onAction: handleAddClick }}
+                >
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {filteredData.map((item) => (
                             <div
@@ -274,7 +260,7 @@ const ServicesManagementPage = () => {
                             </div>
                         ))}
                     </div>
-                )}
+                </DataState>
             </div>
         </AdminLayout>
     );

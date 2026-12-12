@@ -17,6 +17,7 @@ import contentService from '../../../services/contentService';
 import { useDispatch } from 'react-redux';
 import { openConfirmDialog, addNotification } from '../../../store/slices/uiSlice';
 
+import { DelayedSkeleton, ErrorState, SkeletonForm } from '../../../components/states';
 const AboutQuoteManagementPage = () => {
     const dispatch = useDispatch();
     const { userPermissions, userRole } = useAuth();
@@ -33,6 +34,8 @@ const AboutQuoteManagementPage = () => {
         }));
     };
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
+    const [reloadKey, setReloadKey] = useState(0);
     const [saving, setSaving] = useState(false);
     const [uploading, setUploading] = useState(false);
 
@@ -51,6 +54,7 @@ const AboutQuoteManagementPage = () => {
 
     useEffect(() => {
         const fetchData = async () => {
+            setLoadError(null);
             try {
                 setLoading(true);
                 const { data } = await contentService.getAboutQuote();
@@ -66,13 +70,14 @@ const AboutQuoteManagementPage = () => {
                     setFormData(data);
                 }
             } catch (error) {
+                setLoadError(error);
                 console.error('Error fetching about quote data:', error);
             } finally {
                 setLoading(false);
             }
         };
         fetchData();
-    }, []);
+    }, [reloadKey]);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -138,9 +143,15 @@ const AboutQuoteManagementPage = () => {
     if (loading) {
         return (
             <AdminLayout>
-                <div className="flex justify-center items-center h-64">
-                    <Loader className="animate-spin text-[#004fa2]" size={32} />
-                </div>
+                <DelayedSkeleton><SkeletonForm /></DelayedSkeleton>
+            </AdminLayout>
+        );
+    }
+
+    if (loadError) {
+        return (
+            <AdminLayout>
+                <ErrorState error={loadError} onRetry={() => { setLoadError(null); setLoading(true); setReloadKey((n) => n + 1); }} />
             </AdminLayout>
         );
     }

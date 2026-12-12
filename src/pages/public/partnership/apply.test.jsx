@@ -2,6 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BrowserRouter } from 'react-router-dom';
+import { Provider } from 'react-redux';
+import store from '../../../store';
 import PartnershipApplicationPage from './apply';
 
 // Mock useNavigate
@@ -17,9 +19,11 @@ vi.mock('react-router-dom', async () => {
 describe('Partnership Application Form', () => {
   const renderForm = () => {
     return render(
+      <Provider store={store}>
       <BrowserRouter>
         <PartnershipApplicationPage />
       </BrowserRouter>
+      </Provider>
     );
   };
 

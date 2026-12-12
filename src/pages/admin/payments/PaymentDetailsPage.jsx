@@ -6,6 +6,7 @@ import { addNotification } from '../../../store/slices/uiSlice';
 import paymentService from '../../../services/paymentService';
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
 
+import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
 const STATUS_CONFIG = {
   completed: { label: 'Completed', color: 'bg-green-100 text-green-700 border border-green-200', icon: CheckCircle },
   pending: { label: 'Pending', color: 'bg-amber-100 text-amber-700 border border-amber-200', icon: Clock },
@@ -45,12 +46,14 @@ const PaymentDetailsPage = () => {
   const dispatch = useDispatch();
   const [payment, setPayment] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
 
   useEffect(() => {
     fetchPaymentDetails();
   }, [reference]);
 
   const fetchPaymentDetails = async () => {
+    setLoadError(null);
     setLoading(true);
     try {
       const response = await paymentService.getTransactionDetails(reference);
@@ -58,6 +61,7 @@ const PaymentDetailsPage = () => {
         setPayment(response.data);
       }
     } catch (error) {
+      setLoadError(error);
       console.error('Failed to fetch payment:', error);
       dispatch(addNotification({
         message: 'Failed to load payment details',
@@ -80,16 +84,19 @@ const PaymentDetailsPage = () => {
   };
 
   if (loading) {
-    return (
-      <AdminLayout>
-        <div className="flex items-center justify-center min-h-[60vh]">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-            <p className="text-gray-600">Loading transaction details...</p>
-          </div>
-        </div>
-      </AdminLayout>
-    );
+      return (
+          <AdminLayout>
+              <DelayedSkeleton><SkeletonDetail /></DelayedSkeleton>
+          </AdminLayout>
+      );
+  }
+
+  if (loadError) {
+      return (
+          <AdminLayout>
+              <ErrorState error={loadError} onRetry={() => fetchPaymentDetails()} />
+          </AdminLayout>
+      );
   }
 
   if (!payment) {

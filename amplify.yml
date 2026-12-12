@@ -6,13 +6,8 @@ frontend:
         - npm ci
     build:
       commands:
-        - |
-          # main = production API; every other branch (dev = dev.zyratechhub.com) = staging API
-          if [ "${AWS_BRANCH}" = "main" ]; then
-            echo "VITE_API_BASE_URL=https://api.zyratechhub.com/api" > .env
-          else
-            echo "VITE_API_BASE_URL=https://staging-api.zyratechhub.com/api" > .env
-          fi
+        - echo "VITE_API_BASE_URL=${VITE_API_BASE_URL:-https://api.zyratechhub.com/api}" > .env
+        - echo "Building ${AWS_BRANCH} against ${VITE_API_BASE_URL:-https://api.zyratechhub.com/api}"
         - echo "VITE_ENABLE_DYNAMIC_API=true" >> .env
         - echo "VITE_APP_NAME=Zyra Tech Hub" >> .env
         - |
@@ -21,7 +16,11 @@ frontend:
           else
             echo "VITE_APP_URL=https://${AWS_BRANCH}.${AWS_APP_ID}.amplifyapp.com" >> .env
           fi
+        - echo "DIAG env-file:" && cat .env && env | grep ^VITE_ || true
+        - echo "DIAG node=$(node -v) vite=$(npx vite --version) pwd=$(pwd)" && ls -la .env* && git log --oneline -1
         - npm run build
+        - echo "DIAG urls:" && grep -ohE "https://[a-z.-]*zyratechhub.com/api" dist/js/*.js | sort | uniq -c && ls dist/js | head -3
+        - echo "DIAG staging-files=$(grep -l staging-api dist/js/*.js | wc -l) live-files=$(grep -l //api.zyratechhub.com dist/js/*.js | wc -l)"
   artifacts:
     baseDirectory: dist
     files:

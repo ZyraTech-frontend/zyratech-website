@@ -7,12 +7,14 @@ import contactInquiryService, { INQUIRY_STATUS } from '../../../services/contact
 import emailNotificationService from '../../../services/emailNotificationService';
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
 
+import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
 const ContactInquiryDetailsPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const [inquiry, setInquiry] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
   const [updating, setUpdating] = useState(false);
   const [copied, setCopied] = useState(false);
   const [status, setStatus] = useState('');
@@ -20,6 +22,7 @@ const ContactInquiryDetailsPage = () => {
 
   // Fetch inquiry details
   const fetchInquiry = async () => {
+    setLoadError(null);
     setLoading(true);
     try {
       const data = await contactInquiryService.getInquiryById(id);
@@ -27,6 +30,7 @@ const ContactInquiryDetailsPage = () => {
       setStatus(data.status || 'new');
       setResponse(data.response || '');
     } catch (error) {
+      setLoadError(error);
       console.error('Failed to fetch inquiry:', error);
       dispatch(addNotification({
         message: 'Failed to load inquiry details',
@@ -108,16 +112,19 @@ const ContactInquiryDetailsPage = () => {
   }
 
   if (loading) {
-    return (
-      <AdminLayout>
-        <div className="flex items-center justify-center min-h-96">
-          <div className="text-center">
-            <RefreshCw className="animate-spin text-[#004fa2] mx-auto mb-2" size={32} />
-            <p className="text-gray-600">Loading inquiry...</p>
-          </div>
-        </div>
-      </AdminLayout>
-    );
+      return (
+          <AdminLayout>
+              <DelayedSkeleton><SkeletonDetail /></DelayedSkeleton>
+          </AdminLayout>
+      );
+  }
+
+  if (loadError) {
+      return (
+          <AdminLayout>
+              <ErrorState error={loadError} onRetry={() => fetchInquiry()} />
+          </AdminLayout>
+      );
   }
 
   if (!inquiry) {

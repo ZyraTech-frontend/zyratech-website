@@ -21,6 +21,7 @@ import LinkPicker from '../../../components/admin/common/LinkPicker';
 import heroService from '../../../services/heroService';
 import contentService from '../../../services/contentService';
 
+import { DelayedSkeleton, ErrorState, SkeletonForm } from '../../../components/states';
 const HeroSlideFormPage = () => {
     const dispatch = useDispatch();
     const { userPermissions, userRole } = useAuth();
@@ -44,6 +45,8 @@ const HeroSlideFormPage = () => {
     const abortControllerRef = React.useRef(null);
     
     const [loading, setLoading] = useState(!!id);
+    
+    const [loadError, setLoadError] = useState(null);
     const [saving, setSaving] = useState(false);
     const [uploading, setUploading] = useState(false);
     const [formData, setFormData] = useState({
@@ -75,6 +78,7 @@ const HeroSlideFormPage = () => {
     }, [id]);
 
     const fetchSlide = async () => {
+        setLoadError(null);
         try {
             setLoading(true);
             // heroService.getSlide returns { data: slide }, so extract data
@@ -92,8 +96,8 @@ const HeroSlideFormPage = () => {
                 isVisible: slide.isVisible !== undefined ? slide.isVisible : true
             });
         } catch (err) {
+            setLoadError(err);
             console.error('Error fetching slide:', err);
-            setError('Failed to load slide');
         } finally {
             setLoading(false);
         }
@@ -163,11 +167,8 @@ const HeroSlideFormPage = () => {
                 </div>
 
                 {/* Loading State */}
-                {loading && (
-                    <div className="bg-white rounded-xl border border-gray-200 p-12 flex items-center justify-center">
-                        <Loader className="animate-spin text-[#004fa2]" size={32} />
-                    </div>
-                )}
+                {loading && <DelayedSkeleton minHeight="min-h-[16rem]"><SkeletonForm /></DelayedSkeleton>}
+                {!loading && loadError && <ErrorState error={loadError} onRetry={() => fetchSlide()} />}
 
                 {/* Error Message */}
                 {error && (
@@ -177,7 +178,7 @@ const HeroSlideFormPage = () => {
                 )}
 
                 {/* Form */}
-                {!loading && (
+                {!loading && !loadError && (
                     <form onSubmit={handleSubmit} className="space-y-6">
                         <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm space-y-6">
                             {/* Title */}

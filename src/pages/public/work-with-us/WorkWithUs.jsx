@@ -11,6 +11,7 @@ import FullPageSkeleton from '../../../components/common/FullPageSkeleton';
 import contentService from '../../../services/contentService';
 import useSEO from '../../../hooks/useSEO';
 
+import { DelayedSkeleton, ErrorState } from '../../../components/states';
 const WorkWithUs = () => {
   useSEO({
     title: 'Work With Us',
@@ -21,9 +22,12 @@ const WorkWithUs = () => {
 
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     const fetchData = async () => {
+      setLoadError(null);
       try {
         const response = await contentService.getPublicWorkWithUs();
         let workWithUsData = response?.data || response;
@@ -83,6 +87,7 @@ const WorkWithUs = () => {
           setData(null);
         }
       } catch (error) {
+        setLoadError(error);
         console.error("Failed to fetch Work With Us data:", error);
         setData(null);
       } finally {
@@ -90,10 +95,22 @@ const WorkWithUs = () => {
       }
     };
     fetchData();
-  }, []);
+  }, [reloadKey]);
 
   if (loading) {
-    return <FullPageSkeleton />;
+      return (
+          <div className="max-w-7xl mx-auto px-4 py-10">
+              <DelayedSkeleton><FullPageSkeleton /></DelayedSkeleton>
+          </div>
+      );
+  }
+
+  if (loadError) {
+      return (
+          <div className="max-w-7xl mx-auto px-4 py-10">
+              <ErrorState error={loadError} onRetry={() => { setLoadError(null); setLoading(true); setReloadKey((n) => n + 1); }} />
+          </div>
+      );
   }
 
   if (!data) return null;

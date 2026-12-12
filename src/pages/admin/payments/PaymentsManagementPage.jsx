@@ -30,6 +30,7 @@ import {
     Briefcase
 } from 'lucide-react';
 
+import { DelayedSkeleton, ErrorState, SkeletonTable } from '../../../components/states';
 // Payment status configuration - NO GRADIENTS
 const STATUS_CONFIG = {
     completed: {
@@ -120,6 +121,7 @@ const PaymentsManagementPage = () => {
         totalPages: 0
     });
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedStatus, setSelectedStatus] = useState('');
     const [refundingPaymentRef, setRefundingPaymentRef] = useState(null); // Track which payment is being refunded
@@ -128,6 +130,7 @@ const PaymentsManagementPage = () => {
     const [showDetailsModal, setShowDetailsModal] = useState(false);
     // Fetch payments from API
     const fetchPayments = async () => {
+        setLoadError(null);
         if (!checkPaymentsPermission()) return;
         
         try {
@@ -153,6 +156,7 @@ const PaymentsManagementPage = () => {
                 });
             }
         } catch (error) {
+            setLoadError(error);
             console.error('Error fetching payments:', error);
             dispatch(addNotification({
                 type: 'error',
@@ -316,13 +320,15 @@ const PaymentsManagementPage = () => {
     if (loading && payments.length === 0) {
         return (
             <AdminLayout>
-                <div className="flex items-center justify-center min-h-[60vh]">
-                    <div className="text-center">
-                        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                        <p className="text-gray-600">Loading transactions...</p>
-                    </div>
-                </div>
+                <DelayedSkeleton><SkeletonTable /></DelayedSkeleton>
+            </AdminLayout>
+        );
+    }
 
+    if (loadError) {
+        return (
+            <AdminLayout>
+                <ErrorState error={loadError} onRetry={() => fetchPayments()} />
             </AdminLayout>
         );
     }

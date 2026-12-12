@@ -43,6 +43,7 @@ import {
     FileX
 } from 'lucide-react';
 
+import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
 // Activity type configuration
 const ACTIVITY_TYPE_CONFIG = {
     'login': { label: 'Login', color: 'bg-green-100 text-green-700', icon: LogIn, category: 'auth' },
@@ -89,10 +90,13 @@ const ActivityLogDetailPage = () => {
     const navigate = useNavigate();
     const [log, setLog] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
+    const [reloadKey, setReloadKey] = useState(0);
     const [error, setError] = useState(null);
 
     useEffect(() => {
         const fetchLogDetail = async () => {
+            setLoadError(null);
             try {
                 setLoading(true);
                 const { logs } = await activityLogService.getLogs({ limit: 1000 });
@@ -104,6 +108,7 @@ const ActivityLogDetailPage = () => {
                     setError('Activity log not found');
                 }
             } catch (err) {
+                setLoadError(err);
                 console.error('[ActivityLogDetailPage] Error fetching log:', err);
                 setError('Failed to load activity log');
             } finally {
@@ -112,7 +117,7 @@ const ActivityLogDetailPage = () => {
         };
 
         fetchLogDetail();
-    }, [logId]);
+    }, [logId, reloadKey]);
 
     const copyToClipboard = (text) => {
         navigator.clipboard.writeText(text);
@@ -121,12 +126,15 @@ const ActivityLogDetailPage = () => {
     if (loading) {
         return (
             <AdminLayout>
-                <div className="flex items-center justify-center min-h-[60vh]">
-                    <div className="text-center">
-                        <div className="w-16 h-16 border-4 border-[#004fa2] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-                        <p className="text-gray-600">Loading activity details...</p>
-                    </div>
-                </div>
+                <DelayedSkeleton><SkeletonDetail /></DelayedSkeleton>
+            </AdminLayout>
+        );
+    }
+
+    if (loadError) {
+        return (
+            <AdminLayout>
+                <ErrorState error={loadError} onRetry={() => { setLoadError(null); setLoading(true); setReloadKey((n) => n + 1); }} />
             </AdminLayout>
         );
     }

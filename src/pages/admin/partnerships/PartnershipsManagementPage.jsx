@@ -36,6 +36,7 @@ import {
     Calendar
 } from 'lucide-react';
 
+import { DataState, SkeletonTable } from '../../../components/states';
 // Status badge component
 const StatusBadge = ({ status }) => {
     const statusConfig = {
@@ -76,6 +77,7 @@ const PartnershipsManagementPage = () => {
     // State management
     const [partnerships, setPartnerships] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedStatus, setSelectedStatus] = useState('all');
     const [currentPage, setCurrentPage] = useState(1);
@@ -88,11 +90,13 @@ const PartnershipsManagementPage = () => {
     }, []);
 
     const fetchPartnerships = async () => {
+        setLoadError(null);
         try {
             setIsLoading(true);
             const response = await partnersService.getAdminPartnerships({ limit: 100 });
             setPartnerships(response.data || []);
         } catch (error) {
+            setLoadError(error);
             console.error('Error fetching partnerships:', error);
             dispatch(addNotification({
                 type: 'error',
@@ -360,18 +364,15 @@ const PartnershipsManagementPage = () => {
                 </div>
 
                 {/* Partnerships Grid/Table */}
-                {isLoading ? (
-                    <div className="flex flex-col items-center justify-center py-16 bg-white rounded-xl border border-gray-100">
-                        <div className="w-12 h-12 rounded-full border-4 border-gray-200 border-t-[#004fa2] animate-spin mb-4" />
-                        <p className="text-gray-600 font-medium">Loading partnerships...</p>
-                    </div>
-                ) : paginatedPartnerships.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-16 bg-white rounded-xl border border-gray-100">
-                        <Handshake className="text-gray-300" size={48} />
-                        <p className="text-gray-600 font-medium mt-4">No partnerships found</p>
-                        <p className="text-gray-500 text-sm mt-2">Create your first partnership or applications will appear here</p>
-                    </div>
-                ) : viewMode === 'grid' ? (
+                <DataState
+                    loading={isLoading}
+                    error={loadError}
+                    isEmpty={paginatedPartnerships.length === 0}
+                    onRetry={fetchPartnerships}
+                    skeleton={<SkeletonTable />}
+                    empty={searchQuery ? { message: 'No partnerships match your search.' } : { message: 'No partnerships yet. Applications from the website will appear here.' }}
+                >
+{viewMode === 'grid' ? (
                     /* Grid View */
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                         {paginatedPartnerships.map((partnership) => (
@@ -529,6 +530,7 @@ const PartnershipsManagementPage = () => {
                         </div>
                     </div>
                 )}
+                </DataState>
 
                 {/* Pagination */}
                 {totalPages > 1 && (

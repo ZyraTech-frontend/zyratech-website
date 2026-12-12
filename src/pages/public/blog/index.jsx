@@ -10,6 +10,7 @@ import NewsletterHero from '../../../components/pages/home/NewsletterHero';
 import HrContactSection from '../../../components/common/HrContactSection';
 import useSEO from '../../../hooks/useSEO';
 
+import { DataState, SkeletonCards } from '../../../components/states';
 const BlogPage = () => {
   useSEO({
     title: 'Blog',
@@ -147,20 +148,14 @@ const BlogPage = () => {
           </div>
 
           {/* Loading state */}
-          {loading ? (
-            <div className="text-center py-20">
-              <Loader2 size={36} className="animate-spin text-[#004fa2] mx-auto mb-3" />
-              <p className="text-sm font-semibold text-gray-700">Loading latest articles...</p>
-            </div>
-          ) : filteredArticles.length === 0 ? (
-            <div className="text-center py-16 bg-white rounded-2xl border border-gray-100 p-8">
-              <div className="text-gray-400 mb-4">
-                <Search size={48} className="mx-auto" />
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">No articles found</h3>
-              <p className="text-gray-600 text-sm">Try adjusting your search or category filter.</p>
-            </div>
-          ) : (
+          <DataState
+              loading={loading}
+              error={null}
+              isEmpty={filteredArticles.length === 0}
+              onRetry={undefined}
+              skeleton={<SkeletonCards count={6} withImage />}
+              empty={searchTerm || activeCategory !== 'all' ? { message: 'No articles match your search.', actionLabel: 'Show all articles', onAction: () => { setSearchTerm(''); setActiveCategory('all'); } } : { message: 'No articles yet. Check back soon.' }}
+          >
             <>
               {/* Articles Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
@@ -210,7 +205,7 @@ const BlogPage = () => {
                 </div>
               )}
             </>
-          )}
+          </DataState>
         </div>
       </section>
 

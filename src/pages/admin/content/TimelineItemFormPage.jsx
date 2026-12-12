@@ -23,6 +23,7 @@ import contentService from '../../../services/contentService';
 import { addNotification } from '../../../store/slices/uiSlice';
 import { useActivityLogger } from '../../../hooks/useActivityLogger';
 
+import { DelayedSkeleton, ErrorState, SkeletonForm } from '../../../components/states';
 const TIMELINE_ICONS = [
     { value: 'Users', label: 'Users', icon: Users },
     { value: 'MapPin', label: 'Map Pin', icon: MapPin },
@@ -53,6 +54,8 @@ const TimelineItemFormPage = () => {
     const { logAction } = useActivityLogger();
     
     const [loading, setLoading] = useState(!!id);
+    
+    const [loadError, setLoadError] = useState(null);
     const [saving, setSaving] = useState(false);
     const [formData, setFormData] = useState({
         year: new Date().getFullYear().toString(),
@@ -69,6 +72,7 @@ const TimelineItemFormPage = () => {
     }, [id]);
 
     const fetchTimelineItem = async () => {
+        setLoadError(null);
         try {
             setLoading(true);
             // contentService.getTimelineItem already returns the item object directly
@@ -80,8 +84,8 @@ const TimelineItemFormPage = () => {
                 icon: item.icon || 'Flag'
             });
         } catch (err) {
+            setLoadError(err);
             console.error('Error fetching timeline item:', err);
-            setError('Failed to load timeline item');
         } finally {
             setLoading(false);
         }
@@ -158,11 +162,8 @@ const TimelineItemFormPage = () => {
                 </div>
 
                 {/* Loading State */}
-                {loading && (
-                    <div className="bg-white rounded-xl border border-gray-200 p-12 flex items-center justify-center">
-                        <Loader className="animate-spin text-[#004fa2]" size={32} />
-                    </div>
-                )}
+                {loading && <DelayedSkeleton minHeight="min-h-[16rem]"><SkeletonForm /></DelayedSkeleton>}
+                {!loading && loadError && <ErrorState error={loadError} onRetry={() => fetchTimelineItem()} />}
 
                 {/* Error Message */}
                 {error && (
@@ -172,7 +173,7 @@ const TimelineItemFormPage = () => {
                 )}
 
                 {/* Form */}
-                {!loading && (
+                {!loading && !loadError && (
                     <form onSubmit={handleSubmit} className="space-y-6">
                         <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm space-y-6">
                             {/* Year */}

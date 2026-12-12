@@ -30,6 +30,7 @@ import {
     DollarSign
 } from 'lucide-react';
 
+import { DelayedSkeleton, ErrorState, SkeletonForm } from '../../../components/states';
 // Job type options
 const JOB_TYPES = [
     { value: 'Full-time', label: 'Full-time' },
@@ -74,6 +75,8 @@ const JobFormPage = () => {
     // Step state
     const [currentStep, setCurrentStep] = useState(0);
     const [isLoading, setIsLoading] = useState(isEditing);
+    const [loadError, setLoadError] = useState(null);
+    const [reloadKey, setReloadKey] = useState(0);
     const [jobId, setJobId] = useState(id || null); // Track job ID for PATCH requests
 
     // Form state
@@ -107,6 +110,7 @@ const JobFormPage = () => {
         if (isEditing) {
             let isMounted = true;
             const loadJob = async () => {
+                setLoadError(null);
                 try {
                     setIsLoading(true);
                     const job = await jobsService.getJob(id);
@@ -129,6 +133,7 @@ const JobFormPage = () => {
                         console.error('Job not found');
                     }
                 } catch (err) {
+                    setLoadError(err);
                     console.error('Failed to load job:', err);
                 } finally {
                     if (isMounted) {
@@ -139,7 +144,7 @@ const JobFormPage = () => {
             loadJob();
             return () => { isMounted = false; };
         }
-    }, [isEditing, id]);
+    }, [isEditing, id, reloadKey]);
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
@@ -334,12 +339,15 @@ const JobFormPage = () => {
     if (isEditing && isLoading) {
         return (
             <AdminLayout>
-                <div className="flex flex-col items-center justify-center min-h-[60vh]">
-                    <div className="animate-spin">
-                        <div className="w-12 h-12 border-4 border-gray-200 border-t-[#004fa2] rounded-full"></div>
-                    </div>
-                    <p className="text-gray-500 mt-4">Loading job...</p>
-                </div>
+                <DelayedSkeleton><SkeletonForm /></DelayedSkeleton>
+            </AdminLayout>
+        );
+    }
+
+    if (loadError) {
+        return (
+            <AdminLayout>
+                <ErrorState error={loadError} onRetry={() => { setLoadError(null); setIsLoading(true); setReloadKey((n) => n + 1); }} />
             </AdminLayout>
         );
     }

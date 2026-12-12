@@ -11,6 +11,7 @@ import trainingService from '../../../services/trainingService.js';
 import { normalizeImageUrl } from '../../../utils/imageUrl';
 import useSEO from '../../../hooks/useSEO';
 
+import { DelayedSkeleton, ErrorState } from '../../../components/states';
 const CourseDetailPage = () => {
   const { courseId } = useParams();
   const navigate = useNavigate();
@@ -20,11 +21,14 @@ const CourseDetailPage = () => {
   // Fetch course from API only (no mock data)
   const [course, setCourse] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   // Fetch course from live backend API
   useEffect(() => {
     let isMounted = true;
     const loadCourse = async () => {
+      setLoadError(null);
       try {
         const res = await trainingService.getCourse(courseId);
         const liveCourse = res?.course || res?.data || res;
@@ -59,6 +63,7 @@ const CourseDetailPage = () => {
           }));
         }
       } catch (err) {
+        setLoadError(err);
         console.warn('Could not load course from live API, using fallback if available:', err);
       } finally {
         if (isMounted) setLoading(false);
@@ -67,7 +72,7 @@ const CourseDetailPage = () => {
 
     loadCourse();
     return () => { isMounted = false; };
-  }, [courseId]);
+  }, [courseId, reloadKey]);
 
   const heroImage = normalizeImageUrl(course?.image) || null;
   const parallaxImage1 = "/images/parallax9.webp";
@@ -84,11 +89,19 @@ const CourseDetailPage = () => {
   });
 
   if (loading) {
-    return (
-      <TrainingLayout>
-        <DetailPageSkeleton />
-      </TrainingLayout>
-    );
+      return (
+          <TrainingLayout>
+              <DelayedSkeleton><DetailPageSkeleton /></DelayedSkeleton>
+          </TrainingLayout>
+      );
+  }
+
+  if (loadError) {
+      return (
+          <TrainingLayout>
+              <ErrorState error={loadError} onRetry={() => { setLoadError(null); setLoading(true); setReloadKey((n) => n + 1); }} />
+          </TrainingLayout>
+      );
   }
 
   if (!course) {

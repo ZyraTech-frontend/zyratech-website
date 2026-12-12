@@ -8,8 +8,10 @@ import { AlertCircle, X } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { closeConfirmDialog } from '../../../store/slices/uiSlice';
 
+import { useNeedsNetwork } from '../../states';
 const ConfirmDialog = () => {
   const dispatch = useDispatch();
+  const needsNetwork = useNeedsNetwork('Connect to the internet to do this');
   const { isConfirmDialogOpen, confirmDialog } = useSelector((state) => state.ui);
 
   if (!isConfirmDialogOpen) return null;
@@ -55,6 +57,7 @@ const ConfirmDialog = () => {
             Cancel
           </button>
           <button
+            {...needsNetwork}
             onClick={handleConfirm}
             className={`flex-1 px-4 py-2 text-white rounded font-medium ${
               confirmDialog.isDangerous

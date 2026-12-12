@@ -4,11 +4,13 @@ import { motion } from 'framer-motion';
 import { useScrollAnimation } from '../../../hooks/useScrollAnimation';
 import projectsService from '../../../services/projectsService';
 
+import { DataState, SkeletonCards } from '../../states';
 const Projects = () => {
   const titleAnimation = useScrollAnimation({ type: 'slideUp', delay: 0 });
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     const fetchProjects = async () => {
@@ -19,7 +21,7 @@ const Projects = () => {
         setProjects(response.projects || []);
       } catch (err) {
         console.error('Failed to fetch featured projects:', err);
-        setError(err.message || 'Failed to load featured projects');
+        setError(err);
         // Fallback to empty array to prevent errors
         setProjects([]);
       } finally {
@@ -28,7 +30,7 @@ const Projects = () => {
     };
 
     fetchProjects();
-  }, []);
+  }, [reloadKey]);
 
   return (
     <section className="py-9 bg-gray-50">
@@ -45,23 +47,21 @@ const Projects = () => {
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-black tracking-tight">Featured Projects</h2>
         </motion.div>
 
-        {/* Error State */}
-        {error && (
-          <div className="bg-red-50 border border-red-200 rounded-xl p-4 mb-8 flex items-start gap-3">
-            <AlertCircle className="text-red-600 flex-shrink-0 mt-0.5" size={18} />
-            <div>
-              <p className="text-sm text-red-700">{error}</p>
-            </div>
-          </div>
-        )}
 
-        {/* Loading State */}
-        {loading && (
-          <div className="text-center py-12">
-            <p className="text-gray-600">Loading featured projects...</p>
-          </div>
-        )}
 
+        {/* Five states: loading / error / empty (grid below is the populated state) */}
+        {(loading || error || projects.length === 0) && (
+            <DataState
+                loading={loading}
+                error={error}
+                isEmpty={true}
+                onRetry={() => setReloadKey((n) => n + 1)}
+                skeleton={<SkeletonCards count={3} withImage />}
+                empty={{ message: 'Featured projects are coming soon.' }}
+            >
+                {null}
+            </DataState>
+        )}
         {/* Project Cards */}
         {!loading && projects.length > 0 && (
           <motion.div 
@@ -135,12 +135,6 @@ const Projects = () => {
           </motion.div>
         )}
 
-        {/* Empty State */}
-        {!loading && projects.length === 0 && !error && (
-          <div className="text-center py-12">
-            <p className="text-gray-600">No featured projects available at the moment.</p>
-          </div>
-        )}
         
         {/* See All Projects Button - At Bottom */}
         <div className="flex justify-end">

@@ -48,6 +48,7 @@ import {
 } from 'lucide-react';
 import LoadingSpinner from '../../../components/admin/shared/LoadingSpinner';
 
+import { DelayedSkeleton, ErrorState, SkeletonList } from '../../../components/states';
 // Category configuration
 const CATEGORY_CONFIG = {
     'Internship Program': {
@@ -123,6 +124,7 @@ const FaqManagementPage = () => {
     // State management
     const [faqs, setFaqs] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('all');
     const [selectedStatus, setSelectedStatus] = useState('all');
@@ -138,11 +140,13 @@ const FaqManagementPage = () => {
     }, []);
 
     const fetchFaqs = async () => {
+        setLoadError(null);
         try {
             setLoading(true);
             const response = await faqService.getAdminFaqs();
             setFaqs(response.data);
         } catch (error) {
+            setLoadError(error);
             console.error('Error fetching FAQs:', error);
         } finally {
             setLoading(false);
@@ -316,7 +320,19 @@ const FaqManagementPage = () => {
     };
 
     if (loading) {
-        return <LoadingSpinner />;
+        return (
+            <div className="max-w-7xl mx-auto px-4 py-10">
+                <DelayedSkeleton><SkeletonList /></DelayedSkeleton>
+            </div>
+        );
+    }
+
+    if (loadError) {
+        return (
+            <div className="max-w-7xl mx-auto px-4 py-10">
+                <ErrorState error={loadError} onRetry={() => fetchFaqs()} />
+            </div>
+        );
     }
 
     return (

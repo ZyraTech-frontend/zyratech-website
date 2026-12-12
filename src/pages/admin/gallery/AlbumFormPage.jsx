@@ -21,6 +21,7 @@ import {
     Loader
 } from 'lucide-react';
 
+import { DelayedSkeleton, ErrorState, SkeletonForm } from '../../../components/states';
 const AlbumFormPage = () => {
     const dispatch = useDispatch();
     const { userPermissions, userRole } = useAuth();
@@ -41,6 +42,8 @@ const AlbumFormPage = () => {
     const navigate = useNavigate();
     const isEditing = id && id !== 'new';
     const [isLoading, setIsLoading] = useState(isEditing);
+    const [loadError, setLoadError] = useState(null);
+    const [reloadKey, setReloadKey] = useState(0);
     const [error, setError] = useState(null);
 
     const [formData, setFormData] = useState({
@@ -55,6 +58,7 @@ const AlbumFormPage = () => {
     useEffect(() => {
         if (isEditing) {
             const fetchAlbum = async () => {
+                setLoadError(null);
                 try {
                     setIsLoading(true);
                     const album = await galleryService.getAlbum(id);
@@ -66,15 +70,15 @@ const AlbumFormPage = () => {
                         cover: album.coverImageUrl || ''
                     });
                 } catch (err) {
+                    setLoadError(err);
                     console.error('Error fetching album:', err);
-                    setError('Failed to load album');
                 } finally {
                     setIsLoading(false);
                 }
             };
             fetchAlbum();
         }
-    }, [id, isEditing]);
+    }, [id, isEditing, reloadKey]);
 
     const categories = ['events', 'training', 'community'];
     const [errors, setErrors] = useState({});
@@ -164,11 +168,8 @@ const AlbumFormPage = () => {
                     </div>
 
                     {/* Loading State */}
-                    {isLoading && (
-                        <div className="flex items-center justify-center py-12">
-                            <Loader className="animate-spin text-[#004fa2]" size={40} />
-                        </div>
-                    )}
+                    {isLoading && <DelayedSkeleton minHeight="min-h-[16rem]"><SkeletonForm /></DelayedSkeleton>}
+                    {!isLoading && loadError && <ErrorState error={loadError} onRetry={() => { setLoadError(null); setIsLoading(true); setReloadKey((n) => n + 1); }} />}
 
                     {/* Error State */}
                     {error && (
@@ -178,7 +179,7 @@ const AlbumFormPage = () => {
                     )}
 
                     {/* Form */}
-                    {!isLoading && (
+                    {!isLoading && !loadError && (
                     <form onSubmit={handleSubmit} className="bg-white rounded-lg shadow">
                         <div className="p-4 md:p-8 space-y-6 md:space-y-8">
                             {/* Basic Information Section */}

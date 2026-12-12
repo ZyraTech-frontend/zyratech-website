@@ -26,6 +26,7 @@ import {
     FileText
 } from 'lucide-react';
 
+import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
 const BlogDetailsPage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -33,15 +34,19 @@ const BlogDetailsPage = () => {
 
     const [article, setArticle] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
+    const [reloadKey, setReloadKey] = useState(0);
     const [actionLoading, setActionLoading] = useState(false);
 
     useEffect(() => {
         const fetchArticle = async () => {
+            setLoadError(null);
             setLoading(true);
             try {
                 const data = await blogService.getAdminArticleById(id);
                 setArticle(data);
             } catch (err) {
+                setLoadError(err);
                 console.error('Failed to load article:', err);
                 dispatch(addNotification({
                     type: 'error',
@@ -55,7 +60,7 @@ const BlogDetailsPage = () => {
         if (id) {
             fetchArticle();
         }
-    }, [id, dispatch]);
+    }, [id, dispatch, reloadKey]);
 
     const isPublished = article?.status === 'published';
 
@@ -115,12 +120,15 @@ const BlogDetailsPage = () => {
     if (loading) {
         return (
             <AdminLayout>
-                <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-                    <div className="text-center">
-                        <Loader2 size={36} className="animate-spin text-[#004fa2] mx-auto mb-3" />
-                        <p className="text-sm font-semibold text-gray-700">Loading article details...</p>
-                    </div>
-                </div>
+                <DelayedSkeleton><SkeletonDetail /></DelayedSkeleton>
+            </AdminLayout>
+        );
+    }
+
+    if (loadError) {
+        return (
+            <AdminLayout>
+                <ErrorState error={loadError} onRetry={() => { setLoadError(null); setLoading(true); setReloadKey((n) => n + 1); }} />
             </AdminLayout>
         );
     }

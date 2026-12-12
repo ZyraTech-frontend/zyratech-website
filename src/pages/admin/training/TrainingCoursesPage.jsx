@@ -33,6 +33,7 @@ import {
     Award
 } from 'lucide-react';
 
+import { DataState, SkeletonCards } from '../../../components/states';
 // Category colors and labels
 const CATEGORY_CONFIG = {
     basic: { label: 'Basic', color: 'bg-green-100 text-green-700 border-green-200' },
@@ -82,7 +83,7 @@ const TrainingCoursesPage = () => {
     const { userPermissions, userRole } = useAuth();
 
     // Redux courses state
-    const { items: courses = [], loading: coursesLoading } = useSelector((state) => state.courses);
+    const { items: courses = [], loading: coursesLoading, error: coursesError } = useSelector((state) => state.courses);
 
     // Courses state
     const [searchQuery, setSearchQuery] = useState('');
@@ -393,23 +394,14 @@ const TrainingCoursesPage = () => {
                 </div>
 
                 {/* Course Cards Grid */}
-                {coursesLoading ? (
-                    <div className="bg-white rounded-xl p-12 text-center shadow-sm border border-gray-100 flex flex-col items-center justify-center min-h-[300px]">
-                        <div className="w-10 h-10 border-4 border-[#004fa2]/20 border-t-[#004fa2] rounded-full animate-spin mb-3"></div>
-                        <p className="text-sm font-medium text-gray-600">Loading courses from server...</p>
-                    </div>
-                ) : filteredCourses.length === 0 ? (
-                    <div className="bg-white rounded-xl p-12 text-center shadow-sm border border-gray-100">
-                        <BookOpen className="mx-auto text-gray-300 mb-4" size={48} />
-                        <p className="text-gray-500 font-medium">No courses found matching your filters</p>
-                        <button
-                            onClick={resetFilters}
-                            className="mt-4 text-blue-600 hover:text-blue-700 text-sm font-medium"
-                        >
-                            Clear filters
-                        </button>
-                    </div>
-                ) : (
+                <DataState
+                    loading={coursesLoading}
+                    error={courses.length === 0 ? coursesError : null}
+                    isEmpty={filteredCourses.length === 0}
+                    onRetry={() => dispatch(fetchCourses({ limit: 1000 }))}
+                    skeleton={<SkeletonCards withImage />}
+                    empty={courses.length > 0 ? { message: 'No courses match these filters.', actionLabel: 'Clear filters', onAction: resetFilters } : { message: 'No courses yet.', actionLabel: 'Add course', onAction: handleAddNew }}
+                >
                     <>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
                             {paginatedCourses.map((course) => (
@@ -633,7 +625,7 @@ const TrainingCoursesPage = () => {
                             </div>
                         )}
                     </>
-                )}
+                </DataState>
 
             </div>
         </AdminLayout>

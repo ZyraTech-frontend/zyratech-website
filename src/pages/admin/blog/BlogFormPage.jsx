@@ -23,6 +23,7 @@ import {
     CheckCircle2
 } from 'lucide-react';
 
+import { DelayedSkeleton, ErrorState, SkeletonForm } from '../../../components/states';
 const CATEGORIES = [
     'Tech Training',
     'Projects',
@@ -53,6 +54,10 @@ const BlogFormPage = () => {
     const fileInputRef = useRef(null);
 
     const [loadingArticle, setLoadingArticle] = useState(isEditing);
+
+    const [loadError, setLoadError] = useState(null);
+
+    const [reloadKey, setReloadKey] = useState(0);
     const [submitting, setSubmitting] = useState(false);
     const [uploadingImage, setUploadingImage] = useState(false);
     const [isDragOver, setIsDragOver] = useState(false);
@@ -77,6 +82,7 @@ const BlogFormPage = () => {
         if (!isEditing) return;
 
         const fetchArticle = async () => {
+            setLoadError(null);
             setLoadingArticle(true);
             try {
                 const article = await blogService.getAdminArticleById(id);
@@ -95,6 +101,7 @@ const BlogFormPage = () => {
                     });
                 }
             } catch (err) {
+                setLoadError(err);
                 console.error('Failed to load article:', err);
                 dispatch(addNotification({
                     type: 'error',
@@ -107,7 +114,7 @@ const BlogFormPage = () => {
         };
 
         fetchArticle();
-    }, [id, isEditing, dispatch, navigate]);
+    }, [id, isEditing, dispatch, navigate, reloadKey]);
 
     // Handle slug auto-generation from title
     const generateSlug = (title) => {
@@ -269,12 +276,15 @@ const BlogFormPage = () => {
     if (loadingArticle) {
         return (
             <AdminLayout>
-                <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-                    <div className="text-center">
-                        <Loader2 size={36} className="animate-spin text-[#004fa2] mx-auto mb-3" />
-                        <p className="text-sm font-semibold text-gray-700">Loading article data...</p>
-                    </div>
-                </div>
+                <DelayedSkeleton><SkeletonForm /></DelayedSkeleton>
+            </AdminLayout>
+        );
+    }
+
+    if (loadError) {
+        return (
+            <AdminLayout>
+                <ErrorState error={loadError} onRetry={() => { setLoadError(null); setLoadingArticle(true); setReloadKey((n) => n + 1); }} />
             </AdminLayout>
         );
     }

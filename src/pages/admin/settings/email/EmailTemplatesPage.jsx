@@ -13,10 +13,12 @@ import {
   toggleEmailTemplate
 } from '../../../../services/emailService';
 
+import { DelayedSkeleton, ErrorState, SkeletonList } from '../../../../components/states';
 const EmailTemplatesPage = () => {
   const dispatch = useDispatch();
   const { userPermissions, userRole } = useAuth();
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
   const [templates, setTemplates] = useState([]);
   const [editingId, setEditingId] = useState(null);
   const [isCreating, setIsCreating] = useState(false);
@@ -40,12 +42,14 @@ const EmailTemplatesPage = () => {
   }, [canManageSettings]);
 
   const loadTemplates = async () => {
+    setLoadError(null);
     try {
       const list = await getAllEmailTemplates();
       const templateList = Array.isArray(list) ? list : [];
       console.log('[EmailTemplatesPage] Loaded templates:', templateList);
       setTemplates(templateList);
     } catch (error) {
+      setLoadError(error);
       console.error('[EmailTemplatesPage] Error loading templates:', error);
       setTemplates([]);
       dispatch(addNotification({
@@ -202,11 +206,19 @@ const EmailTemplatesPage = () => {
   }
 
   if (loading) {
-    return (
-      <AdminLayout>
-        <LoadingSpinner text="Loading email templates..." />
-      </AdminLayout>
-    );
+      return (
+          <AdminLayout>
+              <DelayedSkeleton><SkeletonList /></DelayedSkeleton>
+          </AdminLayout>
+      );
+  }
+
+  if (loadError) {
+      return (
+          <AdminLayout>
+              <ErrorState error={loadError} onRetry={() => loadTemplates()} />
+          </AdminLayout>
+      );
   }
 
   return (

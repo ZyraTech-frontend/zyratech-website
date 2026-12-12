@@ -25,6 +25,7 @@ import {
   ChevronDown, ZoomIn, ZoomOut, RotateCw, History, Image as ImageIcon, Maximize, AlertCircle, FileText, Upload, ArrowRight, Briefcase, Mail
 } from 'lucide-react';
 
+import { DataState, SkeletonTable } from '../../../components/states';
 // Admin role config (all accounts are administrators)
 const ADMIN_ROLES = {
   admin: { value: 'admin', label: 'Administrator', icon: ShieldCheck, color: 'blue' }
@@ -62,7 +63,7 @@ const UsersPage = () => {
   const navigate = useNavigate();
   const { userRole } = useAuth();
   const isSuperAdmin = userRole?.toLowerCase() === 'super_admin' || userRole?.toLowerCase() === 'super admin';
-  const { items: administrators, loading } = useSelector((state) => state.users);
+  const { items: administrators, loading, error: usersError } = useSelector((state) => state.users);
 
   // UI State
   const [showKycModal, setShowKycModal] = useState(false);
@@ -395,37 +396,14 @@ const UsersPage = () => {
         </div>
 
         {/* Administrator List */}
-        {loading ? (
-          <div className="flex items-center justify-center py-12 bg-white rounded-xl border border-gray-100 shadow-sm mt-4">
-            <div className="text-center">
-              <div className="w-6 h-6 md:w-8 md:h-8 border-2 border-blue-100 border-t-[#004fa2] rounded-full animate-spin mx-auto mb-3" />
-              <p className="text-[11px] font-bold text-gray-500 uppercase tracking-widest">Loading Accounts...</p>
-            </div>
-          </div>
-        ) : currentAdmins.length === 0 ? (
-          <div className="bg-white rounded-xl p-12 text-center shadow-sm border border-gray-100 mt-4">
-            <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <UserCog className="text-gray-400" size={28} />
-            </div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">
-              {hasActiveFilters ? 'No matches found' : 'No administrator accounts yet'}
-            </h3>
-            <p className="text-sm text-gray-500 mb-4">
-              {hasActiveFilters
-                ? 'Try adjusting your search criteria or resetting filters to see more results.'
-                : 'Get started by setting up the first administrative profile for your organization.'}
-            </p>
-            {hasActiveFilters ? (
-              <button onClick={resetFilters} className="px-4 py-2 text-sm text-[#004fa2] hover:bg-blue-50 rounded-lg transition-colors font-medium">
-                Reset Filters
-              </button>
-            ) : (
-              <button onClick={() => navigate('/admin/users/new')} className="px-4 py-2 text-sm bg-[#004fa2] text-white hover:bg-[#003d80] rounded-lg transition-colors font-medium flex items-center justify-center gap-2 mx-auto">
-                <UserPlus size={16} /> Create Administrator
-              </button>
-            )}
-          </div>
-        ) : (
+        <DataState
+            loading={loading}
+            error={administrators.length === 0 ? usersError : null}
+            isEmpty={currentAdmins.length === 0}
+            onRetry={() => dispatch(fetchUsers({ page: 1, limit: 50 }))}
+            skeleton={<SkeletonTable />}
+            empty={searchQuery || statusFilter !== 'all' ? { message: 'No administrators match these filters.' } : { message: 'No administrators yet.' }}
+        >
           <div className="flex flex-col gap-2 mt-4">
             {currentAdmins.map(admin => {
               const roleConfig = ADMIN_ROLES[admin.role] || ADMIN_ROLES.admin;
@@ -546,7 +524,7 @@ const UsersPage = () => {
                 </div>
             )}
           </div>
-        )}
+        </DataState>
       </div>
 
       {/* ─── KYC REVIEW MODAL ────────────────────────────── */}

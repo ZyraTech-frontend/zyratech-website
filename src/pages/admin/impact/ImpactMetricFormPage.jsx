@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import impactService, { IMPACT_CATEGORIES, METRIC_TYPES, DISPLAY_LOCATIONS } from '../../../services/impactService';
 
+import { DelayedSkeleton, ErrorState, SkeletonForm } from '../../../components/states';
 const ImpactMetricFormPage = () => {
     const dispatch = useDispatch();
     const { userPermissions, userRole } = useAuth();
@@ -45,6 +46,8 @@ const ImpactMetricFormPage = () => {
 
     const [metric, setMetric] = useState(null);
     const [loading, setLoading] = useState(isEditing);
+    const [loadError, setLoadError] = useState(null);
+    const [reloadKey, setReloadKey] = useState(0);
     const [submitting, setSubmitting] = useState(false);
     const [errors, setErrors] = useState({});
 
@@ -68,6 +71,7 @@ const ImpactMetricFormPage = () => {
     useEffect(() => {
         if (isEditing) {
             const loadMetric = async () => {
+                setLoadError(null);
                 try {
                     const data = await impactService.fetchImpactMetric(id);
                     if (data) {
@@ -89,6 +93,7 @@ const ImpactMetricFormPage = () => {
                         });
                     }
                 } catch (error) {
+                    setLoadError(error);
                     console.error('Error loading metric:', error);
                     setErrors({ submit: 'Failed to load metric' });
                 } finally {
@@ -97,7 +102,7 @@ const ImpactMetricFormPage = () => {
             };
             loadMetric();
         }
-    }, [isEditing, id]);
+    }, [isEditing, id, reloadKey]);
 
     const validateForm = () => {
         const newErrors = {};
@@ -168,9 +173,15 @@ const ImpactMetricFormPage = () => {
     if (loading) {
         return (
             <AdminLayout>
-                <div className="flex items-center justify-center min-h-screen">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#004fa2]"></div>
-                </div>
+                <DelayedSkeleton><SkeletonForm /></DelayedSkeleton>
+            </AdminLayout>
+        );
+    }
+
+    if (loadError) {
+        return (
+            <AdminLayout>
+                <ErrorState error={loadError} onRetry={() => { setLoadError(null); setLoading(true); setReloadKey((n) => n + 1); }} />
             </AdminLayout>
         );
     }

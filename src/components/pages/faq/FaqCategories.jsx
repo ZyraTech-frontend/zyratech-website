@@ -6,11 +6,14 @@ import {
 } from 'lucide-react';
 import faqService, { FAQ_CATEGORIES } from '../../../services/faqService';
 
+import { DataState, SkeletonList } from '../../states';
 const FaqCategories = () => {
   const [openCategory, setOpenCategory] = useState(null);
   const [openFAQ, setOpenFAQ] = useState({});
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   // Icon mapping
   const iconMap = {
@@ -25,6 +28,7 @@ const FaqCategories = () => {
 
   useEffect(() => {
     const fetchFaqs = async () => {
+      setLoadError(null);
       try {
         const response = await faqService.getPublishedFaqs();
         const faqs = response.data;
@@ -58,6 +62,7 @@ const FaqCategories = () => {
 
         setCategories(transformedCategories);
       } catch (error) {
+        setLoadError(error);
         console.error('Failed to fetch FAQs:', error);
       } finally {
         setLoading(false);
@@ -65,7 +70,7 @@ const FaqCategories = () => {
     };
 
     fetchFaqs();
-  }, []);
+  }, [reloadKey]);
 
   const toggleCategory = (index) => {
     setOpenCategory(openCategory === index ? null : index);
@@ -80,12 +85,24 @@ const FaqCategories = () => {
     }));
   };
 
-  if (loading) {
-    return <div className="py-20 text-center text-gray-500">Loading FAQs...</div>;
-  }
-
-  if (categories.length === 0) {
-    return <div className="py-20 text-center text-gray-500">No FAQs available at the moment.</div>;
+  // Five states: loading / error / empty (the categories below are the populated state)
+  if (loading || loadError || categories.length === 0) {
+    return (
+      <section className="py-16 bg-gray-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <DataState
+            loading={loading}
+            error={loadError}
+            isEmpty={true}
+            onRetry={() => { setLoadError(null); setLoading(true); setReloadKey((n) => n + 1); }}
+            skeleton={<SkeletonList rows={5} />}
+            empty={{ message: 'No questions here yet. Contact us and we\u2019ll answer directly.' }}
+          >
+            {null}
+          </DataState>
+        </div>
+      </section>
+    );
   }
 
   return (

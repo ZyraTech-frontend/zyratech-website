@@ -4,6 +4,7 @@ import { Linkedin, Facebook, Twitter, Mail, Copy } from 'lucide-react';
 import DetailPageSkeleton from '../../common/skeletons/DetailPageSkeleton';
 import jobsService from '../../../services/jobsService';
 
+import { DelayedSkeleton, ErrorState } from '../../states';
 const JobDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -11,6 +12,7 @@ const JobDetail = () => {
   const [otherJobs, setOtherJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [showCopied, setShowCopied] = useState(false);
 
   useEffect(() => {
@@ -38,7 +40,7 @@ const JobDetail = () => {
       } catch (err) {
         console.error('Failed to fetch job:', err);
         if (isMounted) {
-          setError('Job not found or could not be loaded.');
+          setError(err);
           setJob(null);
         }
       } finally {
@@ -50,7 +52,7 @@ const JobDetail = () => {
 
     loadJob();
     return () => { isMounted = false; };
-  }, [id]);
+  }, [id, reloadKey]);
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(window.location.href);
@@ -59,7 +61,16 @@ const JobDetail = () => {
   };
 
   if (loading) {
-    return <DetailPageSkeleton />;
+    return <DelayedSkeleton><DetailPageSkeleton /></DelayedSkeleton>;
+  }
+
+  // Service problem (not "not found"): plain words, reference code, Try again
+  if (error && error.response?.status !== 404) {
+    return (
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <ErrorState error={error} onRetry={() => { setLoading(true); setReloadKey((n) => n + 1); }} />
+      </div>
+    );
   }
 
   if (error || !job) {
@@ -67,7 +78,7 @@ const JobDetail = () => {
       <div className="min-h-screen bg-white">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
-            <p className="text-red-800 font-medium mb-4">{error || 'Job not found'}</p>
+            <p className="text-red-800 font-medium mb-4">This job is no longer open or doesn’t exist.</p>
             <button onClick={() => navigate('/jobs')} className="text-[#004fa2] font-medium hover:underline">
               ← Back to all jobs
             </button>

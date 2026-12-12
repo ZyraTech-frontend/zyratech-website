@@ -8,6 +8,7 @@ import contactInquiryService, { INQUIRY_STATUS } from '../../../services/contact
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import ConfirmDialog from '../../../components/admin/shared/ConfirmDialog';
 
+import { DataState, SkeletonTable } from '../../../components/states';
 const ContactInquiriesPage = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -28,6 +29,7 @@ const ContactInquiriesPage = () => {
   };
   const [inquiries, setInquiries] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
@@ -36,6 +38,7 @@ const ContactInquiriesPage = () => {
 
   // Fetch inquiries
   const fetchInquiries = async () => {
+    setLoadError(null);
     setLoading(true);
     try {
       const params = {
@@ -46,6 +49,7 @@ const ContactInquiriesPage = () => {
       const result = await contactInquiryService.getInquiries(params);
       setInquiries(result.data || []);
     } catch (error) {
+      setLoadError(error);
       console.error('Failed to fetch inquiries:', error);
       dispatch(addNotification({
         message: 'Failed to load inquiries',
@@ -177,19 +181,14 @@ const ContactInquiriesPage = () => {
 
         {/* Table */}
         <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-          {loading ? (
-            <div className="p-8 text-center">
-              <div className="inline-block animate-spin">
-                <RefreshCw className="text-[#004fa2]" size={24} />
-              </div>
-              <p className="text-gray-600 mt-2">Loading inquiries...</p>
-            </div>
-          ) : filteredInquiries.length === 0 ? (
-            <div className="p-8 text-center text-gray-500">
-              <Mail size={32} className="mx-auto mb-2 opacity-50" />
-              <p>No inquiries found</p>
-            </div>
-          ) : (
+          <DataState
+              loading={loading}
+              error={loadError}
+              isEmpty={filteredInquiries.length === 0}
+              onRetry={fetchInquiries}
+              skeleton={<SkeletonTable />}
+              empty={searchTerm || statusFilter !== 'all' ? { message: 'No messages match these filters.' } : { message: 'No messages yet. New contact form messages will appear here.' }}
+          >
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead className="bg-gray-50 border-b border-gray-200">
@@ -253,7 +252,7 @@ const ContactInquiriesPage = () => {
                 </tbody>
               </table>
             </div>
-          )}
+          </DataState>
         </div>
 
         {/* Pagination */}

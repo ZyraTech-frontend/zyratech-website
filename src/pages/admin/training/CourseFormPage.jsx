@@ -41,6 +41,7 @@ import {
     ExternalLink
 } from 'lucide-react';
 
+import { DelayedSkeleton, SkeletonForm } from '../../../components/states';
 // Category options
 const CATEGORIES = [
     { value: 'basic', label: 'Basic' },
@@ -574,10 +575,7 @@ const CourseFormPage = () => {
     if (isEditing && isLoadingCourse) {
         return (
             <AdminLayout>
-                <div className="flex flex-col items-center justify-center min-h-[60vh]">
-                    <div className="w-10 h-10 border-4 border-[#004fa2]/20 border-t-[#004fa2] rounded-full animate-spin mb-3"></div>
-                    <p className="text-sm font-medium text-gray-600">Loading course details...</p>
-                </div>
+                <DelayedSkeleton><SkeletonForm fields={8} /></DelayedSkeleton>
             </AdminLayout>
         );
     }

@@ -7,6 +7,7 @@ import ScrollToTop from './components/ScrollToTop';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import CookieConsentBanner from './components/CookieConsentBanner';
+import OfflineBanner from './components/states/OfflineBanner';
 import NotificationSystem from './components/admin/shared/NotificationSystem';
 import ProtectedRoute from './components/admin/layout/ProtectedRoute';
 import ConfirmDialog from './components/admin/shared/ConfirmDialog';
@@ -156,7 +157,8 @@ function App() {
   // ============================================================
   const currentHostname = window.location.hostname;
   const isLocalDev = currentHostname === 'localhost' || currentHostname === '127.0.0.1';
-  const isAdminDomain = currentHostname.startsWith('admin.') || (isLocalDev && location.pathname.startsWith('/admin'));
+  // admin.zyratechhub.com (production admin) and admin-staging.zyratechhub.com (staging admin)
+  const isAdminDomain = /^admin[.-]/.test(currentHostname) || (isLocalDev && location.pathname.startsWith('/admin'));
 
   // ============================================================
   // BRANCH 1 — ADMIN PORTAL  (admin.zyratechhub.com)
@@ -170,6 +172,7 @@ function App() {
       <Provider store={store}>
         <div className="flex flex-col min-h-screen">
           <ScrollToTop />
+          <OfflineBanner />
 
           <main className="flex-grow">
             <Suspense fallback={<FullPageSkeleton />}>
@@ -329,6 +332,9 @@ function App() {
 
         {/* Cookie Consent Banner */}
         <CookieConsentBanner />
+
+        {/* Five states — Offline banner (public site) */}
+        <OfflineBanner />
 
         {/* Only show main Navbar if NOT on projects / training / job-apply pages */}
         {!hideMainNavbar && <Navbar />}

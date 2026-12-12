@@ -54,6 +54,7 @@ import ChartCard from '../../../components/admin/dashboard/ChartCard';
 import RefundTrackerCard from '../../../components/admin/dashboard/RefundTrackerCard';
 import RevenueBreakdownCard from '../../../components/admin/dashboard/RevenueBreakdownCard';
 
+import { DelayedSkeleton, ErrorState, SkeletonStats } from '../../../components/states';
 const RegularAdminDashboard = ({ user: propUser }) => {
     const authUser = useSelector((state) => state.auth.user);
     const user = authUser || propUser;
@@ -85,7 +86,7 @@ const RegularAdminDashboard = ({ user: propUser }) => {
             console.log('[RegularAdminDashboard] Analytics loaded:', analyticsDataRes.totalRevenue);
         } catch (err) {
             console.error('[RegularAdminDashboard] Error fetching data:', err);
-            setError('Failed to load revenue data');
+            setError(err);
         } finally {
             setLoading(false);
         }
@@ -325,15 +326,11 @@ const RegularAdminDashboard = ({ user: propUser }) => {
             </div>
 
             {/* Error Alert */}
-            {error && (
-                <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 flex items-start gap-2">
-                    <AlertCircle className="text-amber-600 flex-shrink-0 mt-0.5" size={18} />
-                    <p className="text-sm text-amber-800">{error}</p>
-                </div>
-            )}
+            {error && <ErrorState error={error} onRetry={() => { setLoading(true); fetchDashboardData(); }} />}
 
             {/* REVENUE SECTION - NOW WITH REAL API DATA */}
-            {!loading && (
+            {loading && <DelayedSkeleton minHeight="min-h-[10rem]"><SkeletonStats count={3} /></DelayedSkeleton>}
+            {!loading && !error && (
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
                     {/* Revenue Card (4 cols) */}
                     <div className="md:col-span-4">

@@ -1,17 +1,18 @@
 /**
- * LoadingSpinner Component
- * Full-page loading indicator
+ * LoadingSpinner (kept for existing imports)
+ * Five states — Loading: shows a grey skeleton shaped like a page instead of a full-page spinner,
+ * after a short delay so fast loads never flash. See docs/platform/guides/five-states.md.
  */
 
 import React from 'react';
+import { SkeletonDetail } from '../../states/Skeleton';
+import useDelayedLoading from '../../states/useDelayedLoading';
 
-const LoadingSpinner = ({ text = 'Loading...' }) => {
+const LoadingSpinner = ({ text = 'Loading' }) => {
+  const show = useDelayedLoading(true);
   return (
-    <div className="flex items-center justify-center min-h-screen">
-      <div className="text-center">
-        <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600 mx-auto mb-4"></div>
-        <p className="text-gray-600 font-medium">{text}</p>
-      </div>
+    <div className="p-4 md:p-6" aria-label={text}>
+      {show ? <SkeletonDetail /> : <div aria-busy="true" className="min-h-[50vh]" />}
     </div>
   );
 };

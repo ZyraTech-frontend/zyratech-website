@@ -46,6 +46,7 @@ import {
     Send
 } from 'lucide-react';
 
+import { DataState, SkeletonCards } from '../../../components/states';
 // Status badge component
 const StatusBadge = ({ status }) => {
     const statusStyles = {
@@ -134,6 +135,8 @@ const TestimonialsManagementPage = () => {
     // State management - Initialize as empty array to prevent undefined errors
     const [testimonials, setTestimonials] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
+    const [reloadKey, setReloadKey] = useState(0);
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedStatus, setSelectedStatus] = useState('all');
     const [currentPage, setCurrentPage] = useState(1);
@@ -147,6 +150,7 @@ const TestimonialsManagementPage = () => {
     // Fetch Testimonials
     React.useEffect(() => {
         const fetchTestimonials = async () => {
+            setLoadError(null);
             try {
                 const response = await testimonialsService.getAdminTestimonials(1, 100);
                 
@@ -170,6 +174,7 @@ const TestimonialsManagementPage = () => {
                 // Ensure we always set an array, even if API returns unexpected structure
                 setTestimonials(Array.isArray(testimonialsList) ? testimonialsList : []);
             } catch (error) {
+                setLoadError(error);
                 console.error('[TestimonialsManagement] Error fetching testimonials:', error);
                 // Set empty array on error to prevent crashes
                 setTestimonials([]);
@@ -178,7 +183,7 @@ const TestimonialsManagementPage = () => {
             }
         };
         fetchTestimonials();
-    }, []);
+    }, [reloadKey]);
 
 
 
@@ -521,23 +526,18 @@ const TestimonialsManagementPage = () => {
                     </div>
                 )}
 
-                {/* Empty State */}
-                {filteredTestimonials.length === 0 && (
-                    <div className="bg-white rounded-xl p-12 text-center shadow-sm border border-gray-100">
-                        <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                            <MessageCircle className="text-gray-400" size={28} />
-                        </div>
-                        <h3 className="text-lg font-semibold text-gray-900 mb-2">No testimonials found</h3>
-                        <p className="text-sm text-gray-500 mb-4">
-                            Try adjusting your search or filter criteria
-                        </p>
-                        <button
-                            onClick={resetFilters}
-                            className="px-4 py-2 text-sm text-[#004fa2] hover:bg-blue-50 rounded-lg transition-colors font-medium"
-                        >
-                            Reset Filters
-                        </button>
-                    </div>
+                {/* Five states: loading / error / empty (cards above are the populated state) */}
+                {(filteredTestimonials.length === 0 || loadError) && (
+                    <DataState
+                        loading={loading}
+                        error={loadError}
+                        isEmpty={true}
+                        onRetry={() => { setLoadError(null); setLoading(true); setReloadKey((n) => n + 1); }}
+                        skeleton={<SkeletonCards />}
+                        empty={testimonials.length > 0 ? { message: 'No testimonials match these filters.', actionLabel: 'Reset filters', onAction: resetFilters } : { message: 'No testimonials yet.', actionLabel: 'Add testimonial', onAction: handleAddNew }}
+                    >
+                        {null}
+                    </DataState>
                 )}
 
                 {/* Pagination */}

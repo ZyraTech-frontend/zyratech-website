@@ -1,9 +1,13 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 // https://vite.dev/config/
+const API_URL = (process.env.VITE_API_BASE_URL || loadEnv('production', process.cwd(), 'VITE_').VITE_API_BASE_URL || 'https://api.zyratechhub.com/api').trim()
+console.log('[vite.config] API =', API_URL, '| env =', process.env.VITE_API_BASE_URL)
+
 export default defineConfig({
+  define: { __API_BASE_URL__: JSON.stringify(API_URL) }, // read by src/services/api.js + activityLogService.js
   plugins: [
     react(),
     tailwindcss(),

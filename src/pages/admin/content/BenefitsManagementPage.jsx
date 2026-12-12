@@ -20,6 +20,7 @@ import { useDispatch } from 'react-redux';
 import { openConfirmDialog, addNotification } from '../../../store/slices/uiSlice';
 import { useActivityLogger } from '../../../hooks/useActivityLogger';
 
+import { DataState, SkeletonCards } from '../../../components/states';
 const BenefitsManagementPage = () => {
     const navigate = useNavigate();
     const dispatch = useDispatch();
@@ -39,6 +40,7 @@ const BenefitsManagementPage = () => {
     const { logAction } = useActivityLogger();
     const [benefits, setBenefits] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
     const [searchTerm, setSearchTerm] = useState('');
 
     // Fetch benefits on mount
@@ -47,12 +49,14 @@ const BenefitsManagementPage = () => {
     }, []);
 
     const fetchBenefits = async () => {
+        setLoadError(null);
         try {
             setLoading(true);
             const response = await contentService.getAllBenefits();
             // contentService already extracts response.data.data, so response is an array
             setBenefits(Array.isArray(response) ? response : []);
         } catch (error) {
+            setLoadError(error);
             console.error('Error fetching benefits:', error);
         } finally {
             setLoading(false);
@@ -145,28 +149,14 @@ const BenefitsManagementPage = () => {
                 </div>
 
                 {/* Content List */}
-                {loading ? (
-                    <div className="flex justify-center items-center h-64">
-                        <Loader className="animate-spin text-[#004fa2]" size={32} />
-                    </div>
-                ) : filteredData.length === 0 ? (
-                    <div className="bg-white rounded-xl border border-gray-100 p-12 text-center">
-                        <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                            <CheckCircle className="text-gray-400" size={32} />
-                        </div>
-                        <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                            No benefits found
-                        </h3>
-                        <p className="text-gray-500 mb-6">Get started by adding your first benefit.</p>
-                        <button
-                            onClick={handleAddClick}
-                            className="inline-flex items-center gap-2 text-[#004fa2] font-medium hover:underline"
-                        >
-                            <Plus size={16} />
-                            Add Benefit
-                        </button>
-                    </div>
-                ) : (
+                <DataState
+                    loading={loading}
+                    error={loadError}
+                    isEmpty={filteredData.length === 0}
+                    onRetry={fetchBenefits}
+                    skeleton={<SkeletonCards />}
+                    empty={searchTerm ? { message: 'No benefits match your search.' } : { message: 'No benefits yet.', actionLabel: 'Add benefit', onAction: handleAddClick }}
+                >
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {filteredData.map((item) => (
                             <div
@@ -202,7 +192,7 @@ const BenefitsManagementPage = () => {
                             </div>
                         ))}
                     </div>
-                )}
+                </DataState>
             </div>
         </AdminLayout>
     );

@@ -9,6 +9,7 @@ import {
     Save, Plus, Trash2, HelpCircle, ArrowUp, ArrowDown, ExternalLink, List
 } from 'lucide-react';
 
+import { DelayedSkeleton, ErrorState, SkeletonForm } from '../../../components/states';
 const QAManagementPage = () => {
     const dispatch = useDispatch();
     const { userPermissions, userRole } = useAuth();
@@ -25,6 +26,7 @@ const QAManagementPage = () => {
         }));
     };
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
     const [saving, setSaving] = useState(false);
     const [activeTab, setActiveTab] = useState('hero');
     const [data, setData] = useState({
@@ -40,6 +42,7 @@ const QAManagementPage = () => {
     }, []);
 
     const fetchData = async () => {
+        setLoadError(null);
         try {
             const response = await contentService.getQA();
             // contentService already extracts response.data.data, so response is data object or array
@@ -52,6 +55,7 @@ const QAManagementPage = () => {
             });
             setLoading(false);
         } catch (error) {
+            setLoadError(error);
             console.error("Failed to fetch QA data:", error);
             setLoading(false);
         }
@@ -146,7 +150,21 @@ const QAManagementPage = () => {
         }
     };
 
-    if (loading) return <AdminLayout><Loader /></AdminLayout>;
+    if (loading) {
+        return (
+            <AdminLayout>
+                <DelayedSkeleton><SkeletonForm /></DelayedSkeleton>
+            </AdminLayout>
+        );
+    }
+
+    if (loadError) {
+        return (
+            <AdminLayout>
+                <ErrorState error={loadError} onRetry={() => fetchData()} />
+            </AdminLayout>
+        );
+    }
 
     return (
         <AdminLayout>
