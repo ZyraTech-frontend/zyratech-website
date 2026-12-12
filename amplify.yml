@@ -6,17 +6,8 @@ frontend:
         - npm ci
     build:
       commands:
-        - |
-          # API per environment. Amplify branch settings (VITE_API_BASE_URL) win; fallback by branch:
-          #   main / production -> live API, every other branch (dev) -> staging API
-          if [ -z "${VITE_API_BASE_URL}" ]; then
-            case "${AWS_BRANCH}" in
-              main|production) VITE_API_BASE_URL=https://api.zyratechhub.com/api ;;
-              *) VITE_API_BASE_URL=https://staging-api.zyratechhub.com/api ;;
-            esac
-          fi
-          echo "VITE_API_BASE_URL=${VITE_API_BASE_URL}" > .env
-          echo "Building branch ${AWS_BRANCH} against ${VITE_API_BASE_URL}"
+        - echo "VITE_API_BASE_URL=${VITE_API_BASE_URL:-https://api.zyratechhub.com/api}" > .env
+        - echo "Building ${AWS_BRANCH} against ${VITE_API_BASE_URL:-https://api.zyratechhub.com/api}"
         - echo "VITE_ENABLE_DYNAMIC_API=true" >> .env
         - echo "VITE_APP_NAME=Zyra Tech Hub" >> .env
         - |
