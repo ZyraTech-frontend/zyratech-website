@@ -48,7 +48,7 @@ ServersideZyraTech/
 | settings | public settings | `/admin/settings` (`settings`) | Paystack, SMTP (encrypted), maintenance |
 | email-addresses, email-templates | — | `settings` | |
 | analytics | — | `/admin/analytics/dashboard` | dashboard figures |
-| logs | — | `/admin/logs` (super admin) | activity log |
+| logs | — | `/admin/logs` (super admin) | activity log + per-record history (`/admin/logs/record/:entity/:entityId`); every staff write is logged by `shared/middleware/activityTrail.ts` |
 
 Every endpoint: `API-REFERENCE.md`.
 

@@ -1,7 +1,7 @@
 # API reference — every endpoint, generated from the backend code
 
-Generated on 2026-12-12 by `tools/gen_docs.py` from `src/routes/index.ts` and `src/modules/*/routes.ts`.
-**186 endpoints** + `GET /health`. Base URL: `https://api.zyratechhub.com/api`. The Postman collection
+Generated on 2026-12-13 by `tools/gen_docs.py` from `src/routes/index.ts` and `src/modules/*/routes.ts`.
+**187 endpoints** + `GET /health`. Base URL: `https://api.zyratechhub.com/api`. The Postman collection
 `zyratech-postman-collection.json` (both repos) has the same list. **Regenerate both when routes change**
 (`09-handover-and-checks.md` §4). Do not edit the tables by hand; the "Known route issues" section is kept.
 
@@ -34,7 +34,7 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 - [Email addresses](#email-addresses) (6)
 - [Email templates](#email-templates) (8)
 - [Analytics](#analytics) (1)
-- [Activity logs](#activity-logs) (1)
+- [Activity logs](#activity-logs) (2)
 - [Webhooks & tracking](#webhooks--tracking) (2)
 
 ## Auth
@@ -78,7 +78,7 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 
 | Method | Path | Access | Handler |
 | --- | --- | --- | --- |
-| GET | `/admin/training-courses` | Any admin | `listCourses` |
+| GET | `/admin/training-courses` | Admin · `training_courses` | `listCourses` |
 | POST | `/admin/training-courses` | Admin · `training_courses` | `createCourse` |
 | PUT | `/admin/training-courses/:id` | Admin · `training_courses` | `updateCourse` |
 | PATCH | `/admin/training-courses/:id/publish` | Admin · `training_courses` | `publishCourse` |
@@ -91,9 +91,9 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | Method | Path | Access | Handler |
 | --- | --- | --- | --- |
 | POST | `/training/applications` | Public | `submitApplication` |
-| GET | `/admin/enrollments` | Any admin | `listApplications` |
-| GET | `/admin/enrollments/:id` | Any admin | `getApplication` |
-| GET | `/admin/enrollments/:id/payment-status` | Any admin | `getPaymentStatus` |
+| GET | `/admin/enrollments` | Admin · `enrollments` | `listApplications` |
+| GET | `/admin/enrollments/:id` | Admin · `enrollments` | `getApplication` |
+| GET | `/admin/enrollments/:id/payment-status` | Admin · `enrollments` | `getPaymentStatus` |
 | PUT | `/admin/enrollments/:id/status` | Admin · `enrollments` | `updateStatus` |
 
 ## Payments & transactions
@@ -104,11 +104,11 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | GET | `/payments/verify` | Public | `verifyPayment` |
 | GET | `/payments/verify/:reference` | Public | `verifyPayment` |
 | POST | `/payments/webhook` | Public | `handleWebhook` |
-| GET | `/admin/transactions` | Any admin | `listPayments` |
-| GET | `/admin/transactions/export/csv` | Any admin | `exportTransactions` |
+| GET | `/admin/transactions` | Admin · `transactions` | `listPayments` |
+| GET | `/admin/transactions/export/csv` | Admin · `transactions` | `exportTransactions` |
 | POST | `/admin/transactions/:reference/refund` | Admin · `transactions` | `refundPayment` |
-| GET | `/admin/transactions/:reference` | Any admin | `getTransactionByReference` |
-| GET | `/admin/transactions/:reference/receipt` | Any admin | `downloadReceipt` |
+| GET | `/admin/transactions/:reference` | Admin · `transactions` | `getTransactionByReference` |
+| GET | `/admin/transactions/:reference/receipt` | Admin · `transactions` | `downloadReceipt` |
 
 ## Jobs & job applications
 
@@ -117,14 +117,14 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | GET | `/jobs` | Public | `listPublicJobs` |
 | GET | `/jobs/:id` | Public | `getJob` |
 | POST | `/jobs/applications` | Public | `submitApplication` |
-| GET | `/admin/jobs` | Any admin | `listAdminJobs` |
-| GET | `/admin/jobs/:jobId/applications` | Any admin | `listJobApplications` |
+| GET | `/admin/jobs` | Admin · `jobs` | `listAdminJobs` |
+| GET | `/admin/jobs/:jobId/applications` | Admin · `job_applications` | `listJobApplications` |
 | POST | `/admin/jobs` | Admin · `jobs` | `createJob` |
 | PATCH | `/admin/jobs/:id` | Admin · `jobs` | `updateJob` |
 | PUT | `/admin/jobs/:id` | Admin · `jobs` | `updateJob` |
 | DELETE | `/admin/jobs/:id` | Admin · `jobs` | `deleteJob` |
-| GET | `/admin/job-applications` | Any admin | `listApplications` |
-| GET | `/admin/job-applications/:id` | Any admin | `getApplication` |
+| GET | `/admin/job-applications` | Admin · `job_applications` | `listApplications` |
+| GET | `/admin/job-applications/:id` | Admin · `job_applications` | `getApplication` |
 | PUT | `/admin/job-applications/:id/status` | Admin · `job_applications` | `updateApplicationStatus` |
 
 ## Partnerships
@@ -134,8 +134,8 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | POST | `/partnerships` | Public | `submitApplication` |
 | GET | `/partnerships` | Public | `listPartnerships` |
 | GET | `/partnerships/:id` | Public | `getPartnership` |
-| GET | `/admin/partnerships` | Any admin | `listApplications` |
-| GET | `/admin/partnerships/:id` | Any admin | `getApplication` |
+| GET | `/admin/partnerships` | Admin · `partnerships` | `listApplications` |
+| GET | `/admin/partnerships/:id` | Admin · `partnerships` | `getApplication` |
 | PATCH | `/admin/partnerships/:id/status` | Admin · `partnerships` | `updateStatus` |
 | DELETE | `/admin/partnerships/:id` | Admin · `partnerships` | `deleteApplication` |
 
@@ -144,8 +144,8 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | Method | Path | Access | Handler |
 | --- | --- | --- | --- |
 | POST | `/contact` | Public | `submitInquiry` |
-| GET | `/admin/contact-inquiries` | Any admin | `listInquiries` |
-| GET | `/admin/contact-inquiries/:id` | Any admin | `getInquiry` |
+| GET | `/admin/contact-inquiries` | Admin · `messages` | `listInquiries` |
+| GET | `/admin/contact-inquiries/:id` | Admin · `messages` | `getInquiry` |
 | PATCH | `/admin/contact-inquiries/:id` | Admin · `messages` | `updateStatus` |
 | DELETE | `/admin/contact-inquiries/:id` | Admin · `messages` | `deleteInquiry` |
 | POST | `/admin/contact-inquiries/:id/reply` | Admin · `messages` | `sendReply` |
@@ -155,8 +155,8 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | Method | Path | Access | Handler |
 | --- | --- | --- | --- |
 | POST | `/messages` | Public | `submitMessage` |
-| GET | `/admin/messages` | Any admin | `listMessages` |
-| GET | `/admin/messages/:id` | Any admin | `getMessage` |
+| GET | `/admin/messages` | Admin · `messages` | `listMessages` |
+| GET | `/admin/messages/:id` | Admin · `messages` | `getMessage` |
 | PATCH | `/admin/messages/:id/read-status` | Admin · `messages` | `updateReadStatus` |
 | DELETE | `/admin/messages/:id` | Admin · `messages` | `deleteMessage` |
 
@@ -166,10 +166,10 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | --- | --- | --- | --- |
 | POST | `/newsletter/subscribe` | Public | `subscribe` |
 | POST | `/newsletter/unsubscribe` | Public | `unsubscribe` |
-| GET | `/admin/newsletter` | Any admin | `listSubscribers` |
+| GET | `/admin/newsletter` | Admin · `content` | `listSubscribers` |
 | PATCH | `/admin/newsletter/:id/status` | Admin · `content` | `updateStatus` |
 | POST | `/admin/newsletter/send` | Admin · `content` | `sendNewsletter` |
-| GET | `/admin/newsletter/campaigns` | Any admin | `listCampaigns` |
+| GET | `/admin/newsletter/campaigns` | Admin · `content` | `listCampaigns` |
 
 ## Blog
 
@@ -177,8 +177,8 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | --- | --- | --- | --- |
 | GET | `/blog/articles` | Public | `listPublicArticles` |
 | GET | `/blog/articles/:slug` | Public | `getPublicArticle` |
-| GET | `/admin/blog/articles` | Any admin | `listAdminArticles` |
-| GET | `/admin/blog/articles/:id` | Any admin | `getAdminArticle` |
+| GET | `/admin/blog/articles` | Admin · `blog_articles` | `listAdminArticles` |
+| GET | `/admin/blog/articles/:id` | Admin · `blog_articles` | `getAdminArticle` |
 | POST | `/admin/blog/upload` | Admin · `blog_articles` | `handleFileUpload` |
 | POST | `/admin/blog/articles` | Admin · `blog_articles` | `createArticle` |
 | PUT | `/admin/blog/articles/:id` | Admin · `blog_articles` | `updateArticle` |
@@ -190,9 +190,9 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | --- | --- | --- | --- |
 | GET | `/gallery/albums` | Public | `listPublicAlbums` |
 | GET | `/gallery/albums/:id` | Public | `getPublicAlbum` |
-| GET | `/admin/gallery/albums` | Any admin | `listAdminAlbums` |
-| GET | `/admin/gallery/albums/:id` | Any admin | `getAdminAlbum` |
-| GET | `/admin/gallery/albums/:id/images` | Any admin | `listAlbumImages` |
+| GET | `/admin/gallery/albums` | Admin · `gallery` | `listAdminAlbums` |
+| GET | `/admin/gallery/albums/:id` | Admin · `gallery` | `getAdminAlbum` |
+| GET | `/admin/gallery/albums/:id/images` | Admin · `gallery` | `listAlbumImages` |
 | POST | `/admin/gallery/upload` | Admin · `gallery` | `handleFileUpload` |
 | POST | `/admin/gallery/albums` | Admin · `gallery` | `createAlbum` |
 | PUT | `/admin/gallery/albums/:id` | Admin · `gallery` | `updateAlbum` |
@@ -209,8 +209,8 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | --- | --- | --- | --- |
 | GET | `/projects` | Public | `listPublicProjects` |
 | GET | `/projects/:slug` | Public | `getPublicProject` |
-| GET | `/admin/projects` | Any admin | `listAdminProjects` |
-| GET | `/admin/projects/:id` | Any admin | `getAdminProject` |
+| GET | `/admin/projects` | Admin · `projects` | `listAdminProjects` |
+| GET | `/admin/projects/:id` | Admin · `projects` | `getAdminProject` |
 | POST | `/admin/projects/upload` | Admin · `projects` | `handleFileUpload` |
 | POST | `/admin/projects` | Admin · `projects` | `createProject` |
 | PUT | `/admin/projects/:id` | Admin · `projects` | `updateProject` |
@@ -221,8 +221,8 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | Method | Path | Access | Handler |
 | --- | --- | --- | --- |
 | POST | `/project-requests` | Public | `submitRequest` |
-| GET | `/admin/project-requests` | Any admin | `listRequests` |
-| GET | `/admin/project-requests/:id` | Any admin | `getRequest` |
+| GET | `/admin/project-requests` | Admin · `projects` | `listRequests` |
+| GET | `/admin/project-requests/:id` | Admin · `projects` | `getRequest` |
 | PATCH | `/admin/project-requests/:id/status` | Admin · `projects` | `updateStatus` |
 | DELETE | `/admin/project-requests/:id` | Admin · `projects` | `deleteRequest` |
 
@@ -232,8 +232,8 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | --- | --- | --- | --- |
 | GET | `/faq` | Public | `listPublicFAQs` |
 | GET | `/faq/:id` | Public | `getPublicFAQ` |
-| GET | `/admin/faq` | Any admin | `listAdminFAQs` |
-| GET | `/admin/faq/:id` | Any admin | `getAdminFAQ` |
+| GET | `/admin/faq` | Admin · `content` | `listAdminFAQs` |
+| GET | `/admin/faq/:id` | Admin · `content` | `getAdminFAQ` |
 | POST | `/admin/faq` | Admin · `content` | `createFAQ` |
 | PUT | `/admin/faq/reorder` | Admin · `content` | `reorderFAQs` |
 | PUT | `/admin/faq/:id` | Admin · `content` | `updateFAQ` |
@@ -244,8 +244,8 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | Method | Path | Access | Handler |
 | --- | --- | --- | --- |
 | GET | `/testimonials` | Public | `listPublicTestimonials` |
-| GET | `/admin/testimonials` | Any admin | `listAdminTestimonials` |
-| GET | `/admin/testimonials/:id` | Any admin | `getAdminTestimonial` |
+| GET | `/admin/testimonials` | Admin · `content` | `listAdminTestimonials` |
+| GET | `/admin/testimonials/:id` | Admin · `content` | `getAdminTestimonial` |
 | POST | `/admin/testimonials/upload` | Admin · `content` | `handleFileUpload` |
 | POST | `/admin/testimonials` | Admin · `content` | `createTestimonial` |
 | PUT | `/admin/testimonials/:id` | Admin · `content` | `updateTestimonial` |
@@ -256,10 +256,10 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | Method | Path | Access | Handler |
 | --- | --- | --- | --- |
 | GET | `/impact` | Public | `getPublicImpactData` |
-| GET | `/admin/impact/metrics` | Any admin | `listAdminMetrics` |
-| GET | `/admin/impact/metrics/:id` | Any admin | `getMetric` |
-| GET | `/admin/impact/stories` | Any admin | `listAdminStories` |
-| GET | `/admin/impact/stories/:id` | Any admin | `getStory` |
+| GET | `/admin/impact/metrics` | Admin · `content` | `listAdminMetrics` |
+| GET | `/admin/impact/metrics/:id` | Admin · `content` | `getMetric` |
+| GET | `/admin/impact/stories` | Admin · `content` | `listAdminStories` |
+| GET | `/admin/impact/stories/:id` | Admin · `content` | `getStory` |
 | POST | `/admin/impact/upload` | Admin · `content` | `handleFileUpload` |
 | POST | `/admin/impact/metrics` | Admin · `content` | `createMetric` |
 | PUT | `/admin/impact/metrics/reorder` | Admin · `content` | `reorderMetrics` |
@@ -275,9 +275,9 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | --- | --- | --- | --- |
 | GET | `/content/items/:section` | Public | `getPublicItems` |
 | GET | `/content/pages/:section` | Public | `getPublicPage` |
-| GET | `/admin/content/items/section/:section` | Any admin | `listAdminItems` |
-| GET | `/admin/content/items/:id` | Any admin | `getItem` |
-| GET | `/admin/content/pages/:section` | Any admin | `getAdminPage` |
+| GET | `/admin/content/items/section/:section` | Admin · `content` | `listAdminItems` |
+| GET | `/admin/content/items/:id` | Admin · `content` | `getItem` |
+| GET | `/admin/content/pages/:section` | Admin · `content` | `getAdminPage` |
 | POST | `/admin/content/items` | Admin · `content` | `createItem` |
 | PUT | `/admin/content/items/reorder/:section` | Admin · `content` | `reorderItems` |
 | PUT | `/admin/content/items/:id` | Admin · `content` | `updateItem` |
@@ -290,13 +290,13 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | Method | Path | Access | Handler |
 | --- | --- | --- | --- |
 | GET | `/settings/public` | Public | `getPublicSettings` |
-| GET | `/admin/settings` | Any admin | `listAdminSettings` |
-| GET | `/admin/settings/payment` | Any admin | `getPaymentSettings` |
+| GET | `/admin/settings` | Admin · `settings` | `listAdminSettings` |
+| GET | `/admin/settings/payment` | Admin · `settings` | `getPaymentSettings` |
 | PUT | `/admin/settings` | Admin · `settings` | `updateSetting` |
 | POST | `/admin/settings/bulk` | Admin · `settings` | `bulkUpdateSettings` |
 | PUT | `/admin/settings/payment` | Admin · `settings` | `updatePaymentSettings` |
 | POST | `/admin/settings/payment/test` | Admin · `settings` | `testPaystackConnection` |
-| GET | `/admin/settings/email/smtp` | Any admin | `getSMTPConfig` |
+| GET | `/admin/settings/email/smtp` | Admin · `settings` | `getSMTPConfig` |
 | PUT | `/admin/settings/email/smtp` | Admin · `settings` | `updateSMTPConfig` |
 | POST | `/admin/settings/email/smtp/test` | Admin · `settings` | `testSMTPConnection` |
 
@@ -305,8 +305,8 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | Method | Path | Access | Handler |
 | --- | --- | --- | --- |
 | POST | `/admin/email-addresses` | Admin · `settings` | `createEmailAddress` |
-| GET | `/admin/email-addresses` | Any admin | `listEmailAddresses` |
-| GET | `/admin/email-addresses/:type` | Any admin | `getEmailAddress` |
+| GET | `/admin/email-addresses` | Admin · `settings` | `listEmailAddresses` |
+| GET | `/admin/email-addresses/:type` | Admin · `settings` | `getEmailAddress` |
 | PUT | `/admin/email-addresses/:type` | Admin · `settings` | `updateEmailAddress` |
 | DELETE | `/admin/email-addresses/:type` | Admin · `settings` | `deleteEmailAddress` |
 | PATCH | `/admin/email-addresses/:type/toggle` | Admin · `settings` | `toggleEmailAddress` |
@@ -315,10 +315,10 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 
 | Method | Path | Access | Handler |
 | --- | --- | --- | --- |
-| GET | `/admin/email-templates` | Any admin | `listEmailTemplates` |
-| GET | `/admin/email-templates/:id` | Any admin | `getEmailTemplate` |
-| GET | `/admin/email-templates/name/:name` | Any admin | `getEmailTemplateByName` |
-| POST | `/admin/email-templates/:id/preview` | Any admin | `previewEmailTemplate` |
+| GET | `/admin/email-templates` | Admin · `settings` | `listEmailTemplates` |
+| GET | `/admin/email-templates/:id` | Admin · `settings` | `getEmailTemplate` |
+| GET | `/admin/email-templates/name/:name` | Admin · `settings` | `getEmailTemplateByName` |
+| POST | `/admin/email-templates/:id/preview` | Admin · `settings` | `previewEmailTemplate` |
 | POST | `/admin/email-templates` | Admin · `settings` | `createEmailTemplate` |
 | PUT | `/admin/email-templates/:id` | Admin · `settings` | `updateEmailTemplate` |
 | DELETE | `/admin/email-templates/:id` | Admin · `settings` | `deleteEmailTemplate` |
@@ -328,13 +328,14 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 
 | Method | Path | Access | Handler |
 | --- | --- | --- | --- |
-| GET | `/admin/analytics/dashboard` | Any admin | `getDashboardStats` |
+| GET | `/admin/analytics/dashboard` | Admin · `transactions` | `getDashboardStats` |
 
 ## Activity logs
 
 | Method | Path | Access | Handler |
 | --- | --- | --- | --- |
 | GET | `/admin/logs` | Super admin | `listLogs` |
+| GET | `/admin/logs/record/:entity/:entityId` | Super admin | `getRecordHistory` |
 
 ## Webhooks & tracking
 

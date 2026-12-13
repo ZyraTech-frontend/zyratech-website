@@ -11,6 +11,7 @@ import { ArrowLeft, Edit, Clock, Users, BookOpen, Tag, Calendar, Award, Target, 
 import trainingService from '../../../services/trainingService';
 
 import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
+import ActivityPanel from '../../../components/admin/common/ActivityPanel';
 // Helper to extract numeric price from string like "GHS 500.00"
 const getPriceValue = (priceStr) => {
     if (!priceStr) return 0;
@@ -293,6 +294,7 @@ const CourseDetailsPage = () => {
                         </div>
                     </div>
                 </div>
+                <ActivityPanel entity="TrainingCourse" entityId={id} />
             </div>
         </AdminLayout>
     );

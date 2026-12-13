@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 
 import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
+import ActivityPanel from '../../../components/admin/common/ActivityPanel';
 const ProjectDetailsPage = () => {
     const navigate = useNavigate();
     const dispatch = useDispatch();
@@ -327,6 +328,7 @@ const ProjectDetailsPage = () => {
                         )}
                     </div>
                 </div>
+                <ActivityPanel entity="Project" entityId={id} />
             </div>
         </AdminLayout>
     );
