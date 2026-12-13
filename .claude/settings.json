@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(git push origin main:*)",
+      "Bash(git push origin production:*)",
+      "Bash(git push origin HEAD:main:*)",
+      "Bash(git push origin HEAD:production:*)",
+      "Bash(git push origin *:main:*)",
+      "Bash(git push origin *:production:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git push --force-with-lease:*)",
+      "Bash(git push origin +:*)",
+      "Bash(git push --delete origin main:*)",
+      "Bash(git push --delete origin production:*)",
+      "Bash(git push origin :main:*)",
+      "Bash(git push origin :production:*)",
+      "Bash(git push --mirror:*)",
+      "Bash(git push --all:*)",
+      "Bash(git branch -f main:*)",
+      "Bash(git branch -f production:*)",
+      "Bash(git reset --hard origin/main:*)",
+      "Bash(git reset --hard origin/production:*)"
+    ]
+  }
+}
