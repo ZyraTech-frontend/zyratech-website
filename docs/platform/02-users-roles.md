@@ -36,8 +36,9 @@ these keys; `department` (enum `Department`) is a label used for display and def
 - Super admins pass every `checkPermission` check.
 - An admin without the key gets **403** with a message naming the department that owns the action (user-friendly errors).
 - The frontend can ask before showing an action: `GET /api/auth/check-permission/:permission`.
-- Some admin endpoints need only a valid login (no key) — e.g. dashboard stats, `GET /admin/settings`. See the Access column in
-  `API-REFERENCE.md`. Whether all of these should need a key is **Q-006**.
+- **Admins see only what their keys allow (D-023).** Every admin read and write route checks the key of its module. Left
+  with a valid login only: `GET /admin/analytics/dashboard` (stats are not yet filtered per key — C-042), `/auth/*` and the
+  admin's own profile. Reading a section without its key returns **403**.
 - The frontend's `src/utils/permissions.js` uses an older role-based list (`VIEW_COURSES`, `CREATE_COURSE`…). It only hides
   UI; the backend is the real check. Aligning it to the keys above is **C-011**.
 
