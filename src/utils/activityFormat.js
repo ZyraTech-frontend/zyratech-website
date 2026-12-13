@@ -11,6 +11,8 @@ const VERBS = {
   REJECT: 'rejected',
   PUBLISH: 'published',
   UNPUBLISH: 'unpublished',
+  ASSIGN: 'assigned',
+  UNASSIGN: 'cleared the assignment of',
 };
 
 // Status words a person can choose (accept / reject...) -> what to say about it.
@@ -46,6 +48,17 @@ export const describeAction = (action = '', changes = null) => {
   if (status) return STATUS_PHRASES[status] || `set the status to ${status}`;
   const verb = VERBS[String(action).split('_')[0]];
   return verb || String(action).toLowerCase().replace(/_/g, ' ');
+};
+
+/** The whole phrase after the name, e.g. "edited this" or "assigned this to Sweet witness". */
+export const describeEntry = (entry) => {
+  const first = String(entry?.action || '').split('_')[0];
+  if (first === 'ASSIGN') {
+    const who = parseChanges(entry?.changes)?.assignedTo;
+    return who ? `assigned this to ${who}` : 'assigned this';
+  }
+  if (first === 'UNASSIGN') return 'cleared the assignment of this';
+  return `${describeAction(entry?.action, entry?.changes)} this`;
 };
 
 /** True when this entry is a decision someone made (accept, reject, approve, refund...). */
