@@ -7,6 +7,7 @@ import paymentService from '../../../services/paymentService';
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
 
 import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
+import ActivityPanel from '../../../components/admin/common/ActivityPanel';
 const STATUS_CONFIG = {
   completed: { label: 'Completed', color: 'bg-green-100 text-green-700 border border-green-200', icon: CheckCircle },
   pending: { label: 'Pending', color: 'bg-amber-100 text-amber-700 border border-amber-200', icon: Clock },
@@ -289,6 +290,7 @@ const PaymentDetailsPage = () => {
             </button>
           </div>
         </div>
+        <ActivityPanel entity="Payment" entityId={reference} />
       </div>
     </AdminLayout>
   );
