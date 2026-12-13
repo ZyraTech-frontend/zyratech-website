@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
 import { normalizeAvatarUrl } from '../../../utils/avatar';
 
+// No name (for example "nobody recorded") -> an empty grey circle, never a "?".
 const initialsOf = (name) =>
-  String(name || '?')
+  String(name || '')
     .trim()
     .split(/\s+/)
+    .filter(Boolean)
     .slice(0, 2)
     .map((w) => w.charAt(0).toUpperCase())
-    .join('') || '?';
+    .join('');
 
 /**
  * Small round profile picture. Falls back to the person's initials when there is no picture
