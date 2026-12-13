@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 
 import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
+import ActivityPanel from '../../../components/admin/common/ActivityPanel';
 const JOB_TYPE_CONFIG = {
     'Full-time': { label: 'Full-time', color: 'bg-emerald-100 text-emerald-700' },
     'Part-time': { label: 'Part-time', color: 'bg-blue-100 text-blue-700' },
@@ -279,6 +280,7 @@ const JobDetailsPage = () => {
                         )}
                     </div>
                 </div>
+                <ActivityPanel entity="JobListing" entityId={id} />
             </div>
         </AdminLayout>
     );

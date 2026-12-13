@@ -113,7 +113,12 @@ const mapActionToType = (action) => {
         'PAYMENT_REFUNDED': 'refund_processed',
         'UPDATE_SETTINGS': 'settings_changed'
     };
-    return mapping[action] || 'system';
+    if (mapping[action]) return mapping[action];
+    // Actions written by the automatic activity trail (e.g. CREATE_GALLERY_ALBUM)
+    if (/^CREATE_/.test(action)) return 'content_created';
+    if (/^UPDATE_/.test(action)) return 'content_updated';
+    if (/^DELETE_/.test(action)) return 'content_deleted';
+    return 'system';
 };
 
 /**
@@ -131,10 +136,13 @@ const getSeverityFromAction = (action) => {
  */
 const generateDescription = (log) => {
     const user = log.user?.name || 'System';
+    const entity = (log.entity || '').replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
+    const verbs = { CREATE: 'created', UPDATE: 'edited', DELETE: 'deleted' };
+    const verb = verbs[String(log.action).split('_')[0]];
+    if (verb && entity) return `${user} ${verb} a ${entity}`;
+
     const action = log.action.toLowerCase().replace(/_/g, ' ');
-    const entity = log.entity || '';
-    
-    return `${user} performed ${action} on ${entity}`.trim();
+    return `${user} performed ${action} on ${log.entity || ''}`.trim();
 };
 
 const activityLogService = {
@@ -150,7 +158,9 @@ const activityLogService = {
                 limit: params.limit || 50,
                 ...(params.action && { action: params.action }),
                 ...(params.entity && { entity: params.entity }),
-                ...(params.userId && { userId: params.userId })
+                ...(params.userId && { userId: params.userId }),
+                ...(params.from && { from: params.from }),
+                ...(params.to && { to: params.to })
             };
             
             console.log('[activityLogService] Fetching logs from API:', queryParams);
@@ -175,6 +185,16 @@ const activityLogService = {
                 error: error.response?.data?.message || error.message
             };
         }
+    },
+
+    /**
+     * Who created / last edited one record, plus its full history (super admin only).
+     * Throws on failure so the caller can show the error state.
+     */
+    getRecordHistory: async (entity, entityId) => {
+        const api = createApiClient();
+        const response = await api.get(`/record/${encodeURIComponent(entity)}/${encodeURIComponent(entityId)}`);
+        return response.data?.data || { created: null, lastEdited: null, entries: [] };
     },
 
     getStats: async () => {

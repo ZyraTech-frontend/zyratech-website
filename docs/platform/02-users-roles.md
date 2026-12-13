@@ -36,9 +36,11 @@ these keys; `department` (enum `Department`) is a label used for display and def
 - Super admins pass every `checkPermission` check.
 - An admin without the key gets **403** with a message naming the department that owns the action (user-friendly errors).
 - The frontend can ask before showing an action: `GET /api/auth/check-permission/:permission`.
+- **Accountability (DIDY, 2026-12-13):** every successful create, edit or delete by a signed-in admin is written to the activity log (who, what, which record, when, device) by `src/shared/middleware/activityTrail.ts`; modules that log their own detail (courses, jobs, users, blog) are not logged twice. Only the **names** of the fields sent are stored, never their values. `GET /admin/logs/record/:entity/:entityId` (super admin only) returns one record's history (who created it, who edited it last, the full list). Records older than this feature show "created before tracking began".
+- **Changing an admin's access** (`PUT /admin/users/:id/permissions`, super admin) needs a **reason** (3+ characters) and only real keys from the table above (unknown keys → 400). The activity log records what was added or removed, the reason and who changed it.
 - **Admins see only what their keys allow (D-023).** Every admin read and write route checks the key of its module. Left
-  with a valid login only: `GET /admin/analytics/dashboard` (stats are not yet filtered per key — C-042), `/auth/*` and the
-  admin's own profile. Reading a section without its key returns **403**.
+  with a valid login only: `/auth/*` and the admin's own profile. The dashboard stats (`/admin/analytics/dashboard`: revenue,
+  payments, refunds) need `transactions`. Reading a section without its key returns **403**.
 - The frontend's `src/utils/permissions.js` uses an older role-based list (`VIEW_COURSES`, `CREATE_COURSE`…). It only hides
   UI; the backend is the real check. Aligning it to the keys above is **C-011**.
 
