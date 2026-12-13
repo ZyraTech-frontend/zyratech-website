@@ -1,7 +1,7 @@
 # 05 — Data contract
 
 Source of truth: `prisma/schema.prisma` in the backend repo (PostgreSQL on Supabase). Tables below are generated
-from it on 2026-12-12 — **35 models, 14 enums**. When the schema changes, regenerate §4–§5 and review §2–§3 by hand.
+from it on 2026-12-13 — **35 models, 14 enums**. When the schema changes, regenerate §4–§5 and review §2–§3 by hand.
 
 ## 1. Response envelope (every endpoint)
 
@@ -63,7 +63,7 @@ Error:
 
 ## 5. Models (fields)
 
-Generated 2026-12-12. Type ending `?` = optional. Attributes shortened.
+Generated 2026-12-13. Type ending `?` = optional. Attributes shortened.
 
 ### User
 
@@ -96,6 +96,8 @@ Generated 2026-12-12. Type ending `?` = optional. Attributes shortened.
 | `activityLogs` | `ActivityLog[]` |  |
 | `passwordResetTokens` | `PasswordResetToken[]` |  |
 | `reviewedTrainingApplications` | `TrainingApplication[]` | @relation("TrainingApplicationReviewer") |
+| `assignedJobApplications` | `JobApplication[]` | @relation("JobApplicationAssignee") |
+| `assignedTrainingApplications` | `TrainingApplication[]` | @relation("TrainingApplicationAssignee") |
 
 ### Session
 
@@ -187,6 +189,10 @@ Generated 2026-12-12. Type ending `?` = optional. Attributes shortened.
 | `reviewer` | `User?` | @relation("TrainingApplicationReviewer", fields: [reviewedBy], references: [id], |
 | `reviewedAt` | `DateTime?` |  |
 | `reviewNotes` | `String?` |  |
+| `assignedToId` | `String?` |  |
+| `assignedTo` | `User?` | @relation("TrainingApplicationAssignee", fields: [assignedToId], references: [id |
+| `assignedById` | `String?` |  |
+| `assignedAt` | `DateTime?` |  |
 | `notificationSent` | `Boolean` | @default(false) |
 | `notifiedAt` | `DateTime?` |  |
 | `createdAt` | `DateTime` | @default(now()) |
@@ -289,6 +295,10 @@ Generated 2026-12-12. Type ending `?` = optional. Attributes shortened.
 | `reviewedBy` | `String?` |  |
 | `reviewedAt` | `DateTime?` |  |
 | `reviewNotes` | `String?` |  |
+| `assignedToId` | `String?` |  |
+| `assignedTo` | `User?` | @relation("JobApplicationAssignee", fields: [assignedToId], references: [id], on |
+| `assignedById` | `String?` |  |
+| `assignedAt` | `DateTime?` |  |
 | `createdAt` | `DateTime` | @default(now()) |
 | `updatedAt` | `DateTime` | @updatedAt |
 

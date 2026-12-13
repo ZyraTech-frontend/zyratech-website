@@ -34,6 +34,12 @@ Legend: ✅ done and working · ⚠️ works, but has a known issue · ❌ broke
 | Activity logs (super admin) | — | ✅ |
 | Emails via AWS SES + delivery tracking + 5-minute retry job | ✅ | ✅ |
 
+### Done this session (2026-12-13)
+- ✅ **Permissions by section** (D-023): server read checks, sidebar and page guard, dashboard, Access screen with reasons.
+- ✅ **Accountability** (D-024): every staff write and decision is logged; detail pages show who created, last edited and last decided, with a profile picture; payments and refunds included; fixed uploaded-file links on staging (C-045).
+- ✅ **Role presets** (Media, Training, CAO, Software) on the Access screen.
+- ✅ **Assigned records**: a super admin assigns job and course applications; admins see only theirs. Migration ran on staging with the deploy; production not touched.
+
 ### Done this session (2026-12-12)
 - ✅ Full API check of the frontend against the backend (300 calls); 3 frontend services fixed and the backend CSV export
   route fixed. **These are saved on your PC but not committed yet.**
