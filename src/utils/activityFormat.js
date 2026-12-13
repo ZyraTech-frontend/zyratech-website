@@ -1,10 +1,57 @@
 // Small helpers for showing "who did what, when" (activity trail).
 
-const VERBS = { CREATE: 'Created', UPDATE: 'Edited', DELETE: 'Deleted' };
+const VERBS = {
+  CREATE: 'created',
+  UPDATE: 'edited',
+  DELETE: 'deleted',
+  REFUND: 'refunded',
+  REPLY: 'replied to',
+  SEND: 'sent',
+  APPROVE: 'approved',
+  REJECT: 'rejected',
+  PUBLISH: 'published',
+  UNPUBLISH: 'unpublished',
+};
 
-export const describeAction = (action = '') => {
+// Status words a person can choose (accept / reject...) -> what to say about it.
+const STATUS_PHRASES = {
+  approved: 'approved',
+  accepted: 'accepted',
+  rejected: 'rejected',
+  declined: 'declined',
+  pending: 'moved to pending',
+  reviewed: 'marked as reviewed',
+  completed: 'marked as completed',
+};
+
+export const parseChanges = (changes) => {
+  if (!changes) return null;
+  if (typeof changes === 'object') return changes;
+  try {
+    return JSON.parse(changes);
+  } catch (_) {
+    return null;
+  }
+};
+
+/** The status word stored with a change (accepted, rejected...), or null. */
+export const statusOf = (entry) => {
+  const s = parseChanges(entry?.changes)?.status;
+  return typeof s === 'string' && s.trim() ? s.trim().toLowerCase() : null;
+};
+
+/** A short phrase for "{name} ___ this", e.g. "rejected", "refunded", "edited". */
+export const describeAction = (action = '', changes = null) => {
+  const status = statusOf({ changes });
+  if (status) return STATUS_PHRASES[status] || `set the status to ${status}`;
   const verb = VERBS[String(action).split('_')[0]];
   return verb || String(action).toLowerCase().replace(/_/g, ' ');
+};
+
+/** True when this entry is a decision someone made (accept, reject, approve, refund...). */
+export const isDecision = (entry) => {
+  const first = String(entry?.action || '').split('_')[0];
+  return !!statusOf(entry) || ['APPROVE', 'REJECT', 'REFUND'].includes(first);
 };
 
 export const formatWhen = (iso) => {

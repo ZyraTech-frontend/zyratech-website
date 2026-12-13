@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 
 import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
+import ActivityPanel from '../../../components/admin/common/ActivityPanel';
 const ApplicationDetailsPage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -596,6 +597,7 @@ const ApplicationDetailsPage = () => {
                         )}
                     </div>
                 </div>
+              <ActivityPanel entity="TrainingApplication" entityId={id} />
             </div>
             
             {/* Rejection Dialog */}

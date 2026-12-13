@@ -56,3 +56,25 @@ describe('ActivityPanel', () => {
     expect(getRecordHistory).not.toHaveBeenCalled();
   });
 });
+
+describe('ActivityPanel decisions', () => {
+  beforeEach(() => {
+    state.isSuper = true;
+    getRecordHistory.mockReset();
+  });
+
+  it('shows who accepted or rejected and the word they chose', async () => {
+    const reject = {
+      id: 'd1',
+      action: 'UPDATE_JOB_APPLICATION',
+      createdAt: '2026-12-13T09:00:00.000Z',
+      changes: JSON.stringify({ status: 'rejected', fields: ['status'] }),
+      user: { name: 'Kofi Test', department: 'CAO' },
+    };
+    getRecordHistory.mockResolvedValue({ created: null, lastEdited: reject, entries: [reject] });
+    render(<ActivityPanel entity="JobApplication" entityId="a1" />);
+    await waitFor(() => expect(screen.getByText('Last decision by')).toBeInTheDocument());
+    expect(screen.getAllByText('Kofi Test').length).toBeGreaterThan(0);
+    expect(screen.getByText('rejected')).toBeInTheDocument();
+  });
+});

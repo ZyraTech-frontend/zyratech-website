@@ -25,6 +25,7 @@ import {
 import paymentService from '../../../services/paymentService';
 
 import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
+import ActivityPanel from '../../../components/admin/common/ActivityPanel';
 // Status configuration - simple, no colors
 const STATUS_CONFIG = {
     'pending': { label: 'Pending' },
@@ -747,6 +748,7 @@ const ProjectRequestDetailsPage = () => {
                         </div>
                     </div>
                 )}
+              <ActivityPanel entity="ProjectRequest" entityId={id} />
             </div>
         </AdminLayout>
     );

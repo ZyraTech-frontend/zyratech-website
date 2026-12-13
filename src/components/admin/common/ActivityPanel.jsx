@@ -4,9 +4,9 @@ import UserAvatar from './UserAvatar';
 import { ErrorState, DelayedSkeleton } from '../../states';
 import useAdminAccess from '../../../hooks/useAdminAccess';
 import activityLogService from '../../../services/activityLogService';
-import { describeAction, formatWhen } from '../../../utils/activityFormat';
+import { describeAction, formatWhen, isDecision } from '../../../utils/activityFormat';
 
-const Person = ({ entry, label, emptyText }) => (
+const Person = ({ entry, label, emptyText, note }) => (
   <div className="flex items-center gap-3 min-w-0">
     <UserAvatar user={entry?.user} size={32} />
     <div className="min-w-0">
@@ -16,6 +16,7 @@ const Person = ({ entry, label, emptyText }) => (
           <span className="font-semibold">{entry.user?.name || 'Unknown'}</span>
           {entry.user?.department ? <span className="text-gray-500"> · {entry.user.department}</span> : null}
           <span className="text-gray-500"> · {formatWhen(entry.createdAt)}</span>
+          {note ? <span className="ml-2 inline-block capitalize text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">{note}</span> : null}
         </p>
       ) : (
         <p className="text-sm text-gray-500">{emptyText}</p>
@@ -53,6 +54,7 @@ const ActivityPanel = ({ entity, entityId }) => {
 
   const { loading, error, data } = state;
   const entries = data?.entries || [];
+  const decision = entries.find(isDecision) || null; // newest first
 
   return (
     <section aria-label="Activity" className="bg-white rounded-xl border border-gray-200 p-5">
@@ -78,6 +80,16 @@ const ActivityPanel = ({ entity, entityId }) => {
             <Person entry={data.created} label="Created by" emptyText="Created before tracking began" />
             <Person entry={data.lastEdited} label="Last edited by" emptyText="Not edited since tracking began" />
           </div>
+          {decision && (
+            <div className="mt-4">
+              <Person
+                entry={decision}
+                label="Last decision by"
+                emptyText=""
+                note={describeAction(decision.action, decision.changes)}
+              />
+            </div>
+          )}
 
           {entries.length === 0 ? (
             <p className="text-sm text-gray-500 mt-4">No recorded changes yet.</p>
@@ -99,7 +111,7 @@ const ActivityPanel = ({ entity, entityId }) => {
                       <UserAvatar user={e.user} size={24} />
                       <p className="text-sm text-gray-800 min-w-0">
                         <span className="font-medium">{e.user?.name || 'Unknown'}</span>{' '}
-                        <span className="text-gray-600">{describeAction(e.action).toLowerCase()} this</span>
+                        <span className="text-gray-600">{describeAction(e.action, e.changes)} this</span>
                         <span className="text-gray-500"> · {formatWhen(e.createdAt)}</span>
                       </p>
                     </li>
