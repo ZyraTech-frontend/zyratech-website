@@ -4,7 +4,7 @@ import UserAvatar from './UserAvatar';
 import { ErrorState, DelayedSkeleton } from '../../states';
 import useAdminAccess from '../../../hooks/useAdminAccess';
 import activityLogService from '../../../services/activityLogService';
-import { describeAction, formatWhen, isDecision } from '../../../utils/activityFormat';
+import { describeAction, describeEntry, formatWhen, isDecision } from '../../../utils/activityFormat';
 
 const Person = ({ entry, label, emptyText, note }) => (
   <div className="flex items-center gap-3 min-w-0">
@@ -111,7 +111,7 @@ const ActivityPanel = ({ entity, entityId }) => {
                       <UserAvatar user={e.user} size={24} />
                       <p className="text-sm text-gray-800 min-w-0">
                         <span className="font-medium">{e.user?.name || 'Unknown'}</span>{' '}
-                        <span className="text-gray-600">{describeAction(e.action, e.changes)} this</span>
+                        <span className="text-gray-600">{describeEntry(e)}</span>
                         <span className="text-gray-500"> · {formatWhen(e.createdAt)}</span>
                       </p>
                     </li>

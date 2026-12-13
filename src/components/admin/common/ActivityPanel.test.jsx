@@ -78,3 +78,12 @@ describe('ActivityPanel decisions', () => {
     expect(screen.getByText('rejected')).toBeInTheDocument();
   });
 });
+
+describe('describeEntry', () => {
+  it('says who a record was assigned to', async () => {
+    const { describeEntry } = await import('../../../utils/activityFormat');
+    expect(describeEntry({ action: 'ASSIGN_TrainingApplication', changes: JSON.stringify({ assignedTo: 'Yaw Test' }) })).toBe('assigned this to Yaw Test');
+    expect(describeEntry({ action: 'UNASSIGN_JobApplication', changes: null })).toBe('cleared the assignment of this');
+    expect(describeEntry({ action: 'UPDATE_Project', changes: null })).toBe('edited this');
+  });
+});
