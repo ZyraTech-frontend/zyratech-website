@@ -14,7 +14,7 @@ Known work for later. **Rows are never deleted**: set Status to Done with the da
 | C-008 | Update the stale header comments in backend `src/routes/index.ts` (old paths) | Backend | Low | Open |
 | C-009 | Delete or mount `src/shared/routes/refund.routes.ts` (currently not used) | Backend | Low | Open |
 | C-010 | Move money fields from Float cedis to integer pesewas | Backend | Low | Open (Q-008) |
-| C-011 | Make `src/utils/permissions.js` use the backend permission keys (`02-users-roles.md`) | Frontend | Medium | Open |
+| C-011 | Make `src/utils/permissions.js` use the backend permission keys (`02-users-roles.md`) | Frontend | Medium | Done 2026-12-13 for admin pages: `src/utils/adminAccess.js` (D-023); the old role list in `permissions.js` still serves a few helpers |
 | C-012 | Backend repo: 49 old docs deleted locally but not committed; `.editorconfig` modified. Commit the deletions (they are replaced by these docs) or restore them | Backend | Low | Open |
 | C-013 | Move tokens from `localStorage` to httpOnly cookies (XSS hardening) | Both | Medium | Open |
 | C-014 | Remove token logging and the staging→production URL rewrite from `src/services/api.js` | Frontend | **High** | Open |
@@ -44,6 +44,6 @@ Known work for later. **Rows are never deleted**: set Status to Done with the da
 | C-040 | On every clone/PC run `git config core.hooksPath .githooks` so the pre-push guard is active (the Claude Code deny rules in `.claude/settings.json` need nothing). Optional safeguard still open: turn off auto-deploy for the frozen branches (Amplify auto-build for `production`/`main`; manual trigger for the live-API deploy job) — only on DIDY's written go | Ops (DIDY) | Medium | Open |
 | C-039 | Each developer runs `git config commit.template .gitmessage` once in each repo | All | Low | Open |
 | C-034 | Go-live of the public site: point `zyratechhub.com`/`www` at `production` (or merge into `main`), together with C-002 | Ops | Medium | Open |
-| C-041 | Admin visibility, phases 2-4 (D-023): frontend sidebar, page guards and buttons driven by the admin's keys (`ProtectedRoute requiredPermission`, one permission map replacing `permissions.js`, see C-011); an "effective access" view and key toggles on the admin user screen with a reason and activity-log entry; later roles as presets and record-level assignment. Check each current admin's keys on staging before the server change goes live | Dev | **High** | Open |
+| C-041 | Admin visibility (D-023) — **phases 2-3 done on branch `feat/admin-access-by-permission`** (sidebar, page guard by address, dashboard cards and data follow the admin's keys; buttons need no change because the read key is the write key). **Still open (phase 4):** an "effective access" view and key toggles on the admin user screen with a reason and activity-log entry; roles as presets; record-level assignment. Check each current admin's keys on staging first | Dev | **High** | In progress |
 | C-042 | `GET /admin/analytics/dashboard` returns site-wide numbers (incl. revenue) to any admin: filter or hide the cards per key | Dev | Medium | Open |
 | C-043 | `src/shared/routes/refund.routes.ts` is not mounted anywhere and its approve/reject use only an admin-role check (no `transactions` key). Delete it or add the key before it is ever mounted | Dev | Low | Open |

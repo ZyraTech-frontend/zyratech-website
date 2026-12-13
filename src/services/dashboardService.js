@@ -276,7 +276,11 @@ const getRevenueChart = (payments) => {
 };
 
 // Main service function using CORRECT endpoints per backend team guidance
-const getDashboardData = async () => {
+// Only ask the server for the sections this admin may see (D-023). A skipped call counts as "no data".
+const gated = (access, key, call) =>
+  (!access || access.can(key)) ? call() : Promise.reject(new Error('NO_ACCESS'));
+
+const getDashboardData = async (access = null) => {
   try {
     console.log('=== DASHBOARD DATA FETCH START ===');
     
@@ -294,31 +298,31 @@ const getDashboardData = async () => {
       partnershipsRes
     ] = await Promise.allSettled([
       // 1. Users (for KYC count) - NOT SUBMITTED (haven't submitted KYC docs yet)
-      api.get('/admin/users', { params: { kycStatus: 'not_submitted', limit: 1000 } }),
+      gated(access, 'super', () => api.get('/admin/users', { params: { kycStatus: 'not_submitted', limit: 1000 } })),
       
       // 2. Job Applications (NOT /admin/jobs!) - this is the CORRECT endpoint
-      api.get('/admin/job-applications', { params: { limit: 1000 } }),
+      gated(access, 'job_applications', () => api.get('/admin/job-applications', { params: { limit: 1000 } })),
       
       // 3. Active Jobs (for "from X active jobs" count)
-      api.get('/admin/jobs', { params: { status: 'active', limit: 1000 } }),
+      gated(access, 'jobs', () => api.get('/admin/jobs', { params: { status: 'active', limit: 1000 } })),
       
       // 4. Contact Inquiries - NEW (backend says: 'pending' doesn't exist, use 'new')
-      api.get('/admin/contact-inquiries', { params: { status: 'new', limit: 1000 } }),
+      gated(access, 'messages', () => api.get('/admin/contact-inquiries', { params: { status: 'new', limit: 1000 } })),
       
       // 5. Transactions (payments)
-      api.get('/admin/transactions', { params: { limit: 1000 } }),
+      gated(access, 'transactions', () => api.get('/admin/transactions', { params: { limit: 1000 } })),
       
       // 6. Enrollments (training applications)
-      api.get('/admin/enrollments', { params: { limit: 1000 } }),
+      gated(access, 'enrollments', () => api.get('/admin/enrollments', { params: { limit: 1000 } })),
       
       // 7. Project Requests
-      api.get('/admin/project-requests', { params: { limit: 100 } }),
+      gated(access, 'projects', () => api.get('/admin/project-requests', { params: { limit: 100 } })),
       
       // 8. Newsletter Subscriptions
-      api.get('/admin/newsletter/', { params: { limit: 1000 } }),
+      gated(access, 'content', () => api.get('/admin/newsletter/', { params: { limit: 1000 } })),
       
       // 9. Partnerships
-      api.get('/admin/partnerships', { params: { limit: 1000 } })
+      gated(access, 'partnerships', () => api.get('/admin/partnerships', { params: { limit: 1000 } }))
     ]);
 
     console.log('=== API RESPONSES DEBUG ===');

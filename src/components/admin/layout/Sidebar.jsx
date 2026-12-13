@@ -41,6 +41,7 @@ import {
   ChevronDown,
   Layers
 } from 'lucide-react';
+import { useAdminAccess } from '../../../hooks/useAdminAccess';
 import { useAuth } from '../../../hooks/useAuth';
 
 import { logoutUser } from '../../../store/slices/authSlice';
@@ -52,7 +53,10 @@ import { normalizeAvatarUrl } from '../../../utils/avatar';
  * Groups related content items in the sidebar
  */
 const CollapsibleMenu = ({ title, icon: Icon, children, defaultOpen = false }) => {
+  const { canPath } = useAdminAccess();
+  const kids = React.Children.toArray(children).filter((c) => c && c.props);
   const [isOpen, setIsOpen] = useState(defaultOpen);
+  if (kids.length && !kids.some((c) => !c.props.to || canPath(c.props.to))) return null;
   
   return (
     <div className="space-y-1">
@@ -79,7 +83,10 @@ const CollapsibleMenu = ({ title, icon: Icon, children, defaultOpen = false }) =
 /**
  * Sub-menu link component for use within CollapsibleMenu
  */
-const SubMenuLink = ({ to, children, isActive }) => (
+const SubMenuLink = ({ to, children, isActive }) => {
+  const { canPath } = useAdminAccess();
+  if (!canPath(to)) return null;
+  return (
   <Link
     to={to}
     className={`block px-4 py-1.5 text-sm rounded-lg transition-all ${
@@ -90,7 +97,26 @@ const SubMenuLink = ({ to, children, isActive }) => (
   >
     • {children}
   </Link>
-);
+  );
+};
+
+/** A nav link that only shows when the admin may open the page (D-023). */
+const GuardedLink = ({ to, children, ...rest }) => {
+  const { canPath } = useAdminAccess();
+  if (!canPath(to)) return null;
+  return <Link to={to} {...rest}>{children}</Link>;
+};
+
+/** A section title that only shows when at least one of its pages is allowed. */
+const SectionHeading = ({ title, paths, className = 'pt-4 pb-1.5' }) => {
+  const { canPath } = useAdminAccess();
+  if (!paths.some((p) => canPath(p))) return null;
+  return (
+    <div className={className}>
+      <p className="px-4 text-xs font-semibold text-blue-300 uppercase tracking-wider">{title}</p>
+    </div>
+  );
+};
 
 const Sidebar = ({ isOpen, onClose, isMobile }) => {
   const location = useLocation();
@@ -181,7 +207,7 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
       <nav className="flex-1 overflow-y-auto py-3 px-3 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
         <div className="space-y-1">
           {/* Dashboard */}
-          <Link
+          <GuardedLink
             to="/admin/dashboard"
             className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/dashboard')
               ? 'bg-white/15 text-white'
@@ -190,11 +216,11 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
           >
             <LayoutDashboard size={20} />
             <span className="font-medium">Dashboard</span>
-          </Link>
+          </GuardedLink>
 
           {/* Analytics (Super Admin Only) */}
           {isSuperAdmin && (
-            <Link
+            <GuardedLink
               to="/admin/analytics"
               className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/analytics')
                 ? 'bg-white/15 text-white'
@@ -203,19 +229,15 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
             >
               <BarChart3 size={20} />
               <span className="font-medium">Analytics</span>
-            </Link>
+            </GuardedLink>
           )}
 
           {/* Analytics & Tracking Section (Super Admin Only) */}
           {isSuperAdmin && (
             <>
-              <div className="pt-3 pb-1.5">
-                <p className="px-4 text-xs font-semibold text-blue-300 uppercase tracking-wider">
-                  Analytics & Tracking
-                </p>
-              </div>
+              <SectionHeading title="Analytics & Tracking" paths={["/admin/tracking/abandoned-forms", "/admin/tracking/user-journeys", "/admin/tracking/website-analytics"]} className="pt-3 pb-1.5" />
 
-              <Link
+              <GuardedLink
                 to="/admin/tracking/website-analytics"
                 className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/tracking/website-analytics')
                   ? 'bg-white/15 text-white'
@@ -224,9 +246,9 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
               >
                 <Globe size={20} />
                 <span className="font-medium">Website Analytics</span>
-              </Link>
+              </GuardedLink>
 
-              <Link
+              <GuardedLink
                 to="/admin/tracking/user-journeys"
                 className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/tracking/user-journeys')
                   ? 'bg-white/15 text-white'
@@ -235,9 +257,9 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
               >
                 <MousePointerClick size={20} />
                 <span className="font-medium">User Journeys</span>
-              </Link>
+              </GuardedLink>
 
-              <Link
+              <GuardedLink
                 to="/admin/tracking/abandoned-forms"
                 className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/tracking/abandoned-forms')
                   ? 'bg-white/15 text-white'
@@ -246,16 +268,12 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
               >
                 <FileX size={20} />
                 <span className="font-medium">Abandoned Forms</span>
-              </Link>
+              </GuardedLink>
             </>
           )}
 
           {/* ===== CONTENT PAGES SECTION ===== */}
-          <div className="pt-4 pb-1.5">
-            <p className="px-4 text-xs font-semibold text-blue-300 uppercase tracking-wider">
-              Content Pages
-            </p>
-          </div>
+          <SectionHeading title="Content Pages" paths={["/admin/content/about", "/admin/content/benefits", "/admin/content/hero", "/admin/content/partnership", "/admin/content/quality-assurance", "/admin/content/services", "/admin/content/work-with-us"]} className="pt-4 pb-1.5" />
 
           {/* Home Page */}
           <CollapsibleMenu 
@@ -348,13 +366,9 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
           </CollapsibleMenu>
 
           {/* ===== OTHER CONTENT SECTION ===== */}
-          <div className="pt-4 pb-1.5">
-            <p className="px-4 text-xs font-semibold text-blue-300 uppercase tracking-wider">
-              Content Management
-            </p>
-          </div>
+          <SectionHeading title="Content Management" paths={["/admin/blog", "/admin/faq", "/admin/gallery", "/admin/jobs", "/admin/project-requests", "/admin/projects", "/admin/testimonials"]} className="pt-4 pb-1.5" />
 
-          <Link
+          <GuardedLink
             to="/admin/blog"
             className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/blog')
               ? 'bg-white/15 text-white'
@@ -363,9 +377,9 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
           >
             <BookOpen size={20} />
             <span className="font-medium">Blog Articles</span>
-          </Link>
+          </GuardedLink>
 
-          <Link
+          <GuardedLink
             to="/admin/jobs"
             className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/jobs')
               ? 'bg-white/15 text-white'
@@ -374,9 +388,9 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
           >
             <Briefcase size={20} />
             <span className="font-medium">Job Listings</span>
-          </Link>
+          </GuardedLink>
 
-          <Link
+          <GuardedLink
             to="/admin/gallery"
             className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/gallery')
               ? 'bg-white/15 text-white'
@@ -385,9 +399,9 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
           >
             <Image size={20} />
             <span className="font-medium">Gallery</span>
-          </Link>
+          </GuardedLink>
 
-          <Link
+          <GuardedLink
             to="/admin/projects"
             className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/projects')
               ? 'bg-white/15 text-white'
@@ -396,9 +410,9 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
           >
             <FolderKanban size={20} />
             <span className="font-medium">Projects</span>
-          </Link>
+          </GuardedLink>
 
-          <Link
+          <GuardedLink
             to="/admin/project-requests"
             className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/project-requests')
               ? 'bg-white/15 text-white'
@@ -407,9 +421,9 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
           >
             <Inbox size={20} />
             <span className="font-medium">Project Requests</span>
-          </Link>
+          </GuardedLink>
 
-          <Link
+          <GuardedLink
             to="/admin/faq"
             className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/faq')
               ? 'bg-white/15 text-white'
@@ -418,9 +432,9 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
           >
             <HelpCircle size={20} />
             <span className="font-medium">FAQ</span>
-          </Link>
+          </GuardedLink>
 
-          <Link
+          <GuardedLink
             to="/admin/testimonials"
             className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/testimonials')
               ? 'bg-white/15 text-white'
@@ -429,16 +443,12 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
           >
             <MessageCircle size={20} />
             <span className="font-medium">Testimonials</span>
-          </Link>
+          </GuardedLink>
 
           {/* Training Section */}
-          <div className="pt-4 pb-1.5">
-            <p className="px-4 text-xs font-semibold text-blue-300 uppercase tracking-wider">
-              Training
-            </p>
-          </div>
+          <SectionHeading title="Training" paths={["/admin/course-applications", "/admin/training"]} className="pt-4 pb-1.5" />
 
-          <Link
+          <GuardedLink
             to="/admin/training"
             className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/training')
               ? 'bg-white/15 text-white'
@@ -447,9 +457,9 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
           >
             <GraduationCap size={20} />
             <span className="font-medium">Training Courses</span>
-          </Link>
+          </GuardedLink>
 
-          <Link
+          <GuardedLink
             to="/admin/course-applications"
             className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${location.pathname.startsWith('/admin/course-applications')
               ? 'bg-white/15 text-white'
@@ -458,16 +468,12 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
           >
             <Layers size={20} />
             <span className="font-medium">Course Applications</span>
-          </Link>
+          </GuardedLink>
 
           {/* Inquiries & Communications Section */}
-          <div className="pt-4 pb-1.5">
-            <p className="px-4 text-xs font-semibold text-blue-300 uppercase tracking-wider">
-              Inquiries & Communications
-            </p>
-          </div>
+          <SectionHeading title="Inquiries & Communications" paths={["/admin/contact-inquiries", "/admin/partnerships"]} className="pt-4 pb-1.5" />
 
-          <Link
+          <GuardedLink
             to="/admin/partnerships"
             className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/partnerships')
               ? 'bg-white/15 text-white'
@@ -476,9 +482,9 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
           >
             <Handshake size={20} />
             <span className="font-medium">Partnership Requests</span>
-          </Link>
+          </GuardedLink>
 
-          <Link
+          <GuardedLink
             to="/admin/contact-inquiries"
             className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/contact-inquiries')
               ? 'bg-white/15 text-white'
@@ -487,16 +493,12 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
           >
             <Inbox size={20} />
             <span className="font-medium">Contact Inquiries</span>
-          </Link>
+          </GuardedLink>
 
           {/* Business Operations Section */}
-          <div className="pt-4 pb-1.5">
-            <p className="px-4 text-xs font-semibold text-blue-300 uppercase tracking-wider">
-              Business
-            </p>
-          </div>
+          <SectionHeading title="Business" paths={["/admin/impact", "/admin/newsletter", "/admin/newsletter/templates", "/admin/payments"]} className="pt-4 pb-1.5" />
 
-          <Link
+          <GuardedLink
             to="/admin/payments"
             className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/payments')
               ? 'bg-white/15 text-white'
@@ -505,9 +507,9 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
           >
             <CreditCard size={20} />
             <span className="font-medium">Payments</span>
-          </Link>
+          </GuardedLink>
 
-          <Link
+          <GuardedLink
             to="/admin/impact"
             className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/impact')
               ? 'bg-white/15 text-white'
@@ -516,9 +518,9 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
           >
             <TrendingUp size={20} />
             <span className="font-medium">Impact Stories</span>
-          </Link>
+          </GuardedLink>
 
-          <Link
+          <GuardedLink
             to="/admin/newsletter"
             className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/newsletter')
               ? 'bg-white/15 text-white'
@@ -527,8 +529,8 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
           >
             <Mail size={20} />
             <span className="font-medium">Newsletter</span>
-          </Link>
-<Link
+          </GuardedLink>
+<GuardedLink
             to="/admin/newsletter/templates"
             className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/newsletter/templates')
               ? 'bg-white/15 text-white'
@@ -537,18 +539,14 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
           >
             <Mail size={20} />
             <span className="font-medium">Email Templates</span>
-          </Link>
+          </GuardedLink>
 
           {/* System Section (Super Admin Only) */}
           {isSuperAdmin && (
             <>
-              <div className="pt-4 pb-1.5">
-                <p className="px-4 text-xs font-semibold text-blue-300 uppercase tracking-wider">
-                  System
-                </p>
-              </div>
+              <SectionHeading title="System" paths={["/admin/activity-logs", "/admin/reports", "/admin/settings", "/admin/users"]} className="pt-4 pb-1.5" />
 
-              <Link
+              <GuardedLink
                 to="/admin/users"
                 className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/users')
                   ? 'bg-white/15 text-white'
@@ -557,9 +555,9 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
               >
                 <Users size={20} />
                 <span className="font-medium">Administrators</span>
-              </Link>
+              </GuardedLink>
 
-              <Link
+              <GuardedLink
                 to="/admin/settings"
                 className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/settings')
                   ? 'bg-white/15 text-white'
@@ -568,9 +566,9 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
               >
                 <Settings size={20} />
                 <span className="font-medium">Settings</span>
-              </Link>
+              </GuardedLink>
 
-              <Link
+              <GuardedLink
                 to="/admin/activity-logs"
                 className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/activity-logs')
                   ? 'bg-white/15 text-white'
@@ -579,9 +577,9 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
               >
                 <ClipboardList size={20} />
                 <span className="font-medium">Activity Logs</span>
-              </Link>
+              </GuardedLink>
 
-              <Link
+              <GuardedLink
                 to="/admin/reports"
                 className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/reports')
                   ? 'bg-white/15 text-white'
@@ -590,7 +588,7 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
               >
                 <FileBarChart size={20} />
                 <span className="font-medium">Reports</span>
-              </Link>
+              </GuardedLink>
             </>
           )}
         </div>
