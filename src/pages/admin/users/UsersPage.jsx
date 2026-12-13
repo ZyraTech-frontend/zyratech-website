@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 
 import { DataState, SkeletonTable } from '../../../components/states';
+import AdminAccessModal from './AdminAccessModal';
 // Admin role config (all accounts are administrators)
 const ADMIN_ROLES = {
   admin: { value: 'admin', label: 'Administrator', icon: ShieldCheck, color: 'blue' }
@@ -68,6 +69,7 @@ const UsersPage = () => {
   // UI State
   const [showKycModal, setShowKycModal] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
+  const [accessAdmin, setAccessAdmin] = useState(null);
   const [selectedAdmin, setSelectedAdmin] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -472,6 +474,9 @@ const UsersPage = () => {
                         <button onClick={() => openKycReview(admin)} className="p-1.5 hover:bg-amber-50 rounded text-amber-500 hover:text-amber-600 transition-colors" title="Review KYC"><BadgeCheck size={14} /></button>
                       )}
 
+                      {!isDeactivated && admin.role !== 'super_admin' && (
+                        <button onClick={() => setAccessAdmin(admin)} className="p-1.5 hover:bg-indigo-50 rounded text-gray-400 hover:text-indigo-600 transition-colors" title="Access (what this admin can open)" aria-label={`Access for ${admin.name}`}><ShieldCheck size={14} /></button>
+                      )}
                       <button onClick={() => navigate(`/admin/users/edit/${admin.id}`)} className="p-1.5 hover:bg-green-50 rounded text-gray-400 hover:text-green-600 transition-colors" title="Edit"><Edit size={14} /></button>
                       
                       {isDeactivated ? (
@@ -947,6 +952,14 @@ const UsersPage = () => {
       )}
 
       {/* ─── DETAIL MODAL ────────────────────────────────── */}
+      {accessAdmin && (
+        <AdminAccessModal
+          admin={accessAdmin}
+          onClose={() => setAccessAdmin(null)}
+          onSaved={() => dispatch(fetchUsers({ page: 1, limit: 50 }))}
+        />
+      )}
+
       {showDetailModal && selectedAdmin && (() => {
         const roleConfig = ADMIN_ROLES[selectedAdmin.role] || ADMIN_ROLES.admin;
         const accountStatus = ACCOUNT_STATUSES[selectedAdmin.accountStatus] || ACCOUNT_STATUSES.active;
