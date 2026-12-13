@@ -59,3 +59,26 @@ export const canUseKey = (key, { role, permissions } = {}) => {
 
 /** Can this admin open this admin path? */
 export const canOpenPath = (pathname, access) => canUseKey(requiredAccessFor(pathname), access);
+
+/**
+ * The permission keys the server understands (src/shared/middleware/permission.ts) with plain names,
+ * their department and what each one opens. Used by the admin Access screen and the admin form.
+ */
+export const PERMISSION_CATALOG = [
+  { key: 'content', label: 'Website content', department: 'Media', opens: 'Home, About, Services, Benefits, Work with us, QA pages, FAQ, Testimonials, Impact, Newsletter' },
+  { key: 'blog_articles', label: 'Blog articles', department: 'Media', opens: 'Blog' },
+  { key: 'gallery', label: 'Gallery', department: 'Media', opens: 'Gallery albums and media' },
+  { key: 'partnerships', label: 'Partnerships', department: 'Media', opens: 'Partnership applications' },
+  { key: 'projects', label: 'Projects', department: 'Software', opens: 'Projects and project requests' },
+  { key: 'messages', label: 'Messages and inquiries', department: 'Software / CAO', opens: 'Contact inquiries and messages' },
+  { key: 'settings', label: 'Email and payment setup', department: 'Software', opens: 'Server-side setup of email and payment settings' },
+  { key: 'training_courses', label: 'Training courses', department: 'Training', opens: 'Courses' },
+  { key: 'enrollments', label: 'Course applications', department: 'Training', opens: 'Course applications' },
+  { key: 'transactions', label: 'Payments', department: 'CAO', opens: 'Payments, receipts, refunds, export and revenue on the dashboard' },
+  { key: 'jobs', label: 'Job listings', department: 'CAO', opens: 'Jobs' },
+  { key: 'job_applications', label: 'Job applications', department: 'CAO', opens: 'Job applications (CVs, phone numbers)' },
+];
+
+/** Plain names of the pages an admin with these keys can open (for the Access screen). */
+export const sectionsFor = (permissions = []) =>
+  PERMISSION_CATALOG.filter((p) => permissions.includes(p.key)).map((p) => p.label);

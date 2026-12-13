@@ -24,6 +24,12 @@ export const userService = {
     return response.data?.data?.user || response.data?.data || response.data;
   },
 
+  // Change an admin's access: needs a reason (kept in the activity log). Super admin only.
+  updatePermissions: async (id, permissions, reason) => {
+    const response = await api.put(`/admin/users/${id}/permissions`, { permissions, reason });
+    return response.data?.data || response.data;
+  },
+
   // Update user (super admin)
   updateUser: async (id, userData) => {
     const response = await api.put(`/admin/users/${id}`, userData);

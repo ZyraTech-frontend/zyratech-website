@@ -5,6 +5,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { PERMISSION_CATALOG } from '../../../utils/adminAccess';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { openConfirmDialog, addNotification } from '../../../store/slices/uiSlice';
@@ -55,32 +56,9 @@ const DEPARTMENT_PERMISSIONS_MAP = {
 };
 
 
-const AVAILABLE_PERMISSIONS = [
-  // Content Management
-  { id: 'training_courses', label: 'Training Courses', section: 'Content' },
-  { id: 'blog_articles', label: 'Blog Articles', section: 'Content' },
-  { id: 'job_listings', label: 'Job Listings', section: 'Content' },
-  { id: 'gallery', label: 'Gallery Albums', section: 'Content' },
-  { id: 'projects', label: 'Projects & Case Studies', section: 'Content' },
-  { id: 'faq', label: 'FAQ', section: 'Content' },
-  { id: 'testimonials', label: 'Testimonials', section: 'Content' },
-  { id: 'hero_slides', label: 'Hero Slides', section: 'Content' },
-  { id: 'services', label: 'Services', section: 'Content' },
-  { id: 'benefits', label: 'Why Choose Us', section: 'Content' },
-  { id: 'about_section', label: 'About Section', section: 'Content' },
-  { id: 'about_page', label: 'About Page', section: 'Content' },
-  { id: 'work_with_us', label: 'Work With Us', section: 'Content' },
-  { id: 'quality_assurance', label: 'Quality Assurance', section: 'Content' },
-  { id: 'partnership_content', label: 'Partnership Content', section: 'Content' },
-
-  // Business Operations
-  { id: 'enrollments', label: 'Enrollments', section: 'Business' },
-  { id: 'payments', label: 'Payments & Revenue', section: 'Business' },
-  { id: 'partnership_requests', label: 'Partnership Requests', section: 'Business' },
-  { id: 'contact_inquiries', label: 'Contact Inquiries', section: 'Business' },
-  { id: 'impact_stories', label: 'Impact Stories', section: 'Business' },
-  { id: 'newsletter', label: 'Newsletter Subscribers', section: 'Business' }
-];
+// The real keys the server checks (single source: src/utils/adminAccess.js)
+const AVAILABLE_PERMISSIONS = PERMISSION_CATALOG.map((p) => ({ id: p.key, label: p.label, section: p.department }));
+const PERMISSION_GROUPS = ['Media', 'Software', 'Software / CAO', 'Training', 'CAO'];
 
 // Step definitions
 const STEPS = [
@@ -573,6 +551,12 @@ const AdministratorFormPage = () => {
                 </div>
               </div>
 
+              {isEditing && (
+                <div className="mb-3 p-3 bg-blue-50 border border-blue-200 rounded-lg text-blue-800 text-xs">
+                  To change what this admin can open, use the <strong>Access</strong> button (shield) on the Administrators list. It asks for a reason and keeps a record. Changes made here are not saved.
+                </div>
+              )}
+
               {errors.permissions && (
                 <div className="mb-3 p-2.5 bg-red-50 border border-red-200 rounded-lg text-red-600 text-xs flex items-center gap-2">
                   <AlertCircle size={14} className="shrink-0" />
@@ -580,60 +564,34 @@ const AdministratorFormPage = () => {
                 </div>
               )}
 
-              <div className="space-y-4 bg-gray-50/50 p-4 rounded-xl border border-gray-200/80">
-                {/* Content Management Permissions */}
-                <div>
-                  <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">Content Management Modules</p>
-                  <div className="flex flex-wrap gap-2">
-                    {AVAILABLE_PERMISSIONS.filter(p => p.section === 'Content').map(perm => {
-                      const isChecked = formData.permissions.includes(perm.id);
-                      return (
-                        <button
-                          key={perm.id}
-                          type="button"
-                          onClick={() => togglePermission(perm.id)}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all flex items-center gap-1.5 ${
-                            isChecked
-                              ? 'bg-[#004fa2] text-white border-[#004fa2] shadow-sm shadow-[#004fa2]/20'
-                              : 'bg-white text-gray-700 border-gray-200 hover:border-gray-300 hover:bg-gray-50'
-                          }`}
-                        >
-                          <span className={`w-3.5 h-3.5 rounded flex items-center justify-center ${isChecked ? 'bg-white text-[#004fa2]' : 'border border-gray-300'}`}>
-                            {isChecked && <Check size={10} strokeWidth={3} />}
-                          </span>
-                          {perm.label}
-                        </button>
-                      );
-                    })}
+              <div className={`space-y-4 bg-gray-50/50 p-4 rounded-xl border border-gray-200/80 ${isEditing ? 'opacity-60 pointer-events-none' : ''}`}>
+                {PERMISSION_GROUPS.map((group, gi) => (
+                  <div key={group} className={gi > 0 ? 'pt-3 border-t border-gray-200/60' : ''}>
+                    <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">{group}</p>
+                    <div className="flex flex-wrap gap-2">
+                      {AVAILABLE_PERMISSIONS.filter(p => p.section === group).map(perm => {
+                        const isChecked = formData.permissions.includes(perm.id);
+                        return (
+                          <button
+                            key={perm.id}
+                            type="button"
+                            onClick={() => togglePermission(perm.id)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all flex items-center gap-1.5 ${
+                              isChecked
+                                ? 'bg-[#004fa2] text-white border-[#004fa2] shadow-sm shadow-[#004fa2]/20'
+                                : 'bg-white text-gray-700 border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                            }`}
+                          >
+                            <span className={`w-3.5 h-3.5 rounded flex items-center justify-center ${isChecked ? 'bg-white text-[#004fa2]' : 'border border-gray-300'}`}>
+                              {isChecked && <Check size={10} strokeWidth={3} />}
+                            </span>
+                            {perm.label}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-
-                {/* Business Operations Permissions */}
-                <div className="pt-3 border-t border-gray-200/60">
-                  <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">Business Operations Modules</p>
-                  <div className="flex flex-wrap gap-2">
-                    {AVAILABLE_PERMISSIONS.filter(p => p.section === 'Business').map(perm => {
-                      const isChecked = formData.permissions.includes(perm.id);
-                      return (
-                        <button
-                          key={perm.id}
-                          type="button"
-                          onClick={() => togglePermission(perm.id)}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all flex items-center gap-1.5 ${
-                            isChecked
-                              ? 'bg-[#004fa2] text-white border-[#004fa2] shadow-sm shadow-[#004fa2]/20'
-                              : 'bg-white text-gray-700 border-gray-200 hover:border-gray-300 hover:bg-gray-50'
-                          }`}
-                        >
-                          <span className={`w-3.5 h-3.5 rounded flex items-center justify-center ${isChecked ? 'bg-white text-[#004fa2]' : 'border border-gray-300'}`}>
-                            {isChecked && <Check size={10} strokeWidth={3} />}
-                          </span>
-                          {perm.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                ))}
 
                 <div className="pt-2 flex items-center justify-between text-xs text-gray-500 font-medium">
                   <span>Selected: <strong className="text-gray-900">{formData.permissions.length}</strong> modules</span>
