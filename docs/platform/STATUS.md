@@ -1,36 +1,81 @@
-# Status — 2026-12-13
+# Status — 2026-12-13 (review)
 
-Full detail: [PROGRESS.md](PROGRESS.md).
+Full detail: [PROGRESS.md](PROGRESS.md). Open work: [CARRY-FORWARD.md](CARRY-FORWARD.md), [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md).
 
-**Overall:** Two environments now run side by side. **Production:** admin `admin.zyratechhub.com` + API
-`api.zyratechhub.com`. **Staging:** `dev.zyratechhub.com` + `admin-staging.zyratechhub.com` + `staging-api.zyratechhub.com`
-(full data copy). The public site is not yet cut over to `zyratechhub.com`.
+**Overall:** the platform works end to end on **staging**, which now carries all of this week's work. **Production is
+frozen (D-022)** and is still on the older build: backend `main` `0c6e934`, frontend `main` `3977262` and `production`
+`56bd48f`. The public site is not yet cut over to `zyratechhub.com`.
 
-## Done this week
-- API moved to the new Azure student subscription: App Service `zyratech-api-v2` (Austria East), GHCR image, CI/CD green,
-  custom domain + free TLS certificate, 47 app settings. The old app is no longer used. (D-001…D-005, D-009)
-- Frontend ↔ API audit: 3 services fixed, backend CSV export route fixed, Postman collection regenerated (187 requests).
-- Staging environment live (API, database copy, domain, TLS) and the admin split into production/staging (D-015–D-020).
-- The five states (loading, empty, error, populated, offline) built for website and admin (D-021); on staging as `0ebcf87`.
-- This documentation set (`docs/platform/` in both projects), with generators in `tools/`.
-- Permissions by section (D-023), accountability on every record, role presets and assigned records for job and course applications (D-024); on staging via `dev`. Production unchanged.
+| | Production | Staging |
+|---|---|---|
+| Admin | `admin.zyratechhub.com` (frontend `production`) | `admin-staging.zyratechhub.com`, `dev.zyratechhub.com` (frontend `dev`) |
+| API | `api.zyratechhub.com` (`zyratech-api-v2`, backend `main`) | `staging-api.zyratechhub.com` (`zyratech-api-staging`, backend `dev`) |
+| Database | Supabase live | Supabase `zyratech-staging` (full copy of live data; treat as real personal data) |
 
-## Works
-Training applications and payments, project requests and deposits, jobs, partnerships, contact/messages, newsletter, blog,
-gallery, FAQ, testimonials, CMS sections, admin users/permissions, settings, activity logs, refunds.
+## Achieved
+- **Hosting:** API on the new Azure subscription (GHCR image, CI/CD, TLS); separate staging API, database, storage and
+  domains; admin split into production and staging builds (D-001…D-005, D-009, D-015…D-020).
+- **Release safety:** production freeze with a push guard and deny rules (D-022); one-branch-per-task workflow and commit format.
+- **Five UI states** (loading, empty, error with reference, populated, offline) on about 60 screens (D-021).
+- **Permissions by section (D-023):** every admin read and write route checks the module's key on the server; sidebar,
+  pages, dashboard and buttons follow the same keys; Access screen with reasons; role presets (Media, Training, CAO, Software).
+- **Accountability (D-024):** every staff create, edit, delete and decision (approve, reject, refund, reply, publish,
+  assign) is logged automatically; detail pages show *Created by*, *Last edited by*, *Last decision by* with a profile
+  picture and the full history (super admin only). Payments and refunds included.
+- **Assigned records (D-024):** a super admin assigns job and course applications (single or bulk); an admin sees only
+  theirs. **Tested on staging 2026-12-13:** assigned 2 course applications to an admin; that admin saw only those 2 and
+  none of the assignment controls.
+- **Fixes:** CSV export route, 3 frontend services, uploaded-file links on staging (C-045), dashboard revenue leak (C-042).
+- **Docs:** this set, identical in both repos, with generators (API reference, data contract, Postman).
+
+## Main endpoints (193 in total, all listed in [API-REFERENCE.md](API-REFERENCE.md))
+| Area | Public | Admin (key) |
+|---|---|---|
+| Sign-in and profile | `/auth/*` (19: login, 2FA, refresh, reset, profile, KYC) | — |
+| Training | `GET /training-courses`, `POST /training/applications` | courses (`training_courses`), `/admin/enrollments` + assign (`enrollments`) |
+| Payments | `/payments/*` (Paystack init, verify, webhook) | `/admin/transactions` incl. refund and CSV (`transactions`) |
+| Jobs | `GET /jobs`, `POST /jobs/applications` | `/admin/jobs` (`jobs`), `/admin/job-applications` + assign (`job_applications`) |
+| Projects | `GET /projects`, project requests + deposits | `/admin/projects`, `/admin/project-requests` (`projects`) |
+| Partnerships | apply, list | `/admin/partnerships` (`partnerships`) |
+| Messages | contact form | `/admin/messages`, `/admin/contact-inquiries` (`messages`) |
+| Content | blog, gallery, FAQ, testimonials, CMS, newsletter | same, plus email templates/addresses and settings (`content`, `blog_articles`, `gallery`, `settings`) |
+| Staff | — | `/admin/users` (super admin), `/admin/logs` incl. per-record history (super admin) |
 
 ## Broken or incomplete
-- ❌ Impact admin and `/impact` data source (Q-001)
-- ❌ QA page save (Q-002)
-- ❌ Reports and tracking screens show mock data (Q-009)
-- ⚠️ Analytics page and regular-admin dashboard partly use sample data (C-024)
+- ❌ Impact admin and `/impact` data source (Q-001, C-021)
+- ❌ QA page save (Q-002, C-021)
+- ❌ Reports, user journeys, abandoned forms and website analytics show sample data (Q-009)
+- ⚠️ Analytics page and regular-admin dashboard partly use sample course data (C-024)
+- ⚠️ Applications created before 2026-12-13 have no history, and all existing applications start unassigned (C-041, C-044)
+- ⚠️ Files uploaded on staging before the storage fix need a re-upload (C-045)
 
-## Next
-1. **Production is frozen until DIDY says so (D-022).** Five states are live on staging (`0ebcf87`): try them on admin-staging. The `dev` → `production` merge (C-031, C-035) waits for DIDY's go.
-2. `git pull` both repos before committing local work (C-029 backend, C-030 frontend). Add Paystack test keys in
-   admin-staging and run the SmokeTest on staging (C-025). Production release only on DIDY's go (D-022).
-3. C-001 — commit and push today's changes (frontend + backend), let CI deploy, run the SmokeTest.
-4. Q-003 — test the Paystack and SMTP settings after the deploy.
-5. Decide Q-001, Q-002, Q-006, Q-009, then fix them (C-021).
-6. C-014 security cleanup in `api.js`.
-7. Plan the production cut-over (Q-005, C-002).
+## Improvements, by priority
+**High (security, before production)**
+1. C-014 — `api.js` logs part of the sign-in token to the browser console; remove it and the staging→production URL rewrite.
+2. C-015 — the SES webhook does not verify AWS signatures, so anyone can post fake bounce/complaint events.
+3. C-032 — a `.env` file is committed in the frontend repo; remove it from git.
+4. Q-007 — check that public partnership endpoints do not expose applicants' contact details.
+5. C-022 — email fallbacks point at a personal mailbox; replace with a company address.
+
+**High (release)**
+6. Production release of this week's work, only on DIDY's written go (D-022, C-031): run the migration through the deploy,
+   check each real admin's keys, then **assign the existing applications** so admins do not see empty lists (C-041 c).
+7. Decide Q-001 (Impact) and Q-002 (QA), then fix them (C-021).
+8. Cut over the public site to `zyratechhub.com` (Q-005, C-002, C-034).
+
+**Medium**
+9. C-013 — move sign-in tokens from `localStorage` to httpOnly cookies.
+10. C-004 / C-026 — Supabase free tier pauses idle projects; upgrade or keep them active, and add monitoring.
+11. C-005 / C-027 — renew the GHCR pull token before it expires; use a dedicated token for staging.
+12. C-024 / Q-009 — replace sample data on Analytics and Reports with real figures or a real analytics source.
+13. C-041 (a) — "effective access" view and per-person key toggles on the admin user screen.
+14. C-044 (b, c) — log file downloads and sensitive reads; add retention and export for the activity log.
+
+**Low (clean-up)**
+15. Backup and temp files: backend `*.backup`, `*.fancy-backup`, `*.ts.test` (C-023); frontend root `temp_*.jsx`, `update*.py` (C-017).
+16. Frontend CI lint never fails (`|| true`, C-020); 2 outdated partnership tests (C-037); `DIAG` lines in `amplify.yml` (C-033).
+17. Unmounted `refund.routes.ts` (C-009, C-043); dead frontend services (C-006, C-007); money as integer pesewas (C-010, Q-008).
+
+## Checks run for this review (2026-12-13)
+`dev` in both repos: backend CI green; frontend build, lint 0 errors, tests pass apart from the 2 known (C-037);
+`npm audit --audit-level=high --omit=dev` backend: 0 vulnerabilities. Production branches unchanged.
