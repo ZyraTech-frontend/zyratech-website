@@ -37,6 +37,7 @@ import {
 } from 'lucide-react';
 
 import { DataState, SkeletonTable } from '../../../components/states';
+import ActivityPanel from '../../../components/admin/common/ActivityPanel';
 // Status badge component
 const StatusBadge = ({ status }) => {
     const statusConfig = {
@@ -715,6 +716,10 @@ const PartnershipsManagementPage = () => {
                                 </div>
                                 <p className="text-xs text-gray-500 italic">â„¹ï¸ Read-only view. Application data cannot be edited.</p>
                             </div>
+                        </div>
+
+                        <div className="px-8 pb-6">
+                            <ActivityPanel entity="PartnershipApplication" entityId={viewingPartnership.id} />
                         </div>
 
                         {/* Modal Footer */}
