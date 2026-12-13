@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 
 import { DelayedSkeleton, ErrorState, SkeletonForm } from '../../../components/states';
+import ActivityPanel from '../../../components/admin/common/ActivityPanel';
 const AlbumFormPage = () => {
     const dispatch = useDispatch();
     const { userPermissions, userRole } = useAuth();
@@ -333,6 +334,7 @@ const AlbumFormPage = () => {
                         </div>
                     </form>
                     )}
+                    {isEditing && <ActivityPanel entity="GalleryAlbum" entityId={id} />}
                 </div>
             </div>
         </AdminLayout>
