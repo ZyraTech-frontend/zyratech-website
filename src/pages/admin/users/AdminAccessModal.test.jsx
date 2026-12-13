@@ -46,4 +46,14 @@ describe('AdminAccessModal (D-023 phase 4)', () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
     expect(onClose).toHaveBeenCalled();
   });
+
+  it('a preset replaces the switches and saves those keys', async () => {
+    userService.updatePermissions.mockResolvedValue({});
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Training' }));
+    expect(screen.getByText(/After saving, this admin can open/i).nextSibling.textContent).toBe('Training courses, Course applications');
+    fireEvent.change(screen.getByLabelText(/Reason for the change/), { target: { value: 'Moved to Training' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save access/ }));
+    await waitFor(() => expect(userService.updatePermissions).toHaveBeenCalledWith('u1', ['training_courses', 'enrollments'], 'Moved to Training'));
+  });
 });

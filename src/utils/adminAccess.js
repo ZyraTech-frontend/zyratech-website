@@ -80,5 +80,16 @@ export const PERMISSION_CATALOG = [
 ];
 
 /** Plain names of the pages an admin with these keys can open (for the Access screen). */
+/**
+ * Starting points for the Access screen: ticks a bundle of keys, which can still be adjusted.
+ * Decided by DIDY on 2026-12-13. Least privilege: each bundle holds only what that team needs.
+ */
+export const ROLE_PRESETS = [
+  { id: 'media', label: 'Media', keys: ['content', 'blog_articles', 'gallery'] },
+  { id: 'training', label: 'Training', keys: ['training_courses', 'enrollments'] },
+  { id: 'cao', label: 'CAO', keys: ['jobs', 'job_applications', 'partnerships', 'messages'] },
+  { id: 'software', label: 'Software', keys: ['projects'] },
+];
+
 export const sectionsFor = (permissions = []) =>
   PERMISSION_CATALOG.filter((p) => permissions.includes(p.key)).map((p) => p.label);

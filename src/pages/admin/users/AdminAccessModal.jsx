@@ -8,7 +8,7 @@ import { useDispatch } from 'react-redux';
 import { X, Check, ShieldCheck, AlertCircle, Loader2 } from 'lucide-react';
 import { userService } from '../../../services/userService';
 import { addNotification } from '../../../store/slices/uiSlice';
-import { PERMISSION_CATALOG, sectionsFor } from '../../../utils/adminAccess';
+import { PERMISSION_CATALOG, ROLE_PRESETS, sectionsFor } from '../../../utils/adminAccess';
 import { describeError } from '../../../components/states';
 
 const GROUPS = ['Media', 'Software', 'Software / CAO', 'Training', 'CAO'];
@@ -29,6 +29,7 @@ const AdminAccessModal = ({ admin, onClose, onSaved }) => {
   const removed = original.filter((k) => !selected.includes(k));
   const changed = added.length > 0 || removed.length > 0 || unknownKeys.length > 0;
   const label = (k) => PERMISSION_CATALOG.find((p) => p.key === k)?.label || k;
+  const applyPreset = (preset) => setSelected(preset.keys.filter((k) => PERMISSION_CATALOG.some((p) => p.key === k)));
   const toggle = (k) => setSelected((s) => (s.includes(k) ? s.filter((x) => x !== k) : [...s, k]));
 
   const save = async () => {
@@ -63,6 +64,24 @@ const AdminAccessModal = ({ admin, onClose, onSaved }) => {
         </div>
 
         <div className="p-5 space-y-4">
+          <div>
+            <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">Start from a preset</p>
+            <div className="flex flex-wrap gap-2">
+              {ROLE_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => applyPreset(preset)}
+                  title={`Sets the switches below to: ${sectionsFor(preset.keys).join(', ')}`}
+                  className="px-3 py-1.5 text-xs font-semibold rounded-full border border-gray-200 hover:bg-blue-50 hover:border-[#004fa2] text-gray-700"
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-gray-500 mt-1.5">A preset replaces the switches below. You can still change them before saving.</p>
+          </div>
+
           {GROUPS.map((group) => {
             const items = PERMISSION_CATALOG.filter((p) => p.department === group);
             if (!items.length) return null;
