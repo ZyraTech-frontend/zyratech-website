@@ -17,7 +17,7 @@ Known work for later. **Rows are never deleted**: set Status to Done with the da
 | C-011 | Make `src/utils/permissions.js` use the backend permission keys (`02-users-roles.md`) | Frontend | Medium | Done 2026-12-13 for admin pages: `src/utils/adminAccess.js` (D-023); the old role list in `permissions.js` still serves a few helpers |
 | C-012 | Backend repo: 49 old docs deleted locally but not committed; `.editorconfig` modified. Commit the deletions (they are replaced by these docs) or restore them | Backend | Low | Open |
 | C-013 | Move tokens from `localStorage` to httpOnly cookies (XSS hardening) | Both | Medium | Open |
-| C-014 | Remove token logging and the staging→production URL rewrite from `src/services/api.js` | Frontend | **High** | Open |
+| C-014 | Remove token logging and the staging→production URL rewrite from `src/services/api.js` | Frontend | **High** | Done 2026-12-13 on `dev`: token log removed, request/response logs only in local development; the URL rewrite was already gone |
 | C-015 | Fully verify AWS SNS message signatures on `POST /webhooks/ses` (there is a TODO in `sesWebhook.controller.ts`); for now anyone can post fake email events | Backend | Medium | Open |
 | C-016 | Fix the remaining moderate `npm audit` findings (backend and frontend) | Both | Low | Open |
 | C-017 | Clean up stray files in the frontend repo root (build logs, `temp_*.jsx`, `update*.py`, `.bak` files) | Frontend | Low | Open |

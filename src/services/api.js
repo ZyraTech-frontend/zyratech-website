@@ -14,9 +14,9 @@ const api = axios.create({
   },
 });
 
-// Debug log to verify correct API URL is being used
-console.log('[API Config] Using baseURL:', baseURL);
-console.log('[API Config] Environment VITE_API_BASE_URL:', import.meta.env.VITE_API_BASE_URL);
+// Request/response details are logged only in local development (C-014). Never log tokens.
+const DEBUG = import.meta.env.DEV;
+if (DEBUG) console.log('[API Config] Using baseURL:', baseURL);
 
 // Helper to get active access token
 export const getStoredToken = () => {
@@ -65,9 +65,6 @@ api.interceptors.request.use(
     const token = getStoredToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
-      console.log('[api.interceptor] Token attached:', `Bearer ${token.substring(0, 20)}...`);
-    } else {
-      console.warn('[api.interceptor] No token found in localStorage');
     }
 
     // Let the browser set multipart/form-data boundary automatically for FormData
@@ -75,7 +72,7 @@ api.interceptors.request.use(
       delete config.headers['Content-Type'];
     }
 
-    console.log('[api.interceptor] Request to:', config.url);
+    if (DEBUG) console.log('[api.interceptor] Request to:', config.url);
     return config;
   },
   (error) => {
@@ -100,7 +97,7 @@ const processQueue = (error, token = null) => {
 
 api.interceptors.response.use(
   (response) => {
-    console.log('[api.interceptor] Response received:', {
+    if (DEBUG) console.log('[api.interceptor] Response received:', {
       status: response.status,
       url: response.config.url,
       dataKeys: Object.keys(response.data)
