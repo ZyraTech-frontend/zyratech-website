@@ -49,6 +49,7 @@ import { useSelector } from 'react-redux';
 import { trainingCourses } from '../../../data/trainingCourses';
 import jobsService from '../../../services/jobsService';
 import dashboardService from '../../../services/dashboardService';
+import { useAdminAccess } from '../../../hooks/useAdminAccess';
 import FinancialCard from '../../../components/admin/dashboard/FinancialCard';
 import ChartCard from '../../../components/admin/dashboard/ChartCard';
 import RefundTrackerCard from '../../../components/admin/dashboard/RefundTrackerCard';
@@ -70,6 +71,8 @@ const RegularAdminDashboard = ({ user: propUser }) => {
         revenueBySource: { training: 0, projects: 0 },
         growth: { revenueGrowth: 0, paymentsGrowth: 0 }
     });
+    const access = useAdminAccess();
+    const { can, canPath } = access;
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
@@ -78,8 +81,9 @@ const RegularAdminDashboard = ({ user: propUser }) => {
         try {
             setError(null);
             const [dashboardDataRes, analyticsDataRes] = await Promise.all([
-                dashboardService.getDashboardData(),
-                dashboardService.getAnalyticsDashboard()
+                dashboardService.getDashboardData(access),
+                // Revenue numbers only for admins who may see payments (the server still returns them to any admin: C-042)
+                can('transactions') ? dashboardService.getAnalyticsDashboard() : Promise.resolve({})
             ]);
             setDashboardData(dashboardDataRes);
             setAnalyticsData(analyticsDataRes);
@@ -217,7 +221,7 @@ const RegularAdminDashboard = ({ user: propUser }) => {
     const pendingItems = dashboardData?.pendingActions || [];
 
     // Quick Action Links for Regular Admin
-    const quickActions = [
+    const allQuickActions = [
         { label: 'Hero Slides', icon: Image, path: '/admin/content/hero', color: 'from-pink-500 to-rose-500', description: 'Edit homepage banners' },
         { label: 'Training Courses', icon: GraduationCap, path: '/admin/training', color: 'from-blue-500 to-blue-600', description: 'Manage curriculum' },
         { label: 'Job Listings', icon: Briefcase, path: '/admin/jobs', color: 'from-orange-500 to-amber-500', description: 'Post & edit jobs' },
@@ -231,6 +235,7 @@ const RegularAdminDashboard = ({ user: propUser }) => {
         { label: 'Impact Stories', icon: TrendingUp, path: '/admin/impact', color: 'from-green-500 to-emerald-500', description: 'Track impact' },
         { label: 'Newsletter', icon: Mail, path: '/admin/newsletter', color: 'from-rose-500 to-pink-500', description: 'Send updates' },
     ];
+    const quickActions = allQuickActions.filter((a) => canPath(a.path));
 
     // Map icon for pending actions based on category
     const getCategoryIcon = (category) => {
@@ -329,8 +334,8 @@ const RegularAdminDashboard = ({ user: propUser }) => {
             {error && <ErrorState error={error} onRetry={() => { setLoading(true); fetchDashboardData(); }} />}
 
             {/* REVENUE SECTION - NOW WITH REAL API DATA */}
-            {loading && <DelayedSkeleton minHeight="min-h-[10rem]"><SkeletonStats count={3} /></DelayedSkeleton>}
-            {!loading && !error && (
+            {loading && can('transactions') && <DelayedSkeleton minHeight="min-h-[10rem]"><SkeletonStats count={3} /></DelayedSkeleton>}
+            {!loading && !error && can('transactions') && (
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
                     {/* Revenue Card (4 cols) */}
                     <div className="md:col-span-4">
@@ -484,7 +489,8 @@ const RegularAdminDashboard = ({ user: propUser }) => {
             {/* Bottom Section: Key Areas Needing Attention */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {/* Contact Inquiries - Real Data */}
-                <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4 hover:shadow-md transition-shadow">
+                {can('messages') && (
+<div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4 hover:shadow-md transition-shadow">
                     <div className="flex items-center justify-between mb-3">
                         <h4 className="font-bold text-gray-900 flex items-center gap-2 text-sm">
                             <Inbox size={16} className="text-indigo-600" />
@@ -509,9 +515,11 @@ const RegularAdminDashboard = ({ user: propUser }) => {
                         </Link>
                     </div>
                 </div>
+)}
 
                 {/* Pending Enrollments - Real Data */}
-                <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4 hover:shadow-md transition-shadow">
+                {can('enrollments') && (
+<div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4 hover:shadow-md transition-shadow">
                     <div className="flex items-center justify-between mb-3">
                         <h4 className="font-bold text-gray-900 flex items-center gap-2 text-sm">
                             <GraduationCap size={16} className="text-blue-600" />
@@ -529,9 +537,11 @@ const RegularAdminDashboard = ({ user: propUser }) => {
                         </Link>
                     </div>
                 </div>
+)}
 
                 {/* Partnership Requests - Real Data */}
-                <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4 hover:shadow-md transition-shadow">
+                {can('partnerships') && (
+<div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4 hover:shadow-md transition-shadow">
                     <div className="flex items-center justify-between mb-3">
                         <h4 className="font-bold text-gray-900 flex items-center gap-2 text-sm">
                             <Handshake size={16} className="text-teal-600" />
@@ -549,6 +559,7 @@ const RegularAdminDashboard = ({ user: propUser }) => {
                         </Link>
                     </div>
                 </div>
+)}
             </div>
 
             {/* Content Status Overview */}

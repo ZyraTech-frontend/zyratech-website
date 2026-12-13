@@ -68,8 +68,7 @@ domains: `guides/staging.md` → Website branches.
 
 ## Admin access in the UI
 
-`ProtectedRoute` lets in only logged-in admins. `usePermissions` / `permissions.js` hide menu items, but **the backend
-decides** what is allowed (`02-users-roles.md`). A 403 shows the backend's friendly message.
+`ProtectedRoute` lets in only logged-in admins **and, by page address, only those whose permission key opens that page** (`src/utils/adminAccess.js`, D-023; no key → "You don't have access to this section"). The sidebar (`GuardedLink`, `SectionHeading`) and the dashboard cards hide what the admin cannot open; use `useAdminAccess()` (`can('key')`, `canPath('/admin/…')`) in new code. **The backend still checks every request** — hiding is only for the admin's comfort. Add a new admin page → add its path to `ADMIN_ACCESS_RULES`.
 
 ## Build settings
 
