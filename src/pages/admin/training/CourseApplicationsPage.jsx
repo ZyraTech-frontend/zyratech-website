@@ -12,6 +12,9 @@ import { openConfirmDialog, addNotification } from '../../../store/slices/uiSlic
 import trainingApplicationService from '../../../services/trainingApplicationService';
 import api from '../../../services/api';
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
+import useAdminAccess from '../../../hooks/useAdminAccess';
+import AssignedTo from '../../../components/admin/assignment/AssignedTo';
+import BulkAssignBar from '../../../components/admin/assignment/BulkAssignBar';
 import RejectApplicationDialog from '../../../components/admin/training/RejectApplicationDialog';
 import {
     Users,
@@ -83,13 +86,17 @@ const CourseApplicationsPage = () => {
     const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
     const [selectedApplication, setSelectedApplication] = useState(null);
     const [paymentInfo, setPaymentInfo] = useState(null);
+    // Assignment (D-023 phase 4): super admin only; admins already receive just their own records
+    const { isSuper } = useAdminAccess();
+    const [assignedFilter, setAssignedFilter] = useState('all');
+    const [pickedIds, setPickedIds] = useState([]);
     
     const itemsPerPage = 10;
     
     // Fetch applications with backend pagination
     useEffect(() => {
         loadApplications();
-    }, [currentPage, selectedStatus, selectedCourse, searchQuery]);
+    }, [currentPage, selectedStatus, selectedCourse, searchQuery, assignedFilter]);
     
     const loadApplications = async () => {
         setLoadError(null);
@@ -106,6 +113,7 @@ const CourseApplicationsPage = () => {
             if (selectedStatus !== 'all') params.status = selectedStatus;
             if (selectedCourse !== 'all') params.courseId = selectedCourse;
             if (searchQuery) params.search = searchQuery;
+            if (isSuper && assignedFilter === 'unassigned') params.assignedTo = 'unassigned';
             
             // Call API with pagination params
             const response = await api.get('/admin/enrollments', { params });
@@ -118,6 +126,7 @@ const CourseApplicationsPage = () => {
             const pagination = wrappedData.pagination || {};
             
             setApplications(list);
+            setPickedIds([]);
             setTotalApplications(pagination.total || 0);
             setTotalPages(pagination.totalPages || 1);
             
@@ -365,8 +374,36 @@ const CourseApplicationsPage = () => {
                                 <option key={course.id} value={course.id}>{course.title}</option>
                             ))}
                         </select>
+
+                        {/* Assignment filter (super admin) */}
+                        {isSuper && (
+                            <select
+                                aria-label="Assignment filter"
+                                value={assignedFilter}
+                                onChange={(e) => {
+                                    setAssignedFilter(e.target.value);
+                                    setCurrentPage(1);
+                                }}
+                                className="px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                            >
+                                <option value="all">All records</option>
+                                <option value="unassigned">Unassigned</option>
+                            </select>
+                        )}
                     </div>
                 </div>
+
+                {isSuper && (
+                    <BulkAssignBar
+                        kind="course"
+                        selectedIds={pickedIds}
+                        onClear={() => setPickedIds([])}
+                        onDone={(text, isError) => {
+                            dispatch(addNotification({ type: isError ? 'error' : 'success', message: text }));
+                            if (!isError) loadApplications();
+                        }}
+                    />
+                )}
 
                 {/* Applications Table */}
                 <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
@@ -383,9 +420,20 @@ const CourseApplicationsPage = () => {
                                 <table className="w-full">
                                     <thead className="bg-gray-50 border-b border-gray-200">
                                         <tr>
+                                            {isSuper && (
+                                                <th className="pl-6 py-3 w-8">
+                                                    <input
+                                                        type="checkbox"
+                                                        aria-label="Select all on this page"
+                                                        checked={applications.length > 0 && pickedIds.length === applications.length}
+                                                        onChange={(e) => setPickedIds(e.target.checked ? applications.map((a) => a.id) : [])}
+                                                    />
+                                                </th>
+                                            )}
                                             <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Applicant</th>
                                             <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Course</th>
                                             <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Status</th>
+                                            {isSuper && <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Assigned to</th>}
                                             <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Applied</th>
                                             <th className="px-6 py-3 text-right text-xs font-semibold text-gray-600 uppercase">Actions</th>
                                         </tr>
@@ -393,6 +441,16 @@ const CourseApplicationsPage = () => {
                                     <tbody className="divide-y divide-gray-200">
                                         {applications.map((app) => (
                                             <tr key={app.id || app.applicationId} onClick={() => handleViewApplication(app)} className="hover:bg-gray-50 transition cursor-pointer">
+                                                {isSuper && (
+                                                    <td className="pl-6 py-4 w-8" onClick={(e) => e.stopPropagation()}>
+                                                        <input
+                                                            type="checkbox"
+                                                            aria-label={`Select ${app.fullName || app.applicantName}`}
+                                                            checked={pickedIds.includes(app.id)}
+                                                            onChange={(e) => setPickedIds((prev) => (e.target.checked ? [...prev, app.id] : prev.filter((x) => x !== app.id)))}
+                                                        />
+                                                    </td>
+                                                )}
                                                 <td className="px-6 py-4">
                                                     <div>
                                                         <div className="font-medium text-gray-900">{app.fullName || app.applicantName}</div>
@@ -410,6 +468,11 @@ const CourseApplicationsPage = () => {
                                                 <td className="px-6 py-4">
                                                     <StatusBadge status={app.status} />
                                                 </td>
+                                                {isSuper && (
+                                                    <td className="px-6 py-4">
+                                                        <AssignedTo name={app.assignedToName} avatar={app.assignedToAvatar} />
+                                                    </td>
+                                                )}
                                                 <td className="px-6 py-4">
                                                     <div className="text-sm text-gray-600 flex items-center gap-1">
                                                         <Calendar size={12} />
