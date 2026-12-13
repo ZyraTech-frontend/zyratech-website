@@ -11,6 +11,9 @@ import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import { useAuth } from '../../../hooks/useAuth';
 import { canAccessFeature, isSuperAdmin, checkPermissionAndShowError } from '../../../utils/permissionHelper';
 import jobsService from '../../../services/jobsService';
+import useAdminAccess from '../../../hooks/useAdminAccess';
+import AssignedTo from '../../../components/admin/assignment/AssignedTo';
+import BulkAssignBar from '../../../components/admin/assignment/BulkAssignBar';
 import {
     Briefcase,
     Plus,
@@ -79,6 +82,11 @@ const JobsManagementPage = () => {
     const dispatch = useDispatch();
     const navigate = useNavigate();
     const { userPermissions, userRole } = useAuth();
+    // Assignment (D-023 phase 4): super admin only; admins already receive just their own records
+    const { isSuper } = useAdminAccess();
+    const [assignedFilter, setAssignedFilter] = useState('all');
+    const [pickedIds, setPickedIds] = useState([]);
+    const [appsReload, setAppsReload] = useState(0);
 
     // Permission checks
     const canCreateJob = userRole === 'super_admin' || (userPermissions?.includes('jobs') ?? false);
@@ -250,7 +258,7 @@ const JobsManagementPage = () => {
 
       loadApplications();
       return () => { isMounted = false; };
-    }, [jobs]);
+    }, [jobs, appsReload]);
 
     // Redirect to form when modal is opened
     useEffect(() => {
@@ -301,8 +309,9 @@ const JobsManagementPage = () => {
 
     // Application Pagination
     const appsPerPage = 4;
-    const totalAppPages = Math.ceil(applications.length / appsPerPage);
-    const paginatedApps = applications.slice(
+    const visibleApps = isSuper && assignedFilter === 'unassigned' ? applications.filter((a) => !a.assignedToId) : applications;
+    const totalAppPages = Math.ceil(visibleApps.length / appsPerPage);
+    const paginatedApps = visibleApps.slice(
         (appCurrentPage - 1) * appsPerPage,
         appCurrentPage * appsPerPage
     );
@@ -679,6 +688,30 @@ const JobsManagementPage = () => {
                         {/* Applications Table */}
                         {!appsLoading && (
                             <>
+                                {isSuper && (
+                                    <div className="flex flex-wrap items-center gap-3">
+                                        <select
+                                            aria-label="Assignment filter"
+                                            value={assignedFilter}
+                                            onChange={(e) => { setAssignedFilter(e.target.value); setAppCurrentPage(1); setPickedIds([]); }}
+                                            className="px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white"
+                                        >
+                                            <option value="all">All records</option>
+                                            <option value="unassigned">Unassigned</option>
+                                        </select>
+                                        <div className="flex-1 min-w-[260px]">
+                                            <BulkAssignBar
+                                                kind="job"
+                                                selectedIds={pickedIds}
+                                                onClear={() => setPickedIds([])}
+                                                onDone={(text, isError) => {
+                                                    dispatch(addNotification({ type: isError ? 'error' : 'success', message: text }));
+                                                    if (!isError) { setPickedIds([]); setAppsReload((n) => n + 1); }
+                                                }}
+                                            />
+                                        </div>
+                                    </div>
+                                )}
                                 <div className="bg-transparent md:bg-white md:rounded-xl md:shadow-sm md:border border-gray-100 overflow-hidden">
                                     <div className="hidden md:block px-6 py-4 border-b border-gray-100">
                                         <h3 className="text-sm font-semibold text-gray-900">Recent Applications</h3>
@@ -688,8 +721,19 @@ const JobsManagementPage = () => {
                                         <table className="w-full text-left border-collapse">
                                             <thead className="hidden md:table-header-group bg-gray-50 border-b border-gray-100">
                                                 <tr>
+                                                    {isSuper && (
+                                                        <th className="pl-4 py-3 w-6">
+                                                            <input
+                                                                type="checkbox"
+                                                                aria-label="Select all on this page"
+                                                                checked={paginatedApps.length > 0 && paginatedApps.every((a) => pickedIds.includes(a.id))}
+                                                                onChange={(e) => setPickedIds(e.target.checked ? paginatedApps.map((a) => a.id) : [])}
+                                                            />
+                                                        </th>
+                                                    )}
                                                     <th className="px-4 py-3 text-[10px] font-bold text-gray-500 uppercase tracking-wider w-[35%]">Applicant</th>
                                                     <th className="px-4 py-3 text-[10px] font-bold text-gray-500 uppercase tracking-wider w-[30%]">Job Position</th>
+                                                    {isSuper && <th className="px-4 py-3 text-[10px] font-bold text-gray-500 uppercase tracking-wider">Assigned to</th>}
                                                     <th className="px-4 py-3 text-[10px] font-bold text-gray-500 uppercase tracking-wider">Applied Date</th>
                                                     <th className="px-4 py-3 text-[10px] font-bold text-gray-500 uppercase tracking-wider">Status</th>
                                                     <th className="px-4 py-3 text-right text-[10px] font-bold text-gray-500 uppercase tracking-wider">Actions</th>
@@ -702,6 +746,17 @@ const JobsManagementPage = () => {
                                                         return (
                                                             <tr key={application.id} className="flex flex-wrap items-center md:table-row bg-white rounded-xl shadow-sm border border-gray-100 md:border-none md:shadow-none mb-3 md:mb-0 hover:bg-gray-50/80 transition-colors group p-3 md:p-0 gap-x-3 gap-y-1">
                                                                 
+                                                                {isSuper && (
+                                                                    <td className="md:table-cell md:pl-4 md:py-3 w-6">
+                                                                        <input
+                                                                            type="checkbox"
+                                                                            aria-label={`Select ${application.name}`}
+                                                                            checked={pickedIds.includes(application.id)}
+                                                                            onChange={(e) => setPickedIds((prev) => (e.target.checked ? [...prev, application.id] : prev.filter((x) => x !== application.id)))}
+                                                                        />
+                                                                    </td>
+                                                                )}
+
                                                                 {/* Applicant Info */}
                                                                 <td className="w-full md:w-auto md:table-cell md:px-4 md:py-3 mb-1 md:mb-0">
                                                                     <div className="flex items-center gap-2.5">
@@ -722,6 +777,12 @@ const JobsManagementPage = () => {
                                                                         {job?.type}
                                                                     </span>
                                                                 </td>
+
+                                                                {isSuper && (
+                                                                    <td className="w-auto md:table-cell md:px-4 md:py-3">
+                                                                        <AssignedTo name={application.assignedToName} avatar={application.assignedToAvatar} size={20} />
+                                                                    </td>
+                                                                )}
 
                                                                 {/* Date */}
                                                                 <td className="w-auto md:table-cell md:px-4 md:py-3">
@@ -767,7 +828,7 @@ const JobsManagementPage = () => {
                                                     })
                                                 ) : (
                                                     <tr>
-                                                        <td colSpan="5" className="px-4 py-12 text-center">
+                                                        <td colSpan="7" className="px-4 py-12 text-center">
                                                             <div className="inline-flex items-center justify-center w-12 h-12 bg-gray-100 rounded-full mb-4">
                                                                 <FileText className="text-gray-400" size={24} />
                                                             </div>
@@ -786,8 +847,8 @@ const JobsManagementPage = () => {
                                     <div className="flex items-center justify-between bg-white rounded-xl p-4 shadow-sm border border-gray-100 mt-4">
                                         <p className="text-sm text-gray-500">
                                             Showing <span className="font-semibold text-gray-900">{(appCurrentPage - 1) * appsPerPage + 1}</span> to{' '}
-                                            <span className="font-semibold text-gray-900">{Math.min(appCurrentPage * appsPerPage, applications.length)}</span> of{' '}
-                                            <span className="font-semibold text-gray-900">{applications.length}</span> apps
+                                            <span className="font-semibold text-gray-900">{Math.min(appCurrentPage * appsPerPage, visibleApps.length)}</span> of{' '}
+                                            <span className="font-semibold text-gray-900">{visibleApps.length}</span> apps
                                         </p>
                                         <div className="flex items-center gap-2">
                                             <button

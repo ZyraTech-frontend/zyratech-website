@@ -30,6 +30,7 @@ import {
 
 import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
 import ActivityPanel from '../../../components/admin/common/ActivityPanel';
+import AssignmentCard from '../../../components/admin/assignment/AssignmentCard';
 const JobApplicationDetailsPage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -767,6 +768,7 @@ const JobApplicationDetailsPage = () => {
                         </div>
                     </div>
                 )}
+              <AssignmentCard kind="job" recordId={id} />
               <ActivityPanel entity="JobApplication" entityId={id} />
             </div>
         </AdminLayout>
