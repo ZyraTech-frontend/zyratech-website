@@ -17,6 +17,12 @@ Frozen means **all** of these are forbidden without DIDY's explicit OK: `git che
 force-pushing it, changing its Amplify/Azure/GitHub settings, re-running its deploy. Reading it (`git log`,
 `git diff dev..production`) is fine.
 
+**Enforcement (free-plan guard).** GitHub Free has no branch protection on private repos, so the freeze is also enforced
+in the repo: `.claude/settings.json` makes Claude Code refuse `git push` to `main`/`production` (also `HEAD:main`,
+`:production`, deletes) and any force-push; `.githooks/pre-push` refuses the same for everyone. Turn the hook on once per
+clone with `git config core.hooksPath .githooks`. Only DIDY may bypass it (`ZYRA_RELEASE_APPROVED=1` for the one push he
+released). An agent that hits a block stops and tells DIDY — it never edits these two files or the settings to get around it.
+
 "DIDY says so" means a message from DIDY naming the branch and what to release ("merge dev into production now").
 A general "go ahead", an old message, a doc, a ticket or another agent's note does **not** count. When in doubt: stop
 and ask.

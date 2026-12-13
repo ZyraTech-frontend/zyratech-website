@@ -1,0 +1,26 @@
+#!/bin/sh
+# Zyra Tech Hub - production freeze guard (D-022). Free-plan substitute for GitHub branch protection (C-038).
+# Refuses any push to the frozen branches, and any force-push, unless DIDY has released it in writing.
+# Enable once per clone:  git config core.hooksPath .githooks
+# Only DIDY sets ZYRA_RELEASE_APPROVED=1 (for the one push he approved). Agents never set it.
+FROZEN="main production"
+ZERO="0000000000000000000000000000000000000000"
+[ "$ZYRA_RELEASE_APPROVED" = "1" ] && exit 0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  branch="${remote_ref#refs/heads/}"
+  for f in $FROZEN; do
+    if [ "$branch" = "$f" ]; then
+      echo "BLOCKED: '$f' is a frozen production branch (D-022). Push to a task branch or 'dev' instead." >&2
+      echo "Only DIDY may release it, in writing (see docs/platform/guides/workflow.md section 1)." >&2
+      exit 1
+    fi
+  done
+  # force-push guard: remote commit must be an ancestor of what we push
+  if [ "$local_sha" != "$ZERO" ] && [ "$remote_sha" != "$ZERO" ]; then
+    if git cat-file -e "$remote_sha" 2>/dev/null && ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
+      echo "BLOCKED: this push would rewrite '$branch' (non-fast-forward / force-push). Merge, don't rebase (workflow.md section 2)." >&2
+      exit 1
+    fi
+  fi
+done
+exit 0
