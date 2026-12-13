@@ -1,0 +1,6 @@
+# Reviews required from DIDY (afedi-9) on these paths
+/.github/                    @afedi-9
+/amplify.yml                 @afedi-9
+/vite.config.js              @afedi-9
+/src/services/api.js         @afedi-9
+/docs/platform/DECISIONS.md  @afedi-9

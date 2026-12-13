@@ -7,8 +7,11 @@
 | Backend `ZyraTech-frontend/zyraSver` | `main` (production), `dev` (staging) | `main` → `zyratech-api-v2`; `dev` → `zyratech-api-staging` (GitHub Actions) |
 | Frontend `ZyraTech-website` | `production` (admin, live), `main` (public site, live), `dev` (staging site + admin) | AWS Amplify builds each connected branch on push |
 
-Work on a feature branch → pull request into `dev` → test on staging (`dev.` / `admin-staging.`) → pull request `dev` → `main` (backend) or `dev` → `production` (admin). Never push secrets. Commit messages: `type(area): what` (e.g.
-`fix(payments): register CSV export before :reference`).
+**Production branches (frontend `production`, `main`; backend `main`) are frozen until DIDY says so (D-022).**
+Work on a branch `<type>/<area>-<short-description>` from `dev` → pull request into `dev` → test on staging
+(`dev.` / `admin-staging.` / `staging-api`). A release (`dev` → `production` / `main`) happens only on DIDY's written go.
+Commit messages: `type(area): subject` + Why / What changed / Refs / Tested / Deploys / Risk, and a push note after every
+push. Full rules: [guides/workflow.md](guides/workflow.md); agents: `AGENTS.md` / `CLAUDE.md` in the repo root.
 
 ## Backend pipeline (`.github/workflows/ci-cd.yml`)
 

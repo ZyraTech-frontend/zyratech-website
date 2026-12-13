@@ -40,7 +40,7 @@ designs, so screens are documented from the code (`03-screens.md`).
 | — | [DECISIONS.md](DECISIONS.md) | D-### — decisions made and why |
 | — | [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md) | Q-### — what still needs an answer |
 | — | [CARRY-FORWARD.md](CARRY-FORWARD.md) | C-### — known work to do later (rows never deleted) |
-| — | [guides/](guides/) | Step-by-step guides: **staging**, **five states (UI)**, Postman, Azure ops, adding an endpoint |
+| — | [guides/](guides/) | Step-by-step guides: **workflow (branches, commit messages, production freeze)**, **staging**, **five states (UI)**, Postman, Azure ops, adding an endpoint |
 
 ## Writing rules (same as Purple Innovator)
 

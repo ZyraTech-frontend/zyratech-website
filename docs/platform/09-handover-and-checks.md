@@ -37,6 +37,8 @@ Secrets live only in Azure Configuration, the GitHub secrets, Supabase/Paystack/
 ## 3. Definition of done (any change)
 
 - [ ] Typecheck/lint and build pass; CI green
+- [ ] Branch from `dev`, PR into `dev`; commit message in the `guides/workflow.md` §3 format; push note posted
+- [ ] Nothing committed, pushed or merged to `production` / `main` without DIDY's written go (D-022)
 - [ ] Endpoint added/changed → access rule set (`checkPermission` / `superAdminOnly`), frontend service updated, docs regenerated (§4)
 - [ ] Schema changed → migration committed, data contract regenerated
 - [ ] User-visible change → the FR row in `04` updated; new screen → added to `03` with the next W##/A## ID

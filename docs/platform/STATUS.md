@@ -25,9 +25,9 @@ gallery, FAQ, testimonials, CMS sections, admin users/permissions, settings, act
 - ⚠️ Analytics page and regular-admin dashboard partly use sample data (C-024)
 
 ## Next
-1. Five states are live on staging (`0ebcf87`). Try them on admin-staging, then merge `dev` → `production` (C-031, C-035).
+1. **Production is frozen until DIDY says so (D-022).** Five states are live on staging (`0ebcf87`): try them on admin-staging. The `dev` → `production` merge (C-031, C-035) waits for DIDY's go.
 2. `git pull` both repos before committing local work (C-029 backend, C-030 frontend). Add Paystack test keys in
-   admin-staging and run the SmokeTest on staging (C-025). Then merge `dev` → `production` (C-031).
+   admin-staging and run the SmokeTest on staging (C-025). Production release only on DIDY's go (D-022).
 3. C-001 — commit and push today's changes (frontend + backend), let CI deploy, run the SmokeTest.
 4. Q-003 — test the Paystack and SMTP settings after the deploy.
 5. Decide Q-001, Q-002, Q-006, Q-009, then fix them (C-021).

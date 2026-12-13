@@ -1,0 +1,17 @@
+# <type>(<area>): <what changed, imperative, max 72 chars>
+#   types: feat fix refactor docs test chore ci perf revert
+#   e.g. feat(admin): show five states on the jobs list
+
+# Why: <the problem or request, one or two plain sentences>
+
+# What changed:
+# - <change 1, user-visible first>
+# - <change 2>
+
+# Refs: <D-### / C-### / Q-### / W## A## / #issue>
+# Tested: <commands and results>
+# Deploys: <staging (dev) | none — docs only>
+# Risk: <what could break and how to undo, or "low">
+#
+# Production branches are frozen until DIDY says so (docs/platform/guides/workflow.md §1).
+# Lines starting with # are removed. No secrets or real personal data in messages.
