@@ -1,4 +1,4 @@
-# Status — 2026-12-12
+# Status — 2026-12-13
 
 Full detail: [PROGRESS.md](PROGRESS.md).
 
@@ -13,6 +13,7 @@ Full detail: [PROGRESS.md](PROGRESS.md).
 - Staging environment live (API, database copy, domain, TLS) and the admin split into production/staging (D-015–D-020).
 - The five states (loading, empty, error, populated, offline) built for website and admin (D-021); on staging as `0ebcf87`.
 - This documentation set (`docs/platform/` in both projects), with generators in `tools/`.
+- Permissions by section (D-023), accountability on every record, role presets and assigned records for job and course applications (D-024); on staging via `dev`. Production unchanged.
 
 ## Works
 Training applications and payments, project requests and deposits, jobs, partnerships, contact/messages, newsletter, blog,

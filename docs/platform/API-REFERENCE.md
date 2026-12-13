@@ -1,7 +1,7 @@
 # API reference — every endpoint, generated from the backend code
 
 Generated on 2026-12-13 by `tools/gen_docs.py` from `src/routes/index.ts` and `src/modules/*/routes.ts`.
-**187 endpoints** + `GET /health`. Base URL: `https://api.zyratechhub.com/api`. The Postman collection
+**193 endpoints** + `GET /health`. Base URL: `https://api.zyratechhub.com/api`. The Postman collection
 `zyratech-postman-collection.json` (both repos) has the same list. **Regenerate both when routes change**
 (`09-handover-and-checks.md` §4). Do not edit the tables by hand; the "Known route issues" section is kept.
 
@@ -15,9 +15,9 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 - [Auth](#auth) (19)
 - [Admin users (super admin)](#admin-users-super-admin) (8)
 - [Training courses](#training-courses) (7)
-- [Training applications & enrollments](#training-applications--enrollments) (5)
+- [Training applications & enrollments](#training-applications--enrollments) (8)
 - [Payments & transactions](#payments--transactions) (9)
-- [Jobs & job applications](#jobs--job-applications) (12)
+- [Jobs & job applications](#jobs--job-applications) (15)
 - [Partnerships](#partnerships) (7)
 - [Contact inquiries](#contact-inquiries) (6)
 - [Messages](#messages) (5)
@@ -91,6 +91,9 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | Method | Path | Access | Handler |
 | --- | --- | --- | --- |
 | POST | `/training/applications` | Public | `submitApplication` |
+| GET | `/admin/enrollments/assignees` | Super admin | `listAssignees` |
+| POST | `/admin/enrollments/assign-bulk` | Super admin | `assignMany` |
+| PUT | `/admin/enrollments/:id/assign` | Super admin | `assignOne` |
 | GET | `/admin/enrollments` | Admin · `enrollments` | `listApplications` |
 | GET | `/admin/enrollments/:id` | Admin · `enrollments` | `getApplication` |
 | GET | `/admin/enrollments/:id/payment-status` | Admin · `enrollments` | `getPaymentStatus` |
@@ -123,6 +126,9 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | PATCH | `/admin/jobs/:id` | Admin · `jobs` | `updateJob` |
 | PUT | `/admin/jobs/:id` | Admin · `jobs` | `updateJob` |
 | DELETE | `/admin/jobs/:id` | Admin · `jobs` | `deleteJob` |
+| GET | `/admin/job-applications/assignees` | Super admin | `listAssignees` |
+| POST | `/admin/job-applications/assign-bulk` | Super admin | `assignMany` |
+| PUT | `/admin/job-applications/:id/assign` | Super admin | `assignOne` |
 | GET | `/admin/job-applications` | Admin · `job_applications` | `listApplications` |
 | GET | `/admin/job-applications/:id` | Admin · `job_applications` | `getApplication` |
 | PUT | `/admin/job-applications/:id/status` | Admin · `job_applications` | `updateApplicationStatus` |
