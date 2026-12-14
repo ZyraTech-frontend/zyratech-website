@@ -21,9 +21,15 @@ Staging holds a copy of real data, so it is locked down:
 
 1. **No real payments.** Staging has its own `ENCRYPTION_KEY`, so the copied live Paystack keys can't be decrypted there.
    In the staging admin, go to Settings → Payment, enter Paystack **test** keys, and choose test mode.
-2. **No real emails.** Staging's SES keys are set to `disabled-on-staging`, so emails fail instead of reaching real
-   applicants or subscribers. To test email, use a separate SES identity that sends only to your own addresses. Don't
-   put the live keys back.
+2. **Email on staging (C-046).** Three settings on `zyratech-api-staging` only (production sets none of them):
+   - `EMAIL_TEST_NOTICE` — a sentence. Every staging email then starts with `[TEST]` in the subject and shows the
+     sentence as a banner at the top. **Keep it set the whole time staging can send email.**
+   - `EMAIL_SENDING_DISABLED=true` — staging sends no email at all (logged as `Email sending is switched off`). Set this
+     when a testing round is over.
+   - `EMAIL_RECIPIENT_ALLOWLIST` — optional; addresses or `@domains`; when set, only they get email.
+   Staging holds a copy of live data, so while email is on, an admin action on a copied record (approve, reject,
+   newsletter send) emails a real person; the test notice tells them it is a test. Team alerts go to the addresses on
+   Settings → Email Addresses (C-022).
 3. **Separate files.** Staging uploads go to staging's own bucket. Images copied from production still load, because
    their URLs point at production's public bucket. Deleting something in staging never deletes production files.
 4. **Separate logins.** Staging has its own JWT secrets. Admins log in with the same passwords as production (the
