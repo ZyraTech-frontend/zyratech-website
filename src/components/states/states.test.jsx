@@ -117,3 +117,13 @@ describe('Five states — offline', () => {
     expect(screen.getByText('loaded rows')).toBeInTheDocument();
   });
 });
+
+describe('DataState function children', () => {
+  it('only builds the content once the data exists', () => {
+    const build = vi.fn(() => <p>ready</p>);
+    const { rerender } = render(<DataState loading isEmpty skeleton={<Skel />}>{build}</DataState>);
+    expect(build).not.toHaveBeenCalled();
+    rerender(<DataState loading={false} isEmpty={false} skeleton={<Skel />}>{build}</DataState>);
+    expect(screen.getByText('ready')).toBeTruthy();
+  });
+});
