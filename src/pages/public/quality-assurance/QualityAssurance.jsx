@@ -28,9 +28,9 @@ const QualityAssurance = () => {
     const fetchData = async () => {
       setLoadError(null);
       try {
-        // ✅ Use PUBLIC endpoint (no authentication required)
-        const response = await contentService.getPublicQA();
-        setData(response.data);
+        // Public page content (Q-002); empty until staff save it, then the defaults below show
+        const content = await contentService.getPublicQA();
+        setData(content || {});
       } catch (error) {
         setLoadError(error);
         console.error("Failed to fetch QA data:", error);

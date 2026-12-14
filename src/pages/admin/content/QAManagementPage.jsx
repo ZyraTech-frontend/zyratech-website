@@ -1,6 +1,6 @@
 ﻿import React, { useState, useEffect } from 'react';
 import { useDispatch } from 'react-redux';
-import { openConfirmDialog, addNotification } from '../../../store/slices/uiSlice';
+import { addNotification } from '../../../store/slices/uiSlice';
 import { useAuth } from '../../../hooks/useAuth';
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import contentService from '../../../services/contentService';
@@ -44,14 +44,18 @@ const QAManagementPage = () => {
     const fetchData = async () => {
         setLoadError(null);
         try {
-            const response = await contentService.getQA();
-            // contentService already extracts response.data.data, so response is data object or array
-            setData(response || {
-                hero: {},
-                intro: { howItWorks: {}, standards: { items: [] } },
-                tools: [],
-                features: [],
-                faq: []
+            // One saved page (Q-002); fill any part not saved yet so every tab can render
+            const saved = await contentService.getQA();
+            setData({
+                hero: saved.hero || {},
+                intro: {
+                    ...(saved.intro || {}),
+                    howItWorks: saved.intro?.howItWorks || {},
+                    standards: { ...(saved.intro?.standards || {}), items: saved.intro?.standards?.items || [] }
+                },
+                tools: Array.isArray(saved.tools) ? saved.tools : [],
+                features: Array.isArray(saved.features) ? saved.features : [],
+                faq: Array.isArray(saved.faq) ? saved.faq : []
             });
             setLoading(false);
         } catch (error) {
@@ -65,19 +69,12 @@ const QAManagementPage = () => {
         if (!canCreateContent) { handlePermissionDenied(); return; }
         setSaving(true);
         try {
-            await contentService.updateQA(section, data[section]);
-            dispatch(openConfirmDialog({
-                title: 'Success',
-                message: 'Section updated successfully',
-                hideCancelButton: true
-            }));
+            // The whole page is saved, so other tabs' unsaved edits are kept too (Q-002)
+            await contentService.saveQA(data);
+            dispatch(addNotification({ type: 'success', message: `${section.charAt(0).toUpperCase()}${section.slice(1)} saved` }));
         } catch (error) {
             console.error(`Failed to save ${section}:`, error);
-            dispatch(openConfirmDialog({
-                title: 'Error',
-                message: 'Failed to save changes',
-                hideCancelButton: true
-            }));
+            dispatch(addNotification({ type: 'error', message: error?.userMessage || 'Could not save the page. Try again.' }));
         } finally {
             setSaving(false);
         }
