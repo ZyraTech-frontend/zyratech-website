@@ -7,8 +7,8 @@
 3. Response holds `token` (access JWT) and the user. The **refresh token is never in the body**: the API sets it in the
    httpOnly cookie `zt_refresh` (Secure, SameSite=Lax, path `/api/auth`, 7 days), which page scripts cannot read (D-025).
    A `Session` row is stored (7 days).
-4. Access token lifetime `JWT_ACCESS_EXPIRY` — code default **2700 s (45 min)** (D-025); the Azure setting overrides it,
-   so check it on each app. Refresh `JWT_REFRESH_EXPIRY` = **604800 s (7 days)**.
+4. Access token lifetime `JWT_ACCESS_EXPIRY` — **3600 s (60 min)** — the code default and the Azure setting on
+   staging and production (D-025; DIDY kept 60 min on 2026-12-14). Refresh `JWT_REFRESH_EXPIRY` = **604800 s (7 days)**.
 5. `POST /api/auth/refresh` reads the cookie, returns a new access token and **rotates** the refresh token (new cookie;
    the old one stops working). Cookie requests must come from an allowed origin (`shared/config/allowedOrigins.ts`),
    otherwise 403 `FORBIDDEN_ORIGIN`. For one release a `refreshToken` in the body is still accepted (old clients).
