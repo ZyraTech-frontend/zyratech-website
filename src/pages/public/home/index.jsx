@@ -11,6 +11,7 @@ import ErrorBoundary from '../../../components/common/ErrorBoundary';
 import useSEO from '../../../hooks/useSEO';
 import NewsletterHero from '../../../components/pages/home/NewsletterHero';
 import HrContactSection from '../../../components/common/HrContactSection';
+import ImpactStats from '../../../components/pages/home/ImpactStats';
 
 const HomePage = () => {
   useSEO({
@@ -38,6 +39,10 @@ const HomePage = () => {
       </ErrorBoundary>
       <ErrorBoundary>
         <AboutShowcase />
+      </ErrorBoundary>
+      {/* Impact figures from Admin -> Impact (DIDY 2026-12-14: home and Impact page) */}
+      <ErrorBoundary>
+        <ImpactStats />
       </ErrorBoundary>
 
       <ErrorBoundary>

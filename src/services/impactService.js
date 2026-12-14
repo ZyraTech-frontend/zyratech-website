@@ -2,7 +2,7 @@
  * Impact service (Q-001): real data from the backend Impact tables.
  *   Public:  GET /impact                        -> { metrics, stories (published) }
  *   Admin:   /admin/impact/metrics, /admin/impact/stories, /admin/impact/upload   (key: content)
- * Metrics are the figures on the home page, in `order`. Published stories appear on /impact.
+ * Metrics are the figures on the home page and /impact, in `order`. Published stories appear on /impact.
  */
 import api from './api';
 

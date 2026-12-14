@@ -104,7 +104,8 @@ const ImpactStats = () => {
     });
   };
 
-  if (loading) return null; // Or a skeleton loader
+  // Nothing to show until staff add figures in Admin -> Impact (Q-001)
+  if (loading || stats.length === 0) return null;
 
   return (
     <section

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import NewsletterHero from '../../../components/pages/home/NewsletterHero';
 import ImpactHeroSection from '../../../components/pages/impact/ImpactHeroSection';
+import ImpactStats from '../../../components/pages/home/ImpactStats';
 import ImpactCommunitySection from '../../../components/pages/impact/ImpactCommunitySection';
 import ImpactValuesSection from '../../../components/pages/impact/ImpactValuesSection';
 import ImpactPeopleHighlightsSection from '../../../components/pages/impact/ImpactPeopleHighlightsSection';
@@ -121,6 +122,9 @@ const ImpactPage = () => {
   return (
     <div className="min-h-screen bg-white">
       <ImpactHeroSection />
+
+      {/* Impact figures from Admin -> Impact (DIDY 2026-12-14: home and Impact page) */}
+      <ImpactStats />
 
 
 
