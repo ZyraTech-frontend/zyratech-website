@@ -31,3 +31,5 @@ The older docs are kept for history but **are not maintained**. Where they disag
 - Zyra Tech Hub (Ghana) offers digital skills training, internships, jobs, software projects for clients, and IT services.
 - The website markets these and takes applications and payments; staff run everything from the admin dashboard.
 - The product is live on **staging** (`dev.zyratechhub.com`) for testing; production cut-over is pending (Q-004, C-002).
+
+> **Note (2026-12-13):** the 49 loose legacy files directly under `docs/` listed in the mapping above were removed from `dev` in `chore/docs-remove-legacy-root-docs`. Their content now lives in `docs/platform/`. To read an old file, use git history (e.g. `git show a0542d0:docs/<NAME>.md` or `debc9f4`). `docs/GUIDES/`, `docs/postman/` and `docs/ADMIN_ONBOARDING/` were kept.

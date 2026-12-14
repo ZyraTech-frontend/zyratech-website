@@ -1,7 +1,7 @@
 # API reference — every endpoint, generated from the backend code
 
 Generated on 2026-12-14 by `tools/gen_docs.py` from `src/routes/index.ts` and `src/modules/*/routes.ts`.
-**193 endpoints** + `GET /health`. Base URL: `https://api.zyratechhub.com/api`. The Postman collection
+**194 endpoints** + `GET /health`. Base URL: `https://api.zyratechhub.com/api`. The Postman collection
 `zyratech-postman-collection.json` (both repos) has the same list. **Regenerate both when routes change**
 (`09-handover-and-checks.md` §4). Do not edit the tables by hand; the "Known route issues" section is kept.
 
@@ -33,7 +33,7 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 - [Settings](#settings) (10)
 - [Email addresses](#email-addresses) (6)
 - [Email templates](#email-templates) (8)
-- [Analytics](#analytics) (1)
+- [Analytics](#analytics) (2)
 - [Activity logs](#activity-logs) (2)
 - [Webhooks & tracking](#webhooks--tracking) (2)
 
@@ -335,6 +335,7 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | Method | Path | Access | Handler |
 | --- | --- | --- | --- |
 | GET | `/admin/analytics/dashboard` | Admin · `transactions` | `getDashboardStats` |
+| GET | `/admin/analytics/overview` | Super admin | `getOverview` |
 
 ## Activity logs
 
