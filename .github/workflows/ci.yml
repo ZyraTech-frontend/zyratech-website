@@ -28,8 +28,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run lint (errors only)
-        run: npx eslint . --quiet || true
+      - name: Run lint (errors only, fails the build)
+        run: npx eslint . --quiet
 
       - name: Run lint (full)
         run: npm run lint

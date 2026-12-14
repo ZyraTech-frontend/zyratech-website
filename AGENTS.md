@@ -47,7 +47,7 @@ Amplify/Azure/GitHub settings, without a message from DIDY naming the branch and
 npm ci                    # install
 npm run dev               # local dev server (admin: http://localhost:5173/admin)
 npx eslint src --quiet    # must show 0 errors
-npx vitest run            # tests (2 known failures in partnership/apply.test.jsx — C-037)
+npx vitest run            # tests (all must pass)
 npm run build             # must succeed; then `git checkout -- public/sitemap.xml` if only dates changed
 ```
 
