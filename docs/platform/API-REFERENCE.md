@@ -363,3 +363,5 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 - `src/shared/routes/refund.routes.ts` is not mounted anywhere — refunds go through `POST /admin/transactions/:reference/refund` and the enrollment rejection flow. **C-009**
 - `GET /admin/transactions/export/csv` was registered after `/:reference` and could never run; fixed 2026-12-12 (route moved up). **D-010**
 - `GET /partnerships` and `GET /partnerships/:id` are public and return partnership records; confirm nothing private is exposed. **Q-007**
+
+> **403 `PASSWORD_CHANGE_REQUIRED` (C-051):** any authenticated endpoint except `POST /auth/change-password`, `GET /auth/me` and `POST /auth/logout` returns this while the signed-in admin still has a temporary password.

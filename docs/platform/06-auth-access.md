@@ -62,3 +62,12 @@ Allowed origins (`src/index.ts`): `https://zyratechhub.com`, `https://www.zyrate
 
 All secrets live in **Azure App Service → Configuration** (production) and local `.env` (never committed). The list of
 names is in `.env.example`. `ENCRYPTION_KEY` must never change without re-entering the encrypted settings (D-007).
+
+## Temporary passwords (C-051)
+
+A new admin gets a generated temporary password by email and must choose a new one at first sign-in. The login screen
+shows the change form, and the API enforces it: while `mustChangePassword` is true, the access token carries the flag
+and every authenticated request except `POST /auth/change-password`, `GET /auth/me` and `POST /auth/logout` gets
+403 `PASSWORD_CHANGE_REQUIRED` (`src/shared/utils/passwordChangeGate.ts`). The flag is re-read from the database for
+flagged tokens, so the same token works as soon as the password is changed. If the database cannot be reached the
+request is refused (503), never allowed.
