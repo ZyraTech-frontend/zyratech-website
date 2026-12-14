@@ -4,7 +4,7 @@
  * No mock fallbacks — directly calls the production backend.
  */
 
-import api, { clearAuthStorage, storeAuthTokens } from './api';
+import api, { clearAuthStorage, storeAuthTokens, refreshAccessToken } from './api';
 
 export const authService = {
   // 1. Register User
@@ -29,14 +29,10 @@ export const authService = {
     return response.data?.data || response.data;
   },
 
-  // 4. Refresh Token
-  refreshToken: async (refreshToken) => {
-    const response = await api.post('/auth/refresh', { refreshToken });
-    const payload = response.data?.data || response.data;
-    if (payload?.token) {
-      storeAuthTokens(payload.token, payload.refreshToken);
-    }
-    return payload;
+  // 4. Refresh Token — the refresh token is an httpOnly cookie (D-025); this just renews the access token
+  refreshToken: async () => {
+    const token = await refreshAccessToken();
+    return { token };
   },
 
   // 5. Logout

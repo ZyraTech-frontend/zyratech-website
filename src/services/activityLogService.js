@@ -7,31 +7,22 @@
  * Permission: super_admin_only
  */
 
-import axios from 'axios';
+import mainApi from './api';
 
 // Activity Logs API base URL (different from main API)
-const ACTIVITY_LOGS_API_BASE = `${(/* global __API_BASE_URL__ */ (typeof __API_BASE_URL__ !== 'undefined' && __API_BASE_URL__) || import.meta.env.VITE_API_BASE_URL || 'https://api.zyratechhub.com/api').replace(/\)+$/, '').trim()}/admin/logs`; // follows this build's API (staging or live)
 
 /**
  * Get the authentication token
  */
-const getAuthToken = () => {
-    return localStorage.getItem('adminToken') || localStorage.getItem('token') || null;
-};
 
 /**
  * Create axios instance for activity logs API
  */
-const createApiClient = () => {
-    const token = getAuthToken();
-    return axios.create({
-        baseURL: ACTIVITY_LOGS_API_BASE,
-        headers: {
-            'Content-Type': 'application/json',
-            ...(token && { 'Authorization': `Bearer ${token}` })
-        }
-    });
-};
+const createApiClient = () => ({
+    // Goes through the main client, so the access token is restored and renewed from the
+    // httpOnly cookie like every other call (D-025)
+    get: (path, config) => mainApi.get(`/admin/logs${path === '/' ? '' : path}`, config),
+});
 
 /**
  * Transform backend log to match frontend format
