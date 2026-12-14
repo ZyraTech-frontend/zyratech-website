@@ -1,7 +1,7 @@
 ﻿/**
  * Impact figure form (Admin) — Q-001
  * Fields match the backend ImpactMetric table: label, value, suffix, description, order.
- * Figures show on the home page and /impact, in order.
+ * Figures show on /impact, in order.
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
@@ -97,7 +97,7 @@ const ImpactMetricFormPage = () => {
           </button>
           <div>
             <h1 className="text-2xl font-bold text-gray-900">{isEditing ? 'Edit figure' : 'Add figure'}</h1>
-            <p className="text-sm text-gray-500">Shown on the home page and the Impact page, for example "500+ Students trained".</p>
+            <p className="text-sm text-gray-500">Shown on the Impact page, for example "500+ Students trained".</p>
           </div>
         </div>
 
