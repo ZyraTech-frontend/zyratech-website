@@ -55,7 +55,7 @@ frozen (D-022)** and is still on the older build: backend `main` `0c6e934`, fron
 
 **High (release)**
 6. Staging real email for public testing: working since 2026-12-14 (C-046); switch off with `EMAIL_SENDING_DISABLED=true` when testing ends.
-7. Branded, editable emails: brand layout and contact emails in progress; editor page next (C-049).
+7. Branded, editable emails: contact emails (#53) and 25 more emails (payments, refunds, jobs, courses, projects, partnerships, newsletter, accounts) on branches; editor page next (C-049). Follow-ups: unsubscribe page (C-050), stop emailing staff passwords (C-051).
 6b. Production release of this week's work, only on DIDY's written go (D-022, C-031): run the migration through the deploy,
    check each real admin's keys, then **assign the existing applications** so admins do not see empty lists (C-041 c).
 7. Decide Q-001 (Impact) and Q-002 (QA), then fix them (C-021).
