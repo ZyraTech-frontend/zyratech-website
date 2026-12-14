@@ -1,6 +1,6 @@
 ﻿/**
  * Impact Management (Admin) — Q-001
- * Figures (home page and /impact, in this order) and success stories (published ones appear on /impact),
+ * Figures (/impact, in this order) and success stories (published ones appear on /impact),
  * stored in the backend Impact tables. Needs the "content" permission key.
  */
 import React, { useCallback, useEffect, useState } from 'react';
@@ -97,7 +97,7 @@ const ImpactManagementPage = () => {
           <div>
             <h1 className="text-2xl font-bold text-gray-900">Impact</h1>
             <p className="text-sm text-gray-500 mt-1">
-              Figures show on the home page and the Impact page, in this order. Published stories show on the Impact page.
+              Figures show on the Impact page, in this order. Published stories show on the Impact page.
             </p>
           </div>
           <button

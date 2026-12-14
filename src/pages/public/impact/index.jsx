@@ -123,7 +123,7 @@ const ImpactPage = () => {
     <div className="min-h-screen bg-white">
       <ImpactHeroSection />
 
-      {/* Impact figures from Admin -> Impact (DIDY 2026-12-14: home and Impact page) */}
+      {/* Impact figures from Admin -> Impact (DIDY 2026-12-14: Impact page only) */}
       <ImpactStats />
 
 
