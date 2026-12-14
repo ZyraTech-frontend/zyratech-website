@@ -70,7 +70,6 @@ const testimonialsService = {
      *   - organization (optional): string
      *   - content (required): string
      *   - avatarUrl (optional): string
-     *   - rating (optional): number (1-5)
      *   - isFeatured (optional): boolean (default: false)
      *   - status (optional): "draft" | "published" | "archived" (default: "draft")
      * @returns {Promise} - { data: { id, name, ... } }

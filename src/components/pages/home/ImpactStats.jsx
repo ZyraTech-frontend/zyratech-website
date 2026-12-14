@@ -29,18 +29,25 @@ const ImpactStats = () => {
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const metrics = await impactService.fetchMetricsByLocation('home');
+        // Figures from the Impact tables, in the order set by staff (Q-001)
+        const { metrics } = await impactService.getPublicImpact();
 
-        const formattedStats = metrics.map(m => ({
-          icon: getIconForCategory(m.category, m.title),
-          number: typeof m.value === 'number' ? m.value : parseFloat(m.value) || 0,
-          displayValue: m.value, // Keep original value for text types
-          isNumeric: typeof m.value === 'number',
-          suffix: m.suffix || '',
-          prefix: m.prefix || '',
-          label: m.title,
-          color: '#004fa2' // Default color
-        }));
+        const formattedStats = [...metrics]
+          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+          .map(m => {
+            const raw = String(m.value ?? '').trim();
+            const isNumeric = /^\d+(\.\d+)?$/.test(raw);
+            return {
+              icon: getIconForCategory(null, m.label),
+              number: isNumeric ? parseFloat(raw) : 0,
+              displayValue: raw,
+              isNumeric,
+              suffix: m.suffix || '',
+              prefix: '',
+              label: m.label,
+              color: '#004fa2'
+            };
+          });
 
         setStats(formattedStats);
       } catch (error) {

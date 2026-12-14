@@ -26,7 +26,6 @@ import {
     Users,
     DollarSign,
     Calendar,
-    Award,
     Target,
     BookOpen,
     Layers,
@@ -167,9 +166,6 @@ const CourseFormPage = () => {
         instructor: '',
         certificate: '',
 
-        // Ratings (optional - for display)
-        rating: '',
-        reviews: '',
 
         // Media (Backend Supabase S3 image URL)
         image: '',
@@ -229,8 +225,6 @@ const CourseFormPage = () => {
                         participants: c.participants ? String(c.participants) : '',
                         instructor: c.instructor || (Array.isArray(c.instructors) ? c.instructors[0]?.name : '') || '',
                         certificate: c.certificate || '',
-                        rating: c.rating ? String(c.rating) : '',
-                        reviews: c.reviews ? String(c.reviews) : '',
                         image: existingImg,
                         heroImage: existingImg,
                         topicsText: Array.isArray(c.topics) ? c.topics.join(', ') : (Array.isArray(c.tools) ? c.tools.join(', ') : ''),
@@ -469,8 +463,6 @@ const CourseFormPage = () => {
             participants: formData.participants,
             instructor: formData.instructor,
             certificate: formData.certificate,
-            rating: formData.rating ? parseFloat(formData.rating) : undefined,
-            reviews: formData.reviews ? parseInt(formData.reviews, 10) : undefined,
             topics: formData.topicsText.split(',').map(t => t.trim()).filter(Boolean),
             programmeObjectives: formData.programmeObjectives.filter(obj => obj.title.trim() || obj.description.trim())
         };
@@ -519,8 +511,6 @@ const CourseFormPage = () => {
                 originalPrice: courseData.originalPrice || undefined,
                 participants: courseData.participants ? String(courseData.participants) : undefined,
                 certificate: courseData.certificate || undefined,
-                rating: courseData.rating ? Number(courseData.rating) : undefined,
-                reviews: courseData.reviews ? Number(courseData.reviews) : undefined,
                 programmeObjectives: courseData.programmeObjectives?.length ? courseData.programmeObjectives : undefined,
             };
 
@@ -1033,45 +1023,6 @@ const CourseFormPage = () => {
                                 </div>
                             </div>
                         </div>
-
-                        {/* Ratings */}
-                        <div className="pt-6 border-t border-gray-100">
-                            <h4 className="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
-                                <Award size={16} className="text-[#004fa2]" />
-                                Ratings & Reviews (Optional)
-                            </h4>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">Rating (1-5)</label>
-                                    <input
-                                        type="number"
-                                        name="rating"
-                                        value={formData.rating}
-                                        onChange={handleInputChange}
-                                        placeholder="e.g., 4.8"
-                                        min="1"
-                                        max="5"
-                                        step="0.1"
-                                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] transition-all"
-                                    />
-                                    <p className="text-xs text-gray-500 mt-1">Course rating displayed on cards (e.g., 4.8)</p>
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">Number of Reviews</label>
-                                    <input
-                                        type="number"
-                                        name="reviews"
-                                        value={formData.reviews}
-                                        onChange={handleInputChange}
-                                        placeholder="e.g., 127"
-                                        min="0"
-                                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] transition-all"
-                                    />
-                                    <p className="text-xs text-gray-500 mt-1">Total reviews count shown on course cards</p>
-                                </div>
-                            </div>
-                        </div>
                     </div>
                 );
 
@@ -1227,12 +1178,6 @@ const CourseFormPage = () => {
                                     <p className="text-xs text-gray-500 mb-1">Deadline</p>
                                     <p className="font-semibold text-gray-900">{formData.deadline || '-'}</p>
                                 </div>
-                                {formData.rating && (
-                                    <div>
-                                        <p className="text-xs text-gray-500 mb-1">Rating</p>
-                                        <p className="font-semibold text-gray-900">â­ {formData.rating} ({formData.reviews || 0} reviews)</p>
-                                    </div>
-                                )}
                                 {formData.heroImage && (
                                     <div>
                                         <p className="text-xs text-gray-500 mb-1">Hero Image</p>

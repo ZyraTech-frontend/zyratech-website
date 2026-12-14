@@ -96,7 +96,6 @@ const AnalyticsPage = () => {
       .map(c => ({
         name: c.title,
         enrollments: c.reviews,
-        rating: c.rating,
         completion: 65 + Math.floor(Math.random() * 20)
       }))
   };
@@ -672,7 +671,6 @@ const AnalyticsPage = () => {
                 <tr className="border-b-2 border-gray-100">
                   <th className="text-left text-[10px] md:text-xs font-semibold text-gray-500 uppercase tracking-widest pb-2 md:pb-3 pr-2 md:pr-4">Course Name</th>
                   <th className="text-right text-[10px] md:text-xs font-semibold text-gray-500 uppercase tracking-widest pb-2 md:pb-3 px-2 md:px-4">Students</th>
-                  <th className="text-right text-[10px] md:text-xs font-semibold text-gray-500 uppercase tracking-widest pb-2 md:pb-3 px-2 md:px-4">Rating</th>
                   <th className="text-right text-[10px] md:text-xs font-semibold text-gray-500 uppercase tracking-widest pb-2 md:pb-3 pl-2 md:pl-4">Completion</th>
                 </tr>
               </thead>
@@ -689,11 +687,6 @@ const AnalyticsPage = () => {
                     </td>
                     <td className="text-right py-2.5 md:py-4 px-2 md:px-4">
                       <span className="text-[10px] md:text-sm font-semibold text-gray-900 bg-gray-100 px-1.5 py-0.5 md:px-2 md:py-1 rounded md:rounded-md inline-block shadow-sm">{course.enrollments}</span>
-                    </td>
-                    <td className="text-right py-2.5 md:py-4 px-2 md:px-4">
-                      <span className="text-[10px] md:text-sm font-semibold text-yellow-600 flex items-center justify-end gap-1 md:gap-1.5">
-                        <Star size={10} fill="currentColor" className="drop-shadow-sm" /> {course.rating}
-                      </span>
                     </td>
                     <td className="text-right py-2.5 md:py-4 pl-2 md:pl-4">
                       <span className={`text-[10px] md:text-sm font-bold px-1.5 py-0.5 md:px-2 md:py-1 rounded md:rounded-md inline-block shadow-sm whitespace-nowrap ${course.completion >= 75 ? 'text-green-600 bg-green-50 border border-green-100' : 'text-amber-600 bg-amber-50 border border-amber-100'}`}>

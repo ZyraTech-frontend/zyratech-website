@@ -552,11 +552,6 @@ const contentService = {
     return response.data?.data || response.data;
   },
 
-  // PUBLIC: Get published impact
-  getPublicImpact: async () => {
-    const response = await api.get('/content/items/impact');
-    return response.data?.data || response.data;
-  },
 };
 
 export default contentService;
