@@ -1,6 +1,6 @@
 # API reference — every endpoint, generated from the backend code
 
-Generated on 2026-12-13 by `tools/gen_docs.py` from `src/routes/index.ts` and `src/modules/*/routes.ts`.
+Generated on 2026-12-14 by `tools/gen_docs.py` from `src/routes/index.ts` and `src/modules/*/routes.ts`.
 **193 endpoints** + `GET /health`. Base URL: `https://api.zyratechhub.com/api`. The Postman collection
 `zyratech-postman-collection.json` (both repos) has the same list. **Regenerate both when routes change**
 (`09-handover-and-checks.md` §4). Do not edit the tables by hand; the "Known route issues" section is kept.
@@ -47,7 +47,7 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | POST | `/auth/forgot-password` | Public | `forgotPassword` |
 | POST | `/auth/reset-password` | Public | `resetPassword` |
 | GET | `/auth/me` | Any admin | `getCurrentUser` |
-| POST | `/auth/logout` | Any admin | `logout` |
+| POST | `/auth/logout` | Public | `logout` |
 | POST | `/auth/change-password` | Any admin | `changePassword` |
 | POST | `/auth/submit-kyc` | Any admin | `submitKyc` |
 | GET | `/auth/check-permission/:permission` | Any admin | `checkPermission` |

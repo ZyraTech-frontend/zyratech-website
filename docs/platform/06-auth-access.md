@@ -4,14 +4,23 @@
 
 1. `POST /api/auth/login` `{ email, password }` → tokens, or `{ requires2FA: true, tempToken }` when 2FA is on.
 2. With 2FA: `POST /api/auth/2fa/verify` with the 6-digit TOTP code (speakeasy).
-3. Response holds `token` (access JWT) and `refreshToken`. A `Session` row is stored (7 days).
-4. Access token lifetime `JWT_ACCESS_EXPIRY` = **3600 s (1 h)**; refresh `JWT_REFRESH_EXPIRY` = **604800 s (7 days)**.
-5. `POST /api/auth/refresh` swaps a refresh token for a new access token. `POST /api/auth/logout` ends the session.
+3. Response holds `token` (access JWT) and the user. The **refresh token is never in the body**: the API sets it in the
+   httpOnly cookie `zt_refresh` (Secure, SameSite=Lax, path `/api/auth`, 7 days), which page scripts cannot read (D-025).
+   A `Session` row is stored (7 days).
+4. Access token lifetime `JWT_ACCESS_EXPIRY` — **3600 s (60 min)** — the code default and the Azure setting on
+   staging and production (D-025; DIDY kept 60 min on 2026-12-14). Refresh `JWT_REFRESH_EXPIRY` = **604800 s (7 days)**.
+5. `POST /api/auth/refresh` reads the cookie, returns a new access token and **rotates** the refresh token (new cookie;
+   the old one stops working). Cookie requests must come from an allowed origin (`shared/config/allowedOrigins.ts`),
+   otherwise 403 `FORBIDDEN_ORIGIN`. For one release a `refreshToken` in the body is still accepted (old clients).
+   `POST /api/auth/logout` clears the cookie and ends the session; it works with the access token (ends all the user's
+   sessions) or with the cookie alone (ends that session).
 6. Sessions: list `GET /auth/sessions`, end one `DELETE /auth/sessions/:id`, end all `DELETE /auth/sessions`.
 
-**Frontend:** `src/services/api.js` adds `Authorization: Bearer <token>` from `localStorage`, retries once after refresh on
-401, and sends the user to `/admin/login` if refresh fails. Tokens in `localStorage` can be read by any script on the page
-(XSS risk) — moving to httpOnly cookies is **C-013**. `api.js` also logs token prefixes to the console — remove (**C-014**).
+**Frontend:** `src/services/api.js` keeps the access token **in memory only** and sends `Authorization: Bearer <token>`;
+requests use `withCredentials` so the browser sends the cookie to `/api/auth`. On page load, and once after a 401, it
+calls `/auth/refresh` to get a new access token; if that fails the user goes to `/admin/login`. Old tokens left in
+`localStorage` are deleted on load. Local development: run the API locally; to point a local frontend at the staging
+API, set `AUTH_COOKIE_SAMESITE=none` on that API (cross-site cookies need it).
 
 ## Passwords and accounts
 

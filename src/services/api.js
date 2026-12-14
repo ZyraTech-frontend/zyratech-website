@@ -9,6 +9,8 @@ const baseURL = (rawBaseURL || '')
 
 const api = axios.create({
   baseURL,
+  // D-025: the browser sends the httpOnly refresh cookie to /api/auth on the API host
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -18,34 +20,75 @@ const api = axios.create({
 const DEBUG = import.meta.env.DEV;
 if (DEBUG) console.log('[API Config] Using baseURL:', baseURL);
 
-// Helper to get active access token
-export const getStoredToken = () => {
-  return localStorage.getItem('adminToken') || localStorage.getItem('token') || null;
+// ─── Sign-in tokens (D-025, C-013) ───────────────────────────
+// The access token lives only in memory, so a script injected into the page cannot find it in
+// browser storage. The 7-day refresh token is an httpOnly cookie the API sets and reads; this
+// code never sees it. After a reload the access token is restored from the cookie.
+const LEGACY_TOKEN_KEYS = ['adminToken', 'token', 'refreshToken'];
+let accessToken = null;
+
+const purgeLegacyTokens = () => {
+  try {
+    LEGACY_TOKEN_KEYS.forEach((k) => localStorage.removeItem(k));
+  } catch {
+    /* storage unavailable */
+  }
+};
+purgeLegacyTokens();
+
+// True when this browser had a signed-in user (the non-secret 'user' record is kept for display)
+const hasSessionHint = () => {
+  try {
+    return !!localStorage.getItem('user');
+  } catch {
+    return false;
+  }
 };
 
-// Helper to get refresh token
-export const getStoredRefreshToken = () => {
-  return localStorage.getItem('refreshToken') || null;
-};
+// Helper to get the active access token (memory only)
+export const getStoredToken = () => accessToken;
 
-// Helper to store tokens consistently
-export const storeAuthTokens = (token, refreshToken = null) => {
-  if (token) {
-    localStorage.setItem('adminToken', token);
-    localStorage.setItem('token', token);
-  }
-  if (refreshToken) {
-    localStorage.setItem('refreshToken', refreshToken);
-  }
+// Kept for older callers: the refresh token is never readable by the page any more
+export const getStoredRefreshToken = () => null;
+
+// Helper to store the access token; any refresh token argument is ignored (it is a cookie now)
+export const storeAuthTokens = (token) => {
+  if (token) accessToken = token;
+  purgeLegacyTokens();
 };
 
 // Helper to clear all authentication data
 export const clearAuthStorage = () => {
-  localStorage.removeItem('adminToken');
-  localStorage.removeItem('token');
-  localStorage.removeItem('refreshToken');
-  localStorage.removeItem('user');
+  accessToken = null;
+  purgeLegacyTokens();
+  try {
+    localStorage.removeItem('user');
+  } catch {
+    /* storage unavailable */
+  }
 };
+
+// One renewal at a time: the API rotates the cookie on every refresh, so two parallel refreshes
+// would make the second one fail and sign the admin out.
+let refreshPromise = null;
+export const refreshAccessToken = () => {
+  if (!refreshPromise) {
+    refreshPromise = axios
+      .post(`${baseURL}/auth/refresh`, {}, { withCredentials: true })
+      .then((res) => {
+        const token = res.data?.data?.token || res.data?.token;
+        if (!token) throw new Error('No token returned from refresh');
+        accessToken = token;
+        return token;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+};
+
+const isAuthEndpoint = (url = '') => /\/auth\/(login|refresh|logout|2fa\/verify|forgot-password|reset-password)/.test(url);
 
 // Five states — Offline: don't send requests without a connection; fail fast with a clear, recognisable error
 // (code OFFLINE) that ErrorState shows as "You're offline" and DataState uses to keep loaded content on screen.
@@ -61,7 +104,16 @@ api.interceptors.request.use((config) => {
 
 // Request interceptor to attach bearer token
 api.interceptors.request.use(
-  (config) => {
+  async (config) => {
+    // After a page reload the access token is gone from memory: restore it from the cookie once
+    // before sending, instead of letting the first requests fail with 401.
+    if (!accessToken && hasSessionHint() && !isAuthEndpoint(config.url)) {
+      try {
+        await refreshAccessToken();
+      } catch {
+        /* the 401 handling below decides what happens */
+      }
+    }
     const token = getStoredToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -81,20 +133,6 @@ api.interceptors.request.use(
 );
 
 // Response interceptor for token refresh and error extraction
-let isRefreshing = false;
-let failedQueue = [];
-
-const processQueue = (error, token = null) => {
-  failedQueue.forEach((prom) => {
-    if (error) {
-      prom.reject(error);
-    } else {
-      prom.resolve(token);
-    }
-  });
-  failedQueue = [];
-};
-
 api.interceptors.response.use(
   (response) => {
     if (DEBUG) console.log('[api.interceptor] Response received:', {
@@ -123,10 +161,8 @@ api.interceptors.response.use(
 
     // Handle 401 Unauthorized (token expired or invalid)
     if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
-      const refreshToken = getStoredRefreshToken();
-
-      // If we don't have a refresh token or this is already the refresh/login call, clear & reject
-      if (!refreshToken || originalRequest.url?.includes('/auth/login') || originalRequest.url?.includes('/auth/refresh')) {
+      // Login, refresh and similar calls are not retried; anything else gets one renewal attempt
+      if (isAuthEndpoint(originalRequest.url)) {
         if (!originalRequest.url?.includes('/auth/login')) {
           clearAuthStorage();
           if (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin') && !window.location.pathname.includes('/admin/login')) {
@@ -136,48 +172,19 @@ api.interceptors.response.use(
         return Promise.reject(error);
       }
 
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
-        })
-          .then((token) => {
-            originalRequest.headers.Authorization = `Bearer ${token}`;
-            return api(originalRequest);
-          })
-          .catch((err) => {
-            return Promise.reject(err);
-          });
-      }
-
       originalRequest._retry = true;
-      isRefreshing = true;
 
       try {
-        // Create an isolated axios instance to avoid circular interceptor calls
-        const refreshResponse = await axios.post(`${baseURL}/auth/refresh`, {
-          refreshToken,
-        });
-
-        const newToken = refreshResponse.data?.data?.token || refreshResponse.data?.token;
-        const newRefreshToken = refreshResponse.data?.data?.refreshToken || refreshResponse.data?.refreshToken;
-
-        if (newToken) {
-          storeAuthTokens(newToken, newRefreshToken || refreshToken);
-          processQueue(null, newToken);
-          originalRequest.headers.Authorization = `Bearer ${newToken}`;
-          return api(originalRequest);
-        } else {
-          throw new Error('No token returned from refresh');
-        }
+        // Shared, one-at-a-time renewal from the httpOnly cookie (D-025)
+        const newToken = await refreshAccessToken();
+        originalRequest.headers.Authorization = `Bearer ${newToken}`;
+        return api(originalRequest);
       } catch (refreshErr) {
-        processQueue(refreshErr, null);
         clearAuthStorage();
         if (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin') && !window.location.pathname.includes('/admin/login')) {
           window.location.href = '/admin/login';
         }
         return Promise.reject(refreshErr);
-      } finally {
-        isRefreshing = false;
       }
     }
 

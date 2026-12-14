@@ -6,7 +6,7 @@
 
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import authService from '../../services/authService';
-import { clearAuthStorage, storeAuthTokens, getStoredToken } from '../../services/api';
+import { clearAuthStorage, storeAuthTokens, getStoredToken, refreshAccessToken } from '../../services/api';
 import activityLogService from '../../services/activityLogService';
 import { normalizeAvatarUrl } from '../../utils/avatar';
 
@@ -116,9 +116,9 @@ export const verifySession = createAsyncThunk(
   'auth/verifySession',
   async (_, { rejectWithValue }) => {
     try {
-      const token = getStoredToken();
-      if (!token) {
-        return rejectWithValue('No token found');
+      // After a reload the access token is only in memory if renewed; restore it from the cookie (D-025)
+      if (!getStoredToken()) {
+        await refreshAccessToken();
       }
       const data = await authService.getCurrentUser();
       const rawUser = data.user || data;
@@ -384,10 +384,11 @@ const authSlice = createSlice({
   name: 'auth',
   initialState: {
     user: getInitialUser(),
-    token: getStoredToken(),
+    token: null, // access token lives in services/api.js memory (D-025)
     loading: false,
     error: null,
-    isAuthenticated: !!getStoredToken(),
+    // A remembered user means a session may exist; verifySession confirms it via the cookie
+    isAuthenticated: !!getInitialUser(),
     requires2FA: false,
     passwordChangeLoading: false,
     passwordChangeError: null,
