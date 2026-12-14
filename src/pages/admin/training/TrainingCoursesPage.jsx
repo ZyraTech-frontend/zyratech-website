@@ -22,7 +22,6 @@ import {
     EyeOff,
     Clock,
     Users,
-    Star,
     MoreVertical,
     ChevronLeft,
     ChevronRight,
@@ -153,9 +152,7 @@ const TrainingCoursesPage = () => {
         intermediate: courses.filter(c => (c.category || '').toLowerCase() === 'intermediate').length,
         advanced: courses.filter(c => (c.category || '').toLowerCase() === 'advanced').length,
         matured: courses.filter(c => (c.category || '').toLowerCase() === 'matured').length,
-        internship: courses.filter(c => (c.category || '').toLowerCase() === 'internship').length,
-        avgRating: (courses.reduce((acc, c) => acc + (c.rating || 5.0), 0) / Math.max(1, courses.length)).toFixed(1),
-        totalReviews: courses.reduce((acc, c) => acc + (c.reviews || 0), 0)
+        internship: courses.filter(c => (c.category || '').toLowerCase() === 'internship').length
     }), [courses]);
 
     // Unique levels for filter
@@ -298,25 +295,6 @@ const TrainingCoursesPage = () => {
                             </div>
                         </div>
                     ))}
-
-                    {/* Rating Card */}
-                    <div className="p-2.5 rounded-lg border border-[#0066cc]/20 transition-all bg-gradient-to-br from-[#004fa2] to-[#0066cc] flex items-center gap-2.5 hover:shadow-md hover:brightness-105">
-                        <div className="w-6 h-6 md:w-8 md:h-8 rounded-md shrink-0 flex items-center justify-center bg-white/20">
-                            <Star className="text-white" size={14} />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between gap-1 mb-0.5">
-                                <span className="text-[10px] text-blue-100 font-medium truncate">Reviews</span>
-                                <span className="text-[8px] font-bold uppercase px-1.5 py-[1px] rounded-full shrink-0 bg-white/20 text-white/90">
-                                    Rating
-                                </span>
-                            </div>
-                            <div className="flex items-end gap-1">
-                                <p className="text-sm font-bold text-white leading-none">{stats.avgRating}</p>
-                                <span className="text-[8px] text-blue-100/80 leading-none pb-px">({stats.totalReviews})</span>
-                            </div>
-                        </div>
-                    </div>
                 </div>
 
                 {/* Filters and Search */}
@@ -491,13 +469,6 @@ const TrainingCoursesPage = () => {
                                                 <Users size={12} />
                                                 <span>{course.enrollments || 0} enrolled</span>
                                             </div>
-                                            {course.rating && (
-                                                <div className="flex items-center gap-1">
-                                                    <Star size={12} className="fill-amber-400 text-amber-400" />
-                                                    <span className="font-medium text-gray-900">{course.rating}</span>
-                                                    <span className="text-gray-400">({course.reviews || 0})</span>
-                                                </div>
-                                            )}
                                         </div>
 
                                         {/* Price and Actions */}

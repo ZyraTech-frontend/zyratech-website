@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Star, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useScrollAnimation } from '../../../hooks/useScrollAnimation';
 import testimonialsService from '../../../services/testimonialsService';
@@ -137,16 +137,6 @@ const TestimonialsSection = () => {
                   transition={{ duration: 0.5, delay: index * 0.1 }}
                   className="bg-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-[transform,shadow,opacity] duration-300 hover:-translate-y-2 cursor-pointer group flex flex-col"
                 >
-                  {/* Star Rating at Top - GOLD COLOR */}
-                  <div className="flex gap-1 mb-4">
-                    {[...Array(testimonial.rating || 5)].map((_, i) => (
-                      <Star key={i} className="w-4 h-4 fill-[#FFD700] text-[#FFD700]" />
-                    ))}
-                    {[...Array(Math.max(0, 5 - (testimonial.rating || 5)))].map((_, i) => (
-                      <Star key={`empty-${i}`} className="w-4 h-4 text-gray-300" />
-                    ))}
-                  </div>
-
                   {/* Testimonial Content */}
                   <div className="flex-grow mb-4">
                     <p className="text-gray-700 text-sm leading-relaxed group-hover:text-gray-900 transition-colors duration-300 line-clamp-3">
