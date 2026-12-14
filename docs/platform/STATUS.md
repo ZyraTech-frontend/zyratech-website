@@ -51,20 +51,17 @@ frozen (D-022)** and is still on the older build: backend `main` `0c6e934`, fron
 
 ## Improvements, by priority
 **High (security, before production)**
-1. C-014 — `api.js` logs part of the sign-in token to the browser console; remove it and the staging→production URL rewrite.
-2. C-015 — the SES webhook does not verify AWS signatures, so anyone can post fake bounce/complaint events.
-3. C-032 — a `.env` file is committed in the frontend repo; remove it from git.
-4. Q-007 — check that public partnership endpoints do not expose applicants' contact details.
-5. C-022 — email fallbacks point at a personal mailbox; replace with a company address.
+1–5. ✅ Done on `dev` 2026-12-13/14: token logging (C-014), SES signature check (C-015), committed `.env` (C-032), public partnership fields (Q-007), email fallbacks (C-022), and sign-in tokens moved to an httpOnly cookie (C-013, D-025).
 
 **High (release)**
-6. Production release of this week's work, only on DIDY's written go (D-022, C-031): run the migration through the deploy,
+6. Staging real email for public testing: paused, keys still to add (C-046).
+6b. Production release of this week's work, only on DIDY's written go (D-022, C-031): run the migration through the deploy,
    check each real admin's keys, then **assign the existing applications** so admins do not see empty lists (C-041 c).
 7. Decide Q-001 (Impact) and Q-002 (QA), then fix them (C-021).
 8. Cut over the public site to `zyratechhub.com` (Q-005, C-002, C-034).
 
 **Medium**
-9. C-013 — move sign-in tokens from `localStorage` to httpOnly cookies.
+9. ✅ C-013 done on `dev` (see 1–5).
 10. C-004 / C-026 — Supabase free tier pauses idle projects; upgrade or keep them active, and add monitoring.
 11. C-005 / C-027 — renew the GHCR pull token before it expires; use a dedicated token for staging.
 12. C-024 / Q-009 — replace sample data on Analytics and Reports with real figures or a real analytics source.
@@ -72,8 +69,7 @@ frozen (D-022)** and is still on the older build: backend `main` `0c6e934`, fron
 14. C-044 (b, c) — log file downloads and sensitive reads; add retention and export for the activity log.
 
 **Low (clean-up)**
-15. Backup and temp files: backend `*.backup`, `*.fancy-backup`, `*.ts.test` (C-023); frontend root `temp_*.jsx`, `update*.py` (C-017).
-16. Frontend CI lint never fails (`|| true`, C-020); 2 outdated partnership tests (C-037); `DIAG` lines in `amplify.yml` (C-033).
+15–16. ✅ Clean-up done on `dev` 2026-12-14 (C-017, C-020, C-023, C-037). Left: `DIAG` lines in `amplify.yml` (C-033).
 17. Unmounted `refund.routes.ts` (C-009, C-043); dead frontend services (C-006, C-007); money as integer pesewas (C-010, Q-008).
 
 ## Checks run for this review (2026-12-13)
