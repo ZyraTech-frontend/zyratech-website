@@ -8,7 +8,7 @@ import ImpactValuesSection from '../../../components/pages/impact/ImpactValuesSe
 import ImpactPeopleHighlightsSection from '../../../components/pages/impact/ImpactPeopleHighlightsSection';
 
 import ParallaxDivider from '../../../components/common/ParallaxDivider.jsx';
-import contentService from '../../../services/contentService'; // Import content service
+import impactService from '../../../services/impactService';
 import useSEO from '../../../hooks/useSEO';
 
 import { DelayedSkeleton, ErrorState, SkeletonCards } from '../../../components/states';
@@ -21,7 +21,6 @@ const ImpactPage = () => {
   });
 
   const shouldReduceMotion = useReducedMotion();
-  const [metrics, setMetrics] = useState([]);
   const [stories, setStories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
@@ -31,12 +30,9 @@ const ImpactPage = () => {
     const fetchData = async () => {
       setLoadError(null);
       try {
-        // ✅ Use PUBLIC endpoint (no authentication required)
-        const response = await contentService.getPublicImpact();
-        // Return the array as-is (metrics + stories combined)
-        const allData = Array.isArray(response) ? response : [];
-        setMetrics(allData);
-        setStories(allData);
+        // Public endpoint: published stories from the Impact tables (Q-001)
+        const { stories: published } = await impactService.getPublicImpact();
+        setStories(published);
       } catch (error) {
         setLoadError(error);
         console.error("Failed to fetch impact data:", error);
@@ -76,19 +72,14 @@ const ImpactPage = () => {
   ];
 
   // Map stories to the format expected by ImpactPeopleHighlightsSection
-  const highlights = stories
-    .filter(s => s.active && s.featured)
-    .map(s => ({
-      name: s.name,
-      role: s.role,
-      organization: s.company,
-      location: s.course, // Using course as the badge text
-      image: s.image,
-      quote: s.quote
-    }));
-
-  // If no stories loaded yet (or fetch failed), fall back to hardcoded for checking? No, better to show nothing or loading.
-  // Actually let's use the hardcoded ones as initial state if we wanted, but explicit fetch is better.
+  const highlights = stories.map(s => ({
+    name: s.personName || s.title,
+    role: s.personRole || '',
+    organization: '',
+    location: s.title,
+    image: s.imageUrl || '',
+    quote: s.description
+  }));
 
   const livingOurValues = [
     {
