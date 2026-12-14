@@ -63,6 +63,9 @@ describe('Partnership Application Form', () => {
     // Fill country
     const countryInput = screen.getByPlaceholderText(/country/i);
     await user.type(countryInput, 'Ghana');
+
+    // Logo is required on step 1
+    await user.upload(screen.getByLabelText(/Organization Logo/i), new File(['logo'], 'logo.png', { type: 'image/png' }));
     
     // Click next (website is optional, no description on step 1)
     const nextButton = screen.getByRole('button', { name: /next/i });
@@ -98,6 +101,8 @@ describe('Partnership Application Form', () => {
     
     const countryInput = screen.getByPlaceholderText(/country/i);
     await user.type(countryInput, 'Ghana');
+
+    await user.upload(screen.getByLabelText(/Organization Logo/i), new File(['logo'], 'logo.png', { type: 'image/png' }));
     
     const nextButton = screen.getByRole('button', { name: /next/i });
     await user.click(nextButton);
