@@ -1,40 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import ImageWithSkeleton from '../../common/ImageWithSkeleton';
-import metricsService from '../../../services/metricsService';
 
 const NewProjectsHero = () => {
   const [projects, setProjects] = useState(0);
   const [success, setSuccess] = useState(0);
-  const [deliveryWeeks, setDeliveryWeeks] = useState('2-8');
-  const [loading, setLoading] = useState(true);
-  const [targetProjects, setTargetProjects] = useState(50);
-  const [targetSuccess, setTargetSuccess] = useState(100);
-
-  // Fetch metrics from API
-  useEffect(() => {
-    const fetchMetrics = async () => {
-      try {
-        const response = await metricsService.getImpactSummary();
-        const data = response.data || response;
-        
-        // Extract metrics from response
-        setTargetProjects(data.projectsDelivered || 50);
-        setTargetSuccess(data.studentSuccess || 100);
-        setDeliveryWeeks(data.deliveryWeeks || '2-8');
-        setLoading(false);
-      } catch (error) {
-        console.error('Failed to fetch metrics:', error);
-        // Fallback to defaults if API fails
-        setTargetProjects(50);
-        setTargetSuccess(100);
-        setDeliveryWeeks('2-8');
-        setLoading(false);
-      }
-    };
-
-    fetchMetrics();
-  }, []);
+  // These figures are fixed here: the /impact/summary address they used to call never existed,
+  // so the page always showed these defaults. TODO(Q-011): manage them in Impact if wanted.
+  const deliveryWeeks = '2-8';
+  const loading = false;
+  const targetProjects = 50;
+  const targetSuccess = 100;
 
   // Animate metrics
   useEffect(() => {
