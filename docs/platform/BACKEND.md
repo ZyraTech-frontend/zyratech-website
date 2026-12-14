@@ -106,8 +106,8 @@ old docs deleted but not committed (C-012). Delete the backup files in the same 
 
 Every new-style email is built by `src/shared/email/`: `layout.ts` (the locked brand layout: logo, brand blue, black
 footer, Outlook-safe buttons, plain-text part), `brand.ts` (logo, colour, footer details; defaults match the website
-footer, overrides in `Setting` rows with category `email_brand`), `catalog.ts` (each email's default wording, its
-placeholders and the parts kept in code), `placeholders.ts` (`{{name}}` filling; values are always escaped in HTML) and
+footer, overrides in `Setting` rows with category `email_brand`), `catalog.ts` + `templates/*.ts` (27 emails grouped by area: each one's
+default wording, placeholders and the parts kept in code), `values.ts` (money, dates, names), `placeholders.ts` (`{{name}}` filling; values are always escaped in HTML) and
 `render.ts`. `EmailService.renderBranded(name, values)` returns `null` on any problem, and the caller then sends its old
 plain-text version, so a design problem never stops an email. Test notice and off switch (C-046) still apply.
 Checks: `npx ts-node --transpile-only src/shared/email/email.test.ts`.
