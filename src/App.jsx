@@ -7,6 +7,7 @@ import ScrollToTop from './components/ScrollToTop';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import CookieConsentBanner from './components/CookieConsentBanner';
+import AnalyticsTracker from './components/AnalyticsTracker';
 import OfflineBanner from './components/states/OfflineBanner';
 import NotificationSystem from './components/admin/shared/NotificationSystem';
 import ProtectedRoute from './components/admin/layout/ProtectedRoute';
@@ -332,6 +333,7 @@ function App() {
 
         {/* Cookie Consent Banner */}
         <CookieConsentBanner />
+        <AnalyticsTracker />
 
         {/* Five states — Offline banner (public site) */}
         <OfflineBanner />
