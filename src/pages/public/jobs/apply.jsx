@@ -60,6 +60,7 @@ const JobApplicationPage = () => {
           skeleton={<section className="py-12 max-w-4xl mx-auto px-4"><SkeletonForm /></section>}
           empty={{ message: 'This job is no longer open.', actionLabel: 'See all jobs', onAction: () => navigate('/jobs') }}
       >
+        {() => (
         <>
           {/* Form Section */}
           <section className="py-8 sm:py-12">
@@ -83,6 +84,7 @@ const JobApplicationPage = () => {
             </div>
           </section>
         </>
+        )}
       </DataState>
     </div>
   );

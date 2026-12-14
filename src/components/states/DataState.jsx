@@ -17,6 +17,9 @@ import { isOfflineError } from './errors';
  *              empty={{ message: 'No benefits yet.', actionLabel: 'Add benefit', onAction: add }}>
  *     ...populated UI...
  *   </DataState>
+ *
+ * When the populated UI reads fields of the data (job.title), pass a function so it is only built
+ * once the data exists:  <DataState ... isEmpty={!job}>{() => <h1>{job.title}</h1>}</DataState>
  */
 const DataState = ({ loading, error, isEmpty, onRetry, skeleton, empty, children }) => {
   const showSkeleton = useDelayedLoading(loading && isEmpty);
@@ -32,7 +35,7 @@ const DataState = ({ loading, error, isEmpty, onRetry, skeleton, empty, children
     if (React.isValidElement(empty)) return empty;
     return <EmptyState {...(empty || { message: 'Nothing here yet.' })} />;
   }
-  return <>{children}</>;
+  return <>{typeof children === 'function' ? children() : children}</>;
 };
 
 export default DataState;

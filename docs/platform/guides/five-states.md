@@ -85,3 +85,9 @@ home marketing sections that hide themselves when empty (hero, partners, testimo
       **Try again** works once unblocked; the title and buttons are still there.
 - [ ] DevTools → Network → **Offline**: the banner appears, loaded content stays, save/submit buttons are greyed out.
 - [ ] Unit tests: `src/components/states/states.test.jsx` (`npx vitest run`).
+
+**Reading fields of the data inside `DataState`.** Children are built before `DataState` decides what to show, so
+`{job.title}` crashes while `job` is still loading (this broke the job application page, fixed 2026-12-14). Pass a
+function instead, which is only called once the data exists:
+`<DataState loading={loading} error={error} isEmpty={!job}>{() => <h1>{job.title}</h1>}</DataState>`, or guard with
+`{job && (...)}`.
