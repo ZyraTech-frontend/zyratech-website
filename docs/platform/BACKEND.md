@@ -17,6 +17,7 @@ ServersideZyraTech/
 │   │   │                        # scheduler, data retention, analytics tracker, device tracking, file cleanup
 │   │   ├── controllers/         # SES webhook, tracking pixel, refund
 │   │   ├── routes/              # webhooks (/webhooks/ses), tracking (/public/email/...), refund (NOT mounted)
+│   │   ├── email/               # brand layout, template catalogue, placeholders (C-049)
 │   │   ├── utils/               # jwt, password, response envelope, validation, email validator, activity logger
 │   │   └── config/database.ts   # Prisma client
 │   └── templates/emails/        # payment-receipt.html
@@ -100,3 +101,13 @@ values live only in Azure App Service → Environment variables. Paystack and SM
 Leftover files: `payments/service.ts.backup`, `service.ts.tmp`, `permission.ts.backup`, `email.service.ts.backup`,
 `.fancy-backup`, `encryption.service.ts.test`. The unmounted `refund.routes.ts` (C-009), old header comments (C-008), and 49
 old docs deleted but not committed (C-012). Delete the backup files in the same clean-up (C-023).
+
+## Email design (C-049)
+
+Every new-style email is built by `src/shared/email/`: `layout.ts` (the locked brand layout: logo, brand blue, black
+footer, Outlook-safe buttons, plain-text part), `brand.ts` (logo, colour, footer details; defaults match the website
+footer, overrides in `Setting` rows with category `email_brand`), `catalog.ts` (each email's default wording, its
+placeholders and the parts kept in code), `placeholders.ts` (`{{name}}` filling; values are always escaped in HTML) and
+`render.ts`. `EmailService.renderBranded(name, values)` returns `null` on any problem, and the caller then sends its old
+plain-text version, so a design problem never stops an email. Test notice and off switch (C-046) still apply.
+Checks: `npx ts-node --transpile-only src/shared/email/email.test.ts`.
