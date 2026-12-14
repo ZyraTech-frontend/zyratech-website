@@ -40,7 +40,6 @@ import {
     Briefcase,
     Target,
     Award,
-    Star,
     Building,
     Globe,
     Percent,
@@ -152,15 +151,6 @@ const quickStats = [
         color: 'from-amber-500 to-orange-500'
     },
     {
-        id: 5,
-        title: 'Avg. Rating',
-        value: '4.8/5',
-        change: '+0.2',
-        trend: 'up',
-        icon: Star,
-        color: 'from-yellow-500 to-amber-500'
-    },
-    {
         id: 6,
         title: 'Partner Companies',
         value: '45',
@@ -213,7 +203,7 @@ const mockReports = [
         status: 'active',
         format: 'PDF',
         recipients: ['admin@zyratech.com', 'instructors@zyratech.com'],
-        metrics: ['Completion Rates', 'Student Satisfaction', 'Instructor Ratings', 'Drop-off Points']
+        metrics: ['Completion Rates', 'Drop-off Points']
     },
     {
         id: 'RPT-004',
@@ -241,7 +231,7 @@ const mockReports = [
         status: 'active',
         format: 'PDF',
         recipients: ['partnerships@zyratech.com', 'ceo@zyratech.com'],
-        metrics: ['Total Partners', 'Students Placed', 'Partner Satisfaction', 'Revenue Impact']
+        metrics: ['Total Partners', 'Students Placed', 'Revenue Impact']
     },
     {
         id: 'RPT-006',

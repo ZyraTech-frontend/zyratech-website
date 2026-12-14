@@ -63,21 +63,6 @@ const StatusBadge = ({ status }) => {
     );
 };
 
-// Star rating component - GOLD STARS
-const StarRating = ({ rating, size = 14 }) => {
-    return (
-        <div className="flex items-center gap-0.5">
-            {[1, 2, 3, 4, 5].map((star) => (
-                <Star
-                    key={star}
-                    size={size}
-                    className={star <= rating ? 'text-[#FFD700] fill-[#FFD700]' : 'text-gray-300'}
-                />
-            ))}
-        </div>
-    );
-};
-
 // Avatar component
 const AvatarDisplay = ({ name, avatarUrl, size = 'md' }) => {
     const sizeClasses = {
@@ -232,8 +217,7 @@ const TestimonialsManagementPage = () => {
             published: safeTestimonials.filter(t => t.status === 'published').length,
             pending: safeTestimonials.filter(t => t.status === 'pending').length,
             drafts: safeTestimonials.filter(t => t.status === 'draft').length,
-            featured: safeTestimonials.filter(t => t.isFeatured).length,
-            avgRating: safeTestimonials.length > 0 ? (safeTestimonials.reduce((acc, t) => acc + (t.rating || 0), 0) / safeTestimonials.length).toFixed(1) : 0
+            featured: safeTestimonials.filter(t => t.isFeatured).length
         };
     }, [testimonials]);
 
@@ -324,14 +308,13 @@ const TestimonialsManagementPage = () => {
                 </div>
 
                 {/* Statistics Cards */}
-                <div className="grid grid-cols-3 md:grid-cols-6 gap-2 md:gap-3 mb-4">
+                <div className="grid grid-cols-3 md:grid-cols-5 gap-2 md:gap-3 mb-4">
                     {[
                         { title: 'Total', count: stats.total, icon: MessageCircle, color: 'text-blue-600', bg: 'bg-blue-50', onClick: () => { setSelectedStatus('all'); setCurrentPage(1); } },
                         { title: 'Published', count: stats.published, icon: CheckCircle, color: 'text-green-600', bg: 'bg-green-50', onClick: () => { setSelectedStatus('published'); setCurrentPage(1); } },
                         { title: 'Pending', count: stats.pending, icon: Clock, color: 'text-amber-600', bg: 'bg-amber-50', onClick: () => { setSelectedStatus('pending'); setCurrentPage(1); } },
                         { title: 'Drafts', count: stats.drafts, icon: AlertCircle, color: 'text-gray-600', bg: 'bg-gray-100', onClick: () => { setSelectedStatus('draft'); setCurrentPage(1); } },
-                        { title: 'Featured', count: stats.featured, icon: Sparkles, color: 'text-purple-600', bg: 'bg-purple-50', onClick: () => {} },
-                        { title: 'Avg Rating', count: stats.avgRating, icon: Star, color: 'text-amber-600', bg: 'bg-amber-50', onClick: () => {} }
+                        { title: 'Featured', count: stats.featured, icon: Sparkles, color: 'text-purple-600', bg: 'bg-purple-50', onClick: () => {} }
                     ].map((stat, i) => (
                         <div key={i} onClick={stat.onClick} className={`bg-white border border-gray-100 rounded-xl p-2 md:p-2.5 flex flex-col md:flex-row items-center md:items-start justify-center md:justify-start gap-1 md:gap-2 shadow-sm hover:border-[#004fa2] transition-colors text-center md:text-left ${stat.onClick ? 'cursor-pointer' : ''} group`}>
                             <div className={`w-6 h-6 md:w-7 md:h-7 rounded-md shrink-0 flex items-center justify-center ${stat.bg}`}>
@@ -416,12 +399,6 @@ const TestimonialsManagementPage = () => {
                                                 )}
                                             </div>
                                             <StatusBadge status={testimonial.status} />
-                                        </div>
-                                        
-                                        {/* Star Rating */}
-                                        <div className="flex items-center gap-2">
-                                            <StarRating rating={testimonial.rating} size={16} />
-                                            <span className="text-sm font-bold text-gray-700">{testimonial.rating}.0</span>
                                         </div>
                                     </div>
                                     
@@ -509,7 +486,6 @@ const TestimonialsManagementPage = () => {
                                         "{testimonial.content}"
                                     </p>
                                     <div className="flex items-center justify-between md:justify-end gap-3 md:w-1/3 shrink-0">
-                                        <StarRating rating={testimonial.rating} size={10} />
                                         <StatusBadge status={testimonial.status} />
                                         <div className="flex items-center gap-0.5 border-l border-gray-100 pl-2">
                                             <button onClick={() => handleView(testimonial)} className="p-1.5 hover:bg-blue-50 rounded text-gray-400 hover:text-[#004fa2] transition-colors" title="View"><Eye size={14} /></button>
@@ -637,12 +613,6 @@ const TestimonialsManagementPage = () => {
                                     <p className="text-lg text-gray-700 leading-relaxed pl-8 italic">
                                         "{viewingTestimonial.content}"
                                     </p>
-                                </div>
-
-                                {/* Rating */}
-                                <div className="flex items-center justify-center gap-2">
-                                    <StarRating rating={viewingTestimonial.rating} size={24} />
-                                    <span className="text-lg font-bold text-gray-900 ml-2">{viewingTestimonial.rating}/5</span>
                                 </div>
 
                                 {/* Stats Grid */}
