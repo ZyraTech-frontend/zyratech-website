@@ -58,15 +58,15 @@ const AboutQuoteManagementPage = () => {
             try {
                 setLoading(true);
                 const { data } = await contentService.getAboutQuote();
-                console.log('ðŸ“Š AboutQuoteManagementPage - API response:', data); // DEBUG
+                console.log('📊 AboutQuoteManagementPage - API response:', data); // DEBUG
                 
                 // API returns array, extract first item
                 if (data && Array.isArray(data) && data.length > 0) {
-                    console.log('âœ… Setting form from array:', data[0]); // DEBUG
+                    console.log('✅ Setting form from array:', data[0]); // DEBUG
                     setFormData(data[0]);
                 } else if (data && !Array.isArray(data)) {
                     // Fallback: if data is already an object
-                    console.log('âœ… Setting form from object:', data); // DEBUG
+                    console.log('✅ Setting form from object:', data); // DEBUG
                     setFormData(data);
                 }
             } catch (error) {

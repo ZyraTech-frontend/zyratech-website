@@ -236,7 +236,7 @@ const ServicesManagementPage = () => {
                                     {activeTab === 'services' && item.highlights && (
                                         <div className="text-xs text-gray-500 space-y-1">
                                             {Array.isArray(item.highlights) && item.highlights.map((h, idx) => (
-                                                <div key={idx}>â€¢ {h}</div>
+                                                <div key={idx}>• {h}</div>
                                             ))}
                                         </div>
                                     )}

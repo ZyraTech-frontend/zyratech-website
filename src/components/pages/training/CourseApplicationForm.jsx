@@ -5,6 +5,7 @@ import { addNotification } from '../../../store/slices/uiSlice';
 import TrainingBreadcrumb from './TrainingBreadcrumb';
 import useSEO from '../../../hooks/useSEO';
 import trainingApplicationService from '../../../services/trainingApplicationService';
+import trainingService from '../../../services/trainingService';
 import { validatePhoneNumber, getPhoneInputAttributes } from '../../../utils/phoneValidation';
 import { Upload, X, FileText, Linkedin, Globe, Loader2 } from 'lucide-react';
 
@@ -48,11 +49,24 @@ const CourseApplicationForm = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const resolvedCourseTitle = useMemo(() => {
-    if (location.state?.courseTitle) return location.state.courseTitle;
-    if (!courseId) return '';
-    return `Course #${courseId}`;
-  }, [courseId, location.state]);
+  // The course page passes the title along. When the form is opened from a link or refreshed,
+  // load the title from the API instead of showing the course's internal id.
+  const stateCourseTitle = location.state?.courseTitle || '';
+  const [fetchedCourseTitle, setFetchedCourseTitle] = useState('');
+
+  useEffect(() => {
+    if (stateCourseTitle || !courseId) return undefined;
+    let isMounted = true;
+    trainingService.getCourse(courseId)
+      .then((course) => {
+        const title = (course?.course || course)?.title;
+        if (isMounted && title) setFetchedCourseTitle(title);
+      })
+      .catch((err) => console.error('Failed to load course title:', err));
+    return () => { isMounted = false; };
+  }, [courseId, stateCourseTitle]);
+
+  const resolvedCourseTitle = stateCourseTitle || fetchedCourseTitle;
 
   // Get course category from location state to determine if extra fields are needed
   const courseCategory = useMemo(() => {
@@ -314,7 +328,7 @@ const CourseApplicationForm = () => {
           className="mb-6"
           items={[
             { label: 'Programs', link: '/training/programs' },
-            { label: resolvedCourseTitle, link: `/training/course/${courseId}` },
+            { label: resolvedCourseTitle || 'Course', link: `/training/course/${courseId}` },
             { label: 'Apply' }
           ]}
         />
@@ -322,7 +336,7 @@ const CourseApplicationForm = () => {
           <div>
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-black">Course Application</h2>
             <div className="text-sm sm:text-base text-gray-600 mt-2">
-              Applying for <span className="font-semibold text-black">{resolvedCourseTitle}</span>
+              Applying for <span className="font-semibold text-black">{resolvedCourseTitle || 'this course'}</span>
             </div>
           </div>
 
@@ -627,7 +641,7 @@ const CourseApplicationForm = () => {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm sm:text-base">
                     <div>
                       <div className="text-xs text-gray-500">Course</div>
-                      <div className="font-semibold text-gray-900 break-words">{resolvedCourseTitle}</div>
+                      <div className="font-semibold text-gray-900 break-words">{resolvedCourseTitle || '—'}</div>
                     </div>
                     <div>
                       <div className="text-xs text-gray-500">Full Name</div>

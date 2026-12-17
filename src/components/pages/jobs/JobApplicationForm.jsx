@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { ChevronLeft, ChevronRight, Check, Upload, Plus, Search } from 'lucide-react';
 import jobsService from '../../../services/jobsService';
 import emailNotificationService from '../../../services/emailNotificationService';
@@ -7,6 +7,8 @@ import { validatePhoneNumber, getPhoneInputAttributes } from '../../../utils/pho
 const JobApplicationForm = ({ job, onSubmit }) => {
   const [step, setStep] = useState(1);
   const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [formData, setFormData] = useState({
     // Personal Information
     firstName: '',
@@ -131,9 +133,13 @@ const JobApplicationForm = ({ job, onSubmit }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
+    // Only the review step may send, and only once per click.
+    if (step !== 5 || submittingRef.current) return;
     if (!validateStep()) return;
-    
+
+    submittingRef.current = true;
+    setIsSubmitting(true);
     try {
       // Create FormData for multipart/form-data submission
       const submitData = new FormData();
@@ -262,6 +268,10 @@ Privacy Policy Agreement: ${formData.agreePrivacy ? 'Yes' : 'No'}
     } catch (error) {
       console.error('❌ Failed to submit job application:', error);
       alert('Failed to submit application. Please try again. Error: ' + (error.response?.data?.message || error.message));
+    } finally {
+      // The success screen replaces the form, so unlocking here only matters after an error.
+      submittingRef.current = false;
+      setIsSubmitting(false);
     }
   };
 
@@ -1017,6 +1027,7 @@ Privacy Policy Agreement: ${formData.agreePrivacy ? 'Yes' : 'No'}
           </button>
           {step < 5 ? (
             <button 
+              key="next"
               type="button" 
               onClick={handleNext} 
               disabled={!validateStep()} 
@@ -1026,11 +1037,12 @@ Privacy Policy Agreement: ${formData.agreePrivacy ? 'Yes' : 'No'}
             </button>
           ) : (
             <button 
+              key="submit"
               type="submit" 
-              disabled={!validateStep()}
+              disabled={isSubmitting || !validateStep()}
               className="flex-1 px-4 sm:px-6 py-2.5 sm:py-3 bg-red-500 text-white rounded-lg hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-semibold text-sm sm:text-base"
             >
-              Submit
+              {isSubmitting ? 'Submitting…' : 'Submit'}
             </button>
           )}
         </div>

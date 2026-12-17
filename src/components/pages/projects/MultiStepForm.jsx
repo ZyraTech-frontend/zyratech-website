@@ -120,40 +120,35 @@ const MultiStepForm = ({ onSubmit }) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const validateStep = () => {
+  // Lists what the current step still needs, so the form can say why Next is not available.
+  const getMissingFields = () => {
+    const missing = [];
     if (step === 1) {
-      if (!formData.fullName.trim() || !formData.email.trim() || !formData.phone.trim() || !formData.company.trim()) {
-        return false;
-      }
-      const phoneValidation = validatePhoneNumber(formData.phone);
-      return phoneValidation.isValid;
+      if (!formData.fullName.trim()) missing.push('Full name');
+      if (!formData.email.trim()) missing.push('Email');
+      if (!formData.phone.trim()) missing.push('Phone number');
+      else if (!validatePhoneNumber(formData.phone).isValid) missing.push('A valid phone number');
+      if (!formData.company.trim()) missing.push('Company');
     }
     if (step === 2) {
-      if (!formData.projectTitle.trim() || !formData.description.trim() || !formData.projectType) {
-        return false;
+      if (!formData.projectTitle.trim()) missing.push('Project title');
+      if (!formData.description.trim()) missing.push('Project description');
+      if (!formData.projectType) missing.push('Project type');
+      if (!formData.budget) missing.push('Budget');
+      else if (formData.budget === 'custom' ? !formData.budgetCustom.trim() : !formData.exactBudgetAmount) {
+        missing.push(formData.budget === 'custom' ? 'Your custom budget' : 'Exact budget amount');
       }
-      const finalBudget = formData.budget === 'custom' ? formData.budgetCustom : formData.exactBudgetAmount;
-      if (!finalBudget || !finalBudget.toString().trim()) {
-        return false;
-      }
-      const finalTimeline = formData.timeline === 'custom' ? formData.timelineCustom : formData.timeline;
-      if (!finalTimeline || !finalTimeline.trim()) {
-        return false;
-      }
-      const technologiesArray = formData.technologies
-        .split(',')
-        .map(t => t.trim())
-        .filter(t => t.length > 0);
-      if (technologiesArray.length === 0) {
-        return false;
-      }
-      if (!formData.additionalNotes.trim()) {
-        return false;
-      }
-      return true;
+      if (!formData.timeline) missing.push('Timeline');
+      else if (formData.timeline === 'custom' && !formData.timelineCustom.trim()) missing.push('Your custom timeline');
+      const hasTechnology = formData.technologies.split(',').some((t) => t.trim().length > 0);
+      if (!hasTechnology) missing.push('Technologies');
+      if (!formData.additionalNotes.trim()) missing.push('Additional notes');
     }
-    return true;
+    return missing;
   };
+
+  const validateStep = () => getMissingFields().length === 0;
+  const missingFields = getMissingFields();
 
   const handleNext = () => {
     if (!validateStep()) return;
@@ -166,6 +161,8 @@ const MultiStepForm = ({ onSubmit }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    // Only the review step may send, and only once.
+    if (step !== totalSteps || isSubmitting) return;
     setIsSubmitting(true);
     setError(null);
 
@@ -372,15 +369,20 @@ const MultiStepForm = ({ onSubmit }) => {
             <ChevronLeft className="w-4 h-4" /> Previous
           </button>
           {step < totalSteps ? (
-            <button type="button" onClick={handleNext} disabled={!validateStep() || isSubmitting} className="flex-1 px-6 py-3 bg-[#004fa2] text-white rounded-lg hover:bg-[#003d7a] disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-semibold flex items-center justify-center gap-2">
+            <button key="next" type="button" onClick={handleNext} disabled={!validateStep() || isSubmitting} className="flex-1 px-6 py-3 bg-[#004fa2] text-white rounded-lg hover:bg-[#003d7a] disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-semibold flex items-center justify-center gap-2">
               Next <ChevronRight className="w-4 h-4" />
             </button>
           ) : (
-            <button type="submit" disabled={isSubmitting} className="flex-1 px-6 py-3 bg-[#004fa2] text-white rounded-lg hover:bg-[#003d7a] disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-semibold flex items-center justify-center gap-2">
+            <button key="submit" type="submit" disabled={isSubmitting} className="flex-1 px-6 py-3 bg-[#004fa2] text-white rounded-lg hover:bg-[#003d7a] disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-semibold flex items-center justify-center gap-2">
               {isSubmitting ? 'Submitting...' : 'Submit Request'}
             </button>
           )}
         </div>
+        {step < totalSteps && missingFields.length > 0 && (
+          <p className="text-sm text-gray-600 text-right" role="status">
+            To continue, fill in: {missingFields.join(', ')}.
+          </p>
+        )}
       </form>
     </div>
   );

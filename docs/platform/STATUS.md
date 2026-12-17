@@ -48,6 +48,7 @@ frozen (D-022)** and is still on the older build: backend `main` `0c6e934`, fron
 - ⚠️ Analytics page and regular-admin dashboard partly use sample course data (C-024)
 - ⚠️ Applications created before 2026-12-13 have no history, and all existing applications start unassigned (C-041, C-044)
 - ⚠️ Files uploaded on staging before the storage fix need a re-upload (C-045)
+- ⚠️ Course applications never ask for CV or motivation, because the course category is not passed (C-053)
 
 ## Improvements, by priority
 **High (security, before production)**
@@ -55,7 +56,7 @@ frozen (D-022)** and is still on the older build: backend `main` `0c6e934`, fron
 
 **High (release)**
 6. Staging real email for public testing: working since 2026-12-14 (C-046); switch off with `EMAIL_SENDING_DISABLED=true` when testing ends.
-7. Branded, editable emails: contact emails (#53) and 25 more emails (payments, refunds, jobs, courses, projects, partnerships, newsletter, accounts) on branches; editor page next (C-049). Follow-up: unsubscribe page (C-050). Staff temporary-password emails kept by decision (C-051).
+7. Branded, editable emails: contact emails (#53) and 25 more emails (payments, refunds, jobs, courses, projects, partnerships, newsletter, accounts) on branches; editor page next (C-049). Follow-up: unsubscribe page (C-050). Staff temporary-password emails kept by decision (C-051). Staging email test done 2026-12-16; bugs it found fixed on branches (C-052).
 6b. Production release of this week's work, only on DIDY's written go (D-022, C-031): run the migration through the deploy,
    check each real admin's keys, then **assign the existing applications** so admins do not see empty lists (C-041 c).
 7. Decide Q-001 (Impact) and Q-002 (QA), then fix them (C-021).

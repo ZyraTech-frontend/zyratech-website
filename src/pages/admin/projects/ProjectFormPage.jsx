@@ -259,10 +259,10 @@ const ProjectFormPage = () => {
                 description: formData.description.trim(),
                 status: formData.status, // "draft" or "published"
                 image: formData.image.trim(), // Backend maps this to coverImageUrl
-                projectLink: formData.link.trim() || null, // CHANGED: link â†’ projectLink
+                projectLink: formData.link.trim() || null, // CHANGED: link → projectLink
                 featured: formData.featured,
                 technologies: formData.technologies,
-                teamSize: formData.team, // CHANGED: team â†’ teamSize
+                teamSize: formData.team, // CHANGED: team → teamSize
                 startDate: formData.startDate,
                 progress: formData.progress
             };
