@@ -62,7 +62,7 @@ const CourseApplicationForm = () => {
     trainingService.getCourse(courseId)
       .then((data) => {
         const course = data?.course || data;
-        if (isMounted && course) setFetchedCourse({ title: course.title || '', category: course.category || '' });
+        if (isMounted && course) setFetchedCourse({ title: course.title || '', category: course.category || '', cohorts: Array.isArray(course.cohorts) ? course.cohorts : [] });
       })
       .catch((err) => console.error('Failed to load course:', err));
     return () => { isMounted = false; };
@@ -156,7 +156,7 @@ const CourseApplicationForm = () => {
     }
 
     if (currentStepKey === 'preferences') {
-      if (!formData.preferredCohort) nextErrors.preferredCohort = 'Select a preferred cohort.';
+      if (cohorts.length > 0 && !formData.preferredCohort) nextErrors.preferredCohort = 'Select a preferred cohort.';
       if (!formData.learningMode) nextErrors.learningMode = 'Select a learning mode.';
     }
 
@@ -312,11 +312,8 @@ const CourseApplicationForm = () => {
     'Other'
   ];
 
-  const cohorts = [
-    'January to April',
-    'April to July',
-    'July to October'
-  ];
+  // C-065: the cohorts the admin set for this course (none: the question is not asked)
+  const cohorts = fetchedCourse?.cohorts || [];
 
   const learningModes = [
     'Online',
@@ -484,6 +481,7 @@ const CourseApplicationForm = () => {
 
             {steps[stepIndex]?.key === 'preferences' && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {cohorts.length > 0 && (
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Preferred Cohort</label>
                   <select
@@ -501,6 +499,7 @@ const CourseApplicationForm = () => {
                   </select>
                   {errors.preferredCohort && <div className="text-sm text-red-600 mt-1">{errors.preferredCohort}</div>}
                 </div>
+                )}
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Learning Mode</label>

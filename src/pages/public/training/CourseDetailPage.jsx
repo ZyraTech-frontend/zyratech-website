@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { formatCourseDate } from '../../../utils/courseSchedule';
+import { coursePriceInfo, formatCourseDate } from '../../../utils/courseSchedule';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Clock, Users, Star, Award, Check, CheckCircle, Calendar, Briefcase, TrendingUp, UsersRound, Target, BookOpen } from 'lucide-react';
@@ -125,6 +125,10 @@ const CourseDetailPage = () => {
   }
 
   const programmeObjectives = course.programmeObjectives || [];
+  // C-065: deadline, price with any discount, and the course's own cohorts
+  const applicationDeadline = formatCourseDate(course.applicationDeadline || course.deadline);
+  const priceInfo = coursePriceInfo(course);
+  const cohorts = Array.isArray(course.cohorts) ? course.cohorts : [];
 
   const pillars = [
     {
@@ -247,13 +251,16 @@ const CourseDetailPage = () => {
             <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-3 sm:gap-6">
               <div className="flex items-center gap-2 sm:gap-3">
                 <Clock size={16} className="text-[#004fa2] flex-shrink-0" />
-                <div className="text-xs sm:text-sm font-semibold text-gray-900">
-                  {course.duration}
-                  {course.startDate && course.endDate && (
-                    <span className="block font-normal text-gray-600">{formatCourseDate(course.startDate)} – {formatCourseDate(course.endDate)}</span>
-                  )}
-                </div>
+                <div className="text-xs sm:text-sm font-semibold text-gray-900">{course.duration}</div>
               </div>
+              {applicationDeadline && (
+                <div className="flex items-center gap-2 sm:gap-3">
+                  <Calendar size={16} className="text-[#004fa2] flex-shrink-0" />
+                  <div className="text-xs sm:text-sm font-semibold text-gray-900">
+                    <span className="font-normal text-gray-600">Apply by </span>{applicationDeadline}
+                  </div>
+                </div>
+              )}
               <div className="flex items-center gap-2 sm:gap-3">
                 <BookOpen size={16} className="text-[#004fa2] flex-shrink-0" />
                 <div className="text-xs sm:text-sm font-semibold text-gray-900">{course.format}</div>
@@ -268,12 +275,21 @@ const CourseDetailPage = () => {
               </div>
             </div>
 
-            <button
-              onClick={handleEnroll}
-              className="cta-btn px-6 sm:px-8 py-3 sm:py-4 rounded font-bold w-full sm:w-auto"
-            >
-              {course.price ? `Enroll Now - ${course.price}` : 'Enroll Now'}
-            </button>
+            <div className="flex flex-col items-stretch sm:items-end gap-1">
+              {priceInfo.percent > 0 && (
+                <div className="text-xs sm:text-sm text-right">
+                  <span className="inline-block px-2 py-0.5 mr-2 rounded-full bg-red-600 text-white font-bold">{priceInfo.percent}% off</span>
+                  <span className="text-gray-500 line-through mr-1">{priceInfo.was}</span>
+                  {priceInfo.endsAt && <span className="text-gray-600">until {formatCourseDate(priceInfo.endsAt)}</span>}
+                </div>
+              )}
+              <button
+                onClick={handleEnroll}
+                className="cta-btn px-6 sm:px-8 py-3 sm:py-4 rounded font-bold w-full sm:w-auto"
+              >
+                {priceInfo.pay ? `Enroll Now - ${priceInfo.pay}` : 'Enroll Now'}
+              </button>
+            </div>
           </div>
         </div>
       </section>
@@ -428,12 +444,13 @@ const CourseDetailPage = () => {
         </div>
       </section>
 
-      {/* Available Cohorts Section */}
+      {/* Available Cohorts Section (C-065: set per course by the admin) */}
+      {cohorts.length > 0 && (
       <section className="py-12 sm:py-16 bg-[#004fa2]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white mb-6">Available cohorts for 2026</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 md:gap-8">
-            {['January to April', 'April to July', 'July to October'].map((cohort, idx) => (
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white mb-6">Available cohorts</h2>
+          <div className={`grid grid-cols-1 ${cohorts.length >= 3 ? 'md:grid-cols-3' : cohorts.length === 2 ? 'md:grid-cols-2' : ''} gap-4 sm:gap-6 md:gap-8`}>
+            {cohorts.map((cohort, idx) => (
               <motion.div
                 key={cohort}
                 initial={{ opacity: 0, y: 40, scale: 0.95 }}
@@ -448,6 +465,7 @@ const CourseDetailPage = () => {
           </div>
         </div>
       </section>
+      )}
       {/* Parallax Divider Section */}
       <section
         className="hidden md:block relative md:h-96 md:bg-fixed bg-center bg-cover"
@@ -463,7 +481,7 @@ const CourseDetailPage = () => {
             Become part of a community shaping the future of technology. This is more than training—it's your launchpad to a tech career.
           </p>
           <p className="text-base sm:text-lg font-medium mb-8 sm:mb-10">
-            <span className="text-white/80">{course.deadline ? 'Deadline:' : course.startDate ? 'Starts:' : ''}</span> <span className="font-bold">{course.deadline || formatCourseDate(course.startDate)}</span>
+            {applicationDeadline && (<><span className="text-white/80">Application deadline:</span> <span className="font-bold">{applicationDeadline}</span></>)}
           </p>
           <button
             onClick={handleEnroll}

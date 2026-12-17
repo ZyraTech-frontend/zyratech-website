@@ -4,7 +4,7 @@
  */
 
 import { useAuth } from '../../../hooks/useAuth';
-import { durationFromDates } from '../../../utils/courseSchedule';
+import { discountPreview } from '../../../utils/courseSchedule';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
@@ -156,16 +156,14 @@ const CourseFormPage = () => {
 
         // Schedule & Pricing
         duration: '',
-        startDate: '',
-        endDate: '',
-        schedule: '',
+        discountPercent: '',
+        discountEndsAt: '',
+        cohorts: '',
         format: 'Hybrid',
         deadline: '',
         price: '',
-        originalPrice: '',
 
         // Capacity
-        participants: '',
         instructor: '',
         certificate: '',
 
@@ -220,14 +218,12 @@ const CourseFormPage = () => {
                         programOverview: c.programOverview || '',
                         heroInfoText: c.heroInfoText || '',
                         duration: c.duration || '',
-                        startDate: c.startDate ? String(c.startDate).slice(0, 10) : '',
-                        endDate: c.endDate ? String(c.endDate).slice(0, 10) : '',
-                        schedule: c.schedule || '',
+                        discountPercent: c.discountPercent ? String(c.discountPercent) : '',
+                        discountEndsAt: c.discountEndsAt ? String(c.discountEndsAt).slice(0, 10) : '',
+                        cohorts: Array.isArray(c.cohorts) ? c.cohorts.join('\n') : '',
                         format: c.format || 'Hybrid',
-                        deadline: c.deadline || '',
+                        deadline: c.applicationDeadline || c.deadline || '',
                         price: c.price ? String(c.price).replace(/[^0-9.]/g, '') : '',
-                        originalPrice: (c.discountPrice || c.originalPrice) ? String(c.discountPrice || c.originalPrice).replace(/[^0-9.]/g, '') : '',
-                        participants: c.participants ? String(c.participants) : '',
                         instructor: c.instructor || (Array.isArray(c.instructors) ? c.instructors[0]?.name : '') || '',
                         certificate: c.certificate || '',
                         image: existingImg,
@@ -264,24 +260,8 @@ const CourseFormPage = () => {
     }, [formData.deadline]);
 
     const handleDeadlineDateChange = (e) => {
-        const isoValue = e.target.value;
-        if (!isoValue) {
-            setFormData(prev => ({ ...prev, deadline: '' }));
-            return;
-        }
-        try {
-            const [year, month, day] = isoValue.split('-').map(Number);
-            const date = new Date(year, month - 1, day);
-            const dayNum = date.getDate();
-            const suffix = (dayNum % 10 === 1 && dayNum !== 11) ? 'st'
-                         : (dayNum % 10 === 2 && dayNum !== 12) ? 'nd'
-                         : (dayNum % 10 === 3 && dayNum !== 13) ? 'rd' : 'th';
-            const monthName = date.toLocaleString('default', { month: 'long' });
-            const formatted = `${dayNum}${suffix} ${monthName}, ${year}`;
-            setFormData(prev => ({ ...prev, deadline: formatted }));
-        } catch {
-            setFormData(prev => ({ ...prev, deadline: isoValue }));
-        }
+        // C-065: saved as YYYY-MM-DD so the API can close the course after this day
+        setFormData(prev => ({ ...prev, deadline: e.target.value || '' }));
     };
 
     const handleHeroImageUpload = async (e) => {
@@ -409,10 +389,10 @@ const CourseFormPage = () => {
         }
 
         if (stepKey === 'schedule') {
-            // C-063: every course has a start and an end date; the duration comes from them
-            if (!formData.startDate) newErrors.startDate = 'Start date is required';
-            if (!formData.endDate) newErrors.endDate = 'End date is required';
-            else if (formData.startDate && formData.endDate < formData.startDate) newErrors.endDate = 'The end date must be on or after the start date';
+            // C-065: duration, a dated application deadline, price and an optional discount
+            if (!formData.duration.trim()) newErrors.duration = 'Duration is required';
+            if (!deadlineAsIsoDate) newErrors.deadline = 'Choose the application deadline';
+            if (formData.discountPercent !== '' && !/^([1-9]|[1-8][0-9]|90)$/.test(String(formData.discountPercent))) newErrors.discountPercent = 'Enter a whole number from 1 to 90';
             if (!formData.price.trim()) newErrors.price = 'Price is required';
         }
 
@@ -463,12 +443,9 @@ const CourseFormPage = () => {
             heroInfoText: formData.heroInfoText,
             heroImage: formData.heroImage || undefined,
             duration: formData.duration,
-            schedule: formData.schedule,
             format: formData.format,
             deadline: formData.deadline,
             price: formData.price,
-            originalPrice: formData.originalPrice || undefined,
-            participants: formData.participants,
             instructor: formData.instructor,
             certificate: formData.certificate,
             topics: formData.topicsText.split(',').map(t => t.trim()).filter(Boolean),
@@ -495,9 +472,12 @@ const CourseFormPage = () => {
             const payload = {
                 title: courseData.title,
                 category: courseData.category,
-                duration: durationFromDates(formData.startDate, formData.endDate) || courseData.duration,
-                startDate: formData.startDate || undefined,
-                endDate: formData.endDate || undefined,
+                duration: courseData.duration,
+                // C-065
+                applicationDeadline: deadlineAsIsoDate || undefined,
+                discountPercent: formData.discountPercent === '' ? null : Number(formData.discountPercent),
+                discountEndsAt: formData.discountPercent === '' ? null : (formData.discountEndsAt || null),
+                cohorts: formData.cohorts.split('\n').map((c) => c.trim()).filter(Boolean),
                 level: courseData.level,
                 price: normalizedPrice,
                 description: courseData.description,
@@ -516,10 +496,6 @@ const CourseFormPage = () => {
                 longDescription: courseData.longDescription || undefined,
                 programOverview: courseData.programOverview || undefined,
                 heroInfoText: courseData.heroInfoText || undefined,
-                schedule: courseData.schedule || undefined,
-                deadline: courseData.deadline || undefined,
-                originalPrice: courseData.originalPrice || undefined,
-                participants: courseData.participants ? String(courseData.participants) : undefined,
                 certificate: courseData.certificate || undefined,
                 programmeObjectives: courseData.programmeObjectives?.length ? courseData.programmeObjectives : undefined,
             };
@@ -841,58 +817,17 @@ const CourseFormPage = () => {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                                    Start date <span className="text-red-500">*</span>
+                                    Duration <span className="text-red-500">*</span>
                                 </label>
-                                <input
-                                    type="date"
-                                    name="startDate"
-                                    value={formData.startDate}
-                                    onChange={handleInputChange}
-                                    
-                                    className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] transition-all ${errors.startDate ? 'border-red-300 bg-red-50' : 'border-gray-200'}`}
-                                />
-                                {errors.startDate && <p className="text-red-500 text-sm mt-1">{errors.startDate}</p>}
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
-                                    End date <span className="text-red-500">*</span>
-                                </label>
-                                <input
-                                    type="date"
-                                    name="endDate"
-                                    value={formData.endDate}
-                                    onChange={handleInputChange}
-                                    min={formData.startDate || undefined}
-                                    className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] transition-all ${errors.endDate ? 'border-red-300 bg-red-50' : 'border-gray-200'}`}
-                                />
-                                {errors.endDate && <p className="text-red-500 text-sm mt-1">{errors.endDate}</p>}
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">Duration</label>
                                 <input
                                     type="text"
                                     name="duration"
-                                    value={durationFromDates(formData.startDate, formData.endDate) || formData.duration}
-                                    readOnly
-                                    aria-readonly="true"
-                                    placeholder="Worked out from the dates"
-                                    className="w-full px-4 py-3 border border-gray-200 rounded-xl bg-gray-50 text-gray-700 cursor-not-allowed"
-                                />
-                                <p className="text-xs text-gray-500 mt-1">Worked out from the start and end dates, and shown the same on the public site. The course expires after its end date.</p>
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">Schedule</label>
-                                <input
-                                    type="text"
-                                    name="schedule"
-                                    value={formData.schedule}
+                                    value={formData.duration}
                                     onChange={handleInputChange}
-                                    placeholder="e.g., Weekdays 6PM-8PM"
-                                    className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] transition-all"
+                                    placeholder="e.g., 12 weeks"
+                                    className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] transition-all ${errors.duration ? 'border-red-300 bg-red-50' : 'border-gray-200'}`}
                                 />
+                                {errors.duration && <p className="text-red-500 text-sm mt-1">{errors.duration}</p>}
                             </div>
 
                             <div>
@@ -901,7 +836,7 @@ const CourseFormPage = () => {
                                     name="format"
                                     value={formData.format}
                                     onChange={handleInputChange}
-                                    className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] transition-all bg-white"
+                                    className="w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] transition-all border-gray-200 bg-white"
                                 >
                                     {FORMATS.map(format => (
                                         <option key={format} value={format}>{format}</option>
@@ -910,103 +845,82 @@ const CourseFormPage = () => {
                             </div>
 
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center justify-between">
-                                    <span className="flex items-center gap-1.5">
-                                        <Calendar size={15} className="text-[#004fa2]" />
-                                        Application Deadline
-                                    </span>
-                                    {formData.deadline && (
-                                        <button
-                                            type="button"
-                                            onClick={() => setFormData(prev => ({ ...prev, deadline: '' }))}
-                                            className="text-xs text-gray-400 hover:text-red-500 transition-colors"
-                                        >
-                                            Clear
-                                        </button>
-                                    )}
+                                <label htmlFor="course-deadline" className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-1.5">
+                                    <Calendar size={15} className="text-[#004fa2]" />
+                                    Application deadline <span className="text-red-500">*</span>
                                 </label>
-
-                                {/* Date Input with Calendar Picker */}
-                                <div className="relative mb-2.5">
-                                    <input
-                                        type="date"
-                                        value={deadlineAsIsoDate}
-                                        onChange={handleDeadlineDateChange}
-                                        className="w-full px-4 py-3 pl-11 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] transition-all font-medium text-gray-800 bg-white cursor-pointer"
-                                    />
-                                    <Calendar size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-                                </div>
-
-                                {/* Formatted Display & Quick Presets */}
-                                <div className="space-y-2">
-                                    {formData.deadline && (
-                                        <div className="flex items-center gap-2 px-3 py-1.5 bg-blue-50 border border-blue-100 rounded-lg text-xs text-[#004fa2]">
-                                            <span className="font-semibold">Selected:</span>
-                                            <span className="font-medium">{formData.deadline}</span>
-                                        </div>
-                                    )}
-                                    <div className="flex flex-wrap items-center gap-1.5">
-                                        <span className="text-[11px] text-gray-400 font-medium mr-1">Presets:</span>
-                                        <button
-                                            type="button"
-                                            onClick={() => setFormData(prev => ({ ...prev, deadline: 'Rolling Admission' }))}
-                                            className={`px-2.5 py-1 text-xs rounded-lg font-medium transition-all ${formData.deadline === 'Rolling Admission' ? 'bg-[#004fa2] text-white' : 'bg-gray-100 hover:bg-gray-200 text-gray-700'}`}
-                                        >
-                                            Rolling Admission
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                const now = new Date();
-                                                const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-                                                const iso = `${endOfMonth.getFullYear()}-${String(endOfMonth.getMonth() + 1).padStart(2, '0')}-${String(endOfMonth.getDate()).padStart(2, '0')}`;
-                                                handleDeadlineDateChange({ target: { value: iso } });
-                                            }}
-                                            className="px-2.5 py-1 text-xs rounded-lg font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 transition-all"
-                                        >
-                                            End of Month
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                const now = new Date();
-                                                const nextMonth = new Date(now.getFullYear(), now.getMonth() + 2, 0);
-                                                const iso = `${nextMonth.getFullYear()}-${String(nextMonth.getMonth() + 1).padStart(2, '0')}-${String(nextMonth.getDate()).padStart(2, '0')}`;
-                                                handleDeadlineDateChange({ target: { value: iso } });
-                                            }}
-                                            className="px-2.5 py-1 text-xs rounded-lg font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 transition-all"
-                                        >
-                                            End of Next Month
-                                        </button>
-                                    </div>
-                                </div>
+                                <input
+                                    id="course-deadline"
+                                    type="date"
+                                    value={deadlineAsIsoDate}
+                                    onChange={handleDeadlineDateChange}
+                                    className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] transition-all font-medium text-gray-800 bg-white ${errors.deadline ? 'border-red-300 bg-red-50' : 'border-gray-200'}`}
+                                />
+                                {errors.deadline
+                                    ? <p className="text-red-500 text-sm mt-1">{errors.deadline}</p>
+                                    : <p className="text-xs text-gray-500 mt-1">Shown on the public course page. Applications close after this day and the course is taken off the site.</p>}
                             </div>
 
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                                    Price <span className="text-red-500">*</span>
+                                    Price (GHS) <span className="text-red-500">*</span>
                                 </label>
                                 <input
                                     type="text"
                                     name="price"
                                     value={formData.price}
                                     onChange={handleInputChange}
-                                    placeholder="e.g., GHS 3,500"
+                                    placeholder="e.g., 3500"
                                     className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] transition-all ${errors.price ? 'border-red-300 bg-red-50' : 'border-gray-200'}`}
                                 />
                                 {errors.price && <p className="text-red-500 text-sm mt-1">{errors.price}</p>}
                             </div>
 
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">Original Price (Optional)</label>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">Discount % (optional)</label>
                                 <input
-                                    type="text"
-                                    name="originalPrice"
-                                    value={formData.originalPrice}
+                                    type="number"
+                                    name="discountPercent"
+                                    min="1"
+                                    max="90"
+                                    step="1"
+                                    value={formData.discountPercent}
                                     onChange={handleInputChange}
-                                    placeholder="e.g., GHS 4,500"
-                                    className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] transition-all"
+                                    placeholder="e.g., 20"
+                                    className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] transition-all ${errors.discountPercent ? 'border-red-300 bg-red-50' : 'border-gray-200'}`}
                                 />
+                                {errors.discountPercent
+                                    ? <p className="text-red-500 text-sm mt-1">{errors.discountPercent}</p>
+                                    : discountPreview(formData.price, formData.discountPercent) && (
+                                        <p className="text-xs text-green-700 mt-1">Students pay {discountPreview(formData.price, formData.discountPercent)} instead of GHS {Number(String(formData.price).replace(/[^0-9.]/g, '')).toLocaleString()}.</p>
+                                    )}
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">Discount ends (optional)</label>
+                                <input
+                                    type="date"
+                                    name="discountEndsAt"
+                                    value={formData.discountEndsAt}
+                                    onChange={handleInputChange}
+                                    disabled={!formData.discountPercent}
+                                    className="w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] transition-all border-gray-200 bg-white disabled:bg-gray-50 disabled:text-gray-400"
+                                />
+                                <p className="text-xs text-gray-500 mt-1">Leave empty to keep the discount until you remove it.</p>
+                            </div>
+
+                            <div className="md:col-span-2">
+                                <label htmlFor="course-cohorts" className="block text-sm font-medium text-gray-700 mb-2">Available cohorts</label>
+                                <textarea
+                                    id="course-cohorts"
+                                    name="cohorts"
+                                    rows={3}
+                                    value={formData.cohorts}
+                                    onChange={handleInputChange}
+                                    placeholder={'One per line, e.g.\nJanuary to April\nApril to July'}
+                                    className="w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] transition-all border-gray-200"
+                                />
+                                <p className="text-xs text-gray-500 mt-1">Shown on the course page; applicants choose one. Leave empty if the course has no cohorts.</p>
                             </div>
                         </div>
                     </div>
@@ -1022,18 +936,6 @@ const CourseFormPage = () => {
                                 Course Capacity
                             </h4>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">Participants</label>
-                                    <input
-                                        type="text"
-                                        name="participants"
-                                        value={formData.participants}
-                                        onChange={handleInputChange}
-                                        placeholder="e.g., 15-20"
-                                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] transition-all"
-                                    />
-                                </div>
-
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
                                         Instructor <span className="text-red-500">*</span>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import CoursePrice from '../../training/CoursePrice';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Code, Terminal, Database, Clock, Users, Star, ChevronRight, Award, BookOpen, FileCode, Target, Cloud } from 'lucide-react';
@@ -266,7 +267,7 @@ const BasicProgramsPage = () => {
                     <div className="flex items-center justify-between">
                       <div>
                         <div className="text-xs text-gray-500 mb-0.5">Course Fee</div>
-                        <div className="text-xl font-bold text-[#004fa2]">{program.price}</div>
+                        <CoursePrice course={program} />
                       </div>
                       <button
                         onClick={() => navigate(`/training/course/${program.id}`)}
