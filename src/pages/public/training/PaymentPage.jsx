@@ -145,7 +145,7 @@ const TrainingPaymentPage = () => {
       setIsProcessing(false);
       
       // Show error notification
-      alert(error.response?.data?.message || 'Failed to initialize payment. Please try again.');
+      alert(error.response?.data?.error?.message || error.response?.data?.message || 'Failed to initialize payment. Please try again.');
     }
   };
 

@@ -134,7 +134,7 @@ const ProjectPaymentPage = () => {
       console.error('Payment initialization failed:', error);
       setIsProcessing(false);
       
-      alert(error.response?.data?.message || 'Failed to initialize payment. Please try again.');
+      alert(error.response?.data?.error?.message || error.response?.data?.message || 'Failed to initialize payment. Please try again.');
     }
   };
 

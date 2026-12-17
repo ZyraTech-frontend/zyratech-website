@@ -37,6 +37,7 @@ and smoke tests. Add new screens at the end of each table; never renumber.
 | W21 | `/training/payment-success` | TrainingPaymentSuccessPage | `pages/public/training/PaymentSuccessPage.jsx` | emailNotificationService, newsletterService |  |
 | W22 | `/payment/verify` | TrainingPaymentVerificationPage | `pages/public/training/PaymentVerificationPage.jsx` | paymentService |  |
 | W23 | `/payment/verify/` | TrainingPaymentVerificationPage | `pages/public/training/PaymentVerificationPage.jsx` | paymentService |  |
+| W24 | `/newsletter/unsubscribe` | NewsletterUnsubscribe | `pages/public/newsletter/Unsubscribe.jsx` | newsletterService | One-click unsubscribe from the signed link in newsletter emails; asks for a click so link scanners cannot unsubscribe (C-050) |
 
 ## Admin dashboard (A)
 

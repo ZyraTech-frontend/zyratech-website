@@ -217,14 +217,18 @@ const SmtpConfigPage = () => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">SMTP Password *</label>
+                  <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">SMTP Password {formData.hasPassword ? '' : '*'}</label>
                   <input
                     type="password"
                     value={formData.smtpPassword || ''}
                     onChange={(e) => setFormData({ ...formData, smtpPassword: e.target.value })}
                     className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] text-sm text-gray-900 bg-gray-50/50 hover:bg-white focus:bg-white transition-all placeholder:text-gray-400"
-                    placeholder="••••••••••••"
+                    placeholder={formData.hasPassword ? 'Saved — leave empty to keep it' : '••••••••••••'}
+                    autoComplete="new-password"
                   />
+                  {formData.hasPassword && (
+                    <p className="text-xs text-gray-500">For security the saved password is never shown. Type a new one only to change it.</p>
+                  )}
                 </div>
               </div>
             </div>

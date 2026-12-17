@@ -171,7 +171,7 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | Method | Path | Access | Handler |
 | --- | --- | --- | --- |
 | POST | `/newsletter/subscribe` | Public | `subscribe` |
-| POST | `/newsletter/unsubscribe` | Public | `unsubscribe` |
+| POST | `/newsletter/unsubscribe` | Public · needs `{ email, token }` from the signed link in our emails (C-050) | `unsubscribe` |
 | GET | `/admin/newsletter` | Admin · `content` | `listSubscribers` |
 | PATCH | `/admin/newsletter/:id/status` | Admin · `content` | `updateStatus` |
 | POST | `/admin/newsletter/send` | Admin · `content` | `sendNewsletter` |
