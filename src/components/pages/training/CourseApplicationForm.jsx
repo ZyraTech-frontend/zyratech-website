@@ -49,29 +49,27 @@ const CourseApplicationForm = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  // The course page passes the title along. When the form is opened from a link or refreshed,
-  // load the title from the API instead of showing the course's internal id.
+  // The course page passes the title and category along so the form is right straight away. The course
+  // is also loaded from the API, so a form opened from a link or after a refresh shows the real name
+  // and asks for the right fields; the API's category wins because it is the saved value.
   const stateCourseTitle = location.state?.courseTitle || '';
-  const [fetchedCourseTitle, setFetchedCourseTitle] = useState('');
+  const stateCourseCategory = location.state?.category || '';
+  const [fetchedCourse, setFetchedCourse] = useState(null);
 
   useEffect(() => {
-    if (stateCourseTitle || !courseId) return undefined;
+    if (!courseId) return undefined;
     let isMounted = true;
     trainingService.getCourse(courseId)
-      .then((course) => {
-        const title = (course?.course || course)?.title;
-        if (isMounted && title) setFetchedCourseTitle(title);
+      .then((data) => {
+        const course = data?.course || data;
+        if (isMounted && course) setFetchedCourse({ title: course.title || '', category: course.category || '' });
       })
-      .catch((err) => console.error('Failed to load course title:', err));
+      .catch((err) => console.error('Failed to load course:', err));
     return () => { isMounted = false; };
-  }, [courseId, stateCourseTitle]);
+  }, [courseId]);
 
-  const resolvedCourseTitle = stateCourseTitle || fetchedCourseTitle;
-
-  // Get course category from location state to determine if extra fields are needed
-  const courseCategory = useMemo(() => {
-    return location.state?.category || 'basic';
-  }, [location.state]);
+  const resolvedCourseTitle = stateCourseTitle || fetchedCourse?.title || '';
+  const courseCategory = fetchedCourse?.category || stateCourseCategory || 'basic';
 
   // Check if this is a non-basic program (requires CV, motivation, etc.)
   const requiresExtraFields = useMemo(() => {
