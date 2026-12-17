@@ -41,8 +41,6 @@ const TeamOverview = ({ stats = {}, lists = {}, can, team, afterHero = null }) =
     requests: monthlyCounts(requests),
   }), [enrollments, articles, jobApps, requests]);
 
-  const pics = (items, n = 4) => items.map((x) => ({ src: imageOf(x), alt: x.title || '' })).filter((x) => x.src).slice(0, n);
-
   // The team card follows the admin's main area.
   let hero = null;
   if (can('enrollments') || can('training_courses')) {
@@ -50,8 +48,7 @@ const TeamOverview = ({ stats = {}, lists = {}, can, team, afterHero = null }) =
       team: team || 'Training team',
       figureLabel: 'Course applications this month', figure: thisMonth(series.enrollments),
       note: can('enrollments') ? `${stats.enrollments?.pending || 0} waiting for review` : `${stats.liveCourses || 0} courses live on the website`,
-      images: pics([...courses.filter(isLive), ...courses]),
-      fallbackIcons: [
+      stats: [
         { icon: GraduationCap, value: stats.enrollments?.total, label: 'Course applications' },
         { icon: BookOpen, value: stats.liveCourses, label: 'Live courses' },
         { icon: Users, value: stats.enrollments?.approved, label: 'Approved students' },
@@ -64,8 +61,7 @@ const TeamOverview = ({ stats = {}, lists = {}, can, team, afterHero = null }) =
       figureLabel: can('blog_articles') ? 'Articles published this month' : 'Gallery albums',
       figure: can('blog_articles') ? thisMonth(series.articles) : stats.totalAlbums,
       note: can('blog_articles') ? `${stats.draftArticles || 0} drafts waiting to be published` : null,
-      images: pics([...albums, ...articles]),
-      fallbackIcons: [
+      stats: [
         { icon: FileText, value: stats.totalArticles, label: 'Blog articles' },
         { icon: Images, value: stats.totalAlbums, label: 'Gallery albums' },
         { icon: Camera, value: stats.newsletterSubscribers, label: 'Newsletter subscribers' },
@@ -78,8 +74,7 @@ const TeamOverview = ({ stats = {}, lists = {}, can, team, afterHero = null }) =
       figureLabel: can('job_applications') ? 'Job applications this month' : 'Unread messages',
       figure: can('job_applications') ? thisMonth(series.jobApps) : stats.unreadInquiries,
       note: [can('job_applications') && `${stats.pendingApplications || 0} to review`, can('messages') && `${stats.unreadInquiries || 0} unread messages`].filter(Boolean).join(' · ') || null,
-      images: [],
-      fallbackIcons: [
+      stats: [
         can('jobs') && { icon: Briefcase, value: stats.activeJobs, label: 'Open jobs' },
         can('partnerships') && { icon: Handshake, value: stats.totalPartnerships, label: 'Partnership requests' },
         can('messages') && { icon: Inbox, value: stats.unreadInquiries, label: 'Unread messages' },
@@ -92,8 +87,7 @@ const TeamOverview = ({ stats = {}, lists = {}, can, team, afterHero = null }) =
       team: team || 'Software team',
       figureLabel: 'Project requests this month', figure: thisMonth(series.requests),
       note: `${stats.pendingProjectRequests || 0} new requests waiting`,
-      images: pics(projects),
-      fallbackIcons: [
+      stats: [
         { icon: FolderKanban, value: stats.totalProjectRequests, label: 'Project requests' },
         { icon: Code2, value: stats.publishedProjects, label: 'Published projects' },
         { icon: Laptop, value: stats.pendingProjectRequests, label: 'New requests' },

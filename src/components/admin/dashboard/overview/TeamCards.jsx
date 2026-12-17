@@ -23,50 +23,41 @@ export const Thumb = ({ src, alt = '', icon: Icon = ImageOff, className = '', da
   );
 };
 
-/** Big blue welcome card for a team: team name, the month's main figure and the team's latest pictures. */
-export const TeamHeroCard = ({ team, figureLabel, figure, note, images = [], fallbackIcons = [], linkTo }) => {
-  const pics = images.slice(0, 4);
-  // Fallback tiles: { icon, value, label } - real figures shown on a soft panel when the team has no pictures.
-  const tiles = pics.length > 0 ? pics : fallbackIcons.slice(0, 3).map((f) => (typeof f === 'function' || f?.render ? { icon: f } : f));
-  return (
-    <section className="relative overflow-hidden rounded-3xl text-white p-6 sm:p-7" style={{ background: BRAND }}>
-      <div className="absolute -right-16 -top-24 w-72 h-72 rounded-full bg-white/[0.07]" aria-hidden="true" />
-      <div className="absolute right-40 -bottom-28 w-56 h-56 rounded-full bg-white/[0.05]" aria-hidden="true" />
-      <div className="relative grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-        <div className="md:col-span-5">
-          <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-xs font-medium">{team}</span>
-          <p className="mt-5 text-sm text-white/70">{figureLabel}</p>
-          <p className="text-[44px] leading-none font-semibold tracking-tight mt-1 tabular-nums">{Number(figure || 0).toLocaleString('en-US')}</p>
-          {note && <p className="mt-3 text-sm text-white/80">{note}</p>}
-          {linkTo && (
-            <Link to={linkTo.to} className="mt-5 inline-flex items-center gap-2 rounded-full bg-white text-[#004fa2] px-4 py-2 text-sm font-semibold hover:bg-white/90 transition-colors">
-              {linkTo.label}
-            </Link>
-          )}
-        </div>
+/** Big blue welcome card for a team: team name, the month's main figure and three real figures (no pictures). */
+export const TeamHeroCard = ({ team, figureLabel, figure, note, stats = [], linkTo }) => (
+  <section className="relative overflow-hidden rounded-3xl text-white p-6 sm:p-7" style={{ background: BRAND }}>
+    <div className="absolute -right-16 -top-24 w-72 h-72 rounded-full bg-white/[0.07]" aria-hidden="true" />
+    <div className="absolute right-40 -bottom-28 w-56 h-56 rounded-full bg-white/[0.05]" aria-hidden="true" />
+    <div className="relative grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+      <div className="md:col-span-5">
+        <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-xs font-medium">{team}</span>
+        <p className="mt-5 text-sm text-white/70">{figureLabel}</p>
+        <p className="text-[44px] leading-none font-semibold tracking-tight mt-1 tabular-nums">{Number(figure || 0).toLocaleString('en-US')}</p>
+        {note && <p className="mt-3 text-sm text-white/80">{note}</p>}
+        {linkTo && (
+          <Link to={linkTo.to} className="mt-5 inline-flex items-center gap-2 rounded-full bg-white text-[#004fa2] px-4 py-2 text-sm font-semibold hover:bg-white/90 transition-colors">
+            {linkTo.label}
+          </Link>
+        )}
+      </div>
+      {stats.length > 0 && (
         <div className="md:col-span-7">
-          <div className={`grid items-start gap-3 ${tiles.length >= 4 ? 'grid-cols-4' : tiles.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
-            {tiles.map((t, i) => (
-              <div key={i} className={`rounded-2xl overflow-hidden ring-1 ring-white/15 ${i % 2 ? 'mt-6' : ''}`}>
-                {t.src || t.value === undefined ? (
-                  <Thumb src={t.src} alt={t.alt} icon={t.icon} dark className="w-full h-32 sm:h-40 block" />
-                ) : (
-                  <div className="h-32 sm:h-40 bg-white/10 p-4 flex flex-col justify-between">
-                    <span className="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center"><t.icon size={17} aria-hidden="true" /></span>
-                    <span>
-                      <span className="block text-[28px] leading-none font-semibold tabular-nums">{Number(t.value || 0).toLocaleString('en-US')}</span>
-                      <span className="block text-xs text-white/75 mt-1.5">{t.label}</span>
-                    </span>
-                  </div>
-                )}
+          <div className={`grid gap-3 ${stats.length >= 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+            {stats.slice(0, 3).map((t) => (
+              <div key={t.label} className="rounded-2xl bg-white/10 ring-1 ring-white/15 p-4 h-32 sm:h-36 flex flex-col justify-between">
+                <span className="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center"><t.icon size={17} aria-hidden="true" /></span>
+                <span>
+                  <span className="block text-[28px] leading-none font-semibold tabular-nums">{Number(t.value || 0).toLocaleString('en-US')}</span>
+                  <span className="block text-xs text-white/75 mt-1.5">{t.label}</span>
+                </span>
               </div>
             ))}
           </div>
         </div>
-      </div>
-    </section>
-  );
-};
+      )}
+    </div>
+  </section>
+);
 
 /** Small monthly bar chart (counts). */
 export const MonthlyCountCard = ({ title, subtitle, series, linkTo }) => {
