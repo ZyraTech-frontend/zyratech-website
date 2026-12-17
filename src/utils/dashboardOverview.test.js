@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   formatGHS, compactAmount, splitMoney, trendWindow, monthOverMonth, sourceShares,
   paymentStatus, recentPayments, attentionItems, greetingFor,
+  imageOf, monthlyCounts, topBy, daysUntil, deadlineText, requestStages, teamLabel,
 } from './dashboardOverview';
 
 describe('dashboardOverview helpers', () => {
@@ -67,5 +68,53 @@ describe('dashboardOverview helpers', () => {
     expect(greetingFor(new Date(2026, 0, 1, 9))).toBe('Good morning');
     expect(greetingFor(new Date(2026, 0, 1, 14))).toBe('Good afternoon');
     expect(greetingFor(new Date(2026, 0, 1, 20))).toBe('Good evening');
+  });
+});
+
+
+describe('team dashboard helpers', () => {
+  const now = new Date(2026, 11, 17, 12);
+
+  it('takes only public picture links', () => {
+    expect(imageOf({ coverImageUrl: 'https://cdn.test/a.jpg' })).toBe('https://cdn.test/a.jpg');
+    expect(imageOf({ image: 'https://cdn.test/c.png' })).toBe('https://cdn.test/c.png');
+    expect(imageOf({ coverImageUrl: 'private://bucket/cv.pdf' })).toBeNull();
+    expect(imageOf({})).toBeNull();
+  });
+
+  it('counts per month, oldest first', () => {
+    const rows = monthlyCounts([
+      { createdAt: '2026-12-02' }, { createdAt: '2026-12-10' }, { createdAt: '2026-11-01' }, { createdAt: '2025-01-01' }, { createdAt: null },
+    ], (x) => x.createdAt, 3, now);
+    expect(rows).toEqual([
+      { label: 'Oct', year: 2026, count: 0 },
+      { label: 'Nov', year: 2026, count: 1 },
+      { label: 'Dec', year: 2026, count: 2 },
+    ]);
+  });
+
+  it('ranks the most common labels', () => {
+    const items = [{ c: 'Web' }, { c: 'Data' }, { c: 'Web' }, { c: null }];
+    expect(topBy(items, (x) => x.c)).toEqual([{ label: 'Web', count: 2 }, { label: 'Data', count: 1 }]);
+  });
+
+  it('describes deadlines in plain words', () => {
+    expect(daysUntil('2026-12-24', now)).toBe(7);
+    expect(deadlineText('2026-12-24', now)).toBe('Closes in 7 days');
+    expect(deadlineText('2026-12-17', now)).toBe('Closes today');
+    expect(deadlineText('2026-12-01', now)).toBe('Closed');
+    expect(deadlineText(null, now)).toBe('No deadline set');
+  });
+
+  it('splits project requests by stage', () => {
+    const s = requestStages([{ status: 'pending' }, { status: 'approved' }, { status: 'rejected' }, { status: 'pending' }]);
+    expect(s.map((x) => x.count)).toEqual([2, 1, 1]);
+  });
+
+  it('names the team from the department or the preset', () => {
+    const presets = [{ label: 'Media', keys: ['content', 'blog_articles', 'gallery'] }];
+    expect(teamLabel({ department: 'software_engineering' }, presets)).toBe('Software Engineering');
+    expect(teamLabel({ permissions: ['gallery', 'content', 'blog_articles'] }, presets)).toBe('Media');
+    expect(teamLabel({ permissions: ['jobs'] }, presets)).toBeNull();
   });
 });

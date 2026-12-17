@@ -524,6 +524,11 @@ const getDashboardData = async (access = null) => {
       pendingActions: getPendingActions(transactions, contactInquiries, enrollments, users, jobApplications, partnerships, projectRequests, newsletterSubscriptions),
       revenueChart: getRevenueChart(transactions),
       recentPayments: transactions,
+      // Lists the team dashboards draw from (only what this admin was allowed to load)
+      lists: {
+        courses: courses.items, articles: blog.items, albums: gallery.items, projects: projects.items,
+        enrollments, jobApplications, inquiries: contactInquiries, projectRequests, activeJobs
+      },
       refundData,
       quickActions: [
         { title: 'Pending KYC', count: stats.pendingKYC || 0, path: '/admin/users', color: '#f59e0b' },
@@ -565,6 +570,7 @@ const getDashboardData = async (access = null) => {
       pendingActions: [],
       revenueChart: [],
       recentPayments: [],
+      lists: {},
       refundData: {},
       quickActions: []
     };

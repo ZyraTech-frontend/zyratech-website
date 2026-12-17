@@ -111,3 +111,84 @@ export const greetingFor = (date = new Date()) => {
   if (h < 18) return 'Good afternoon';
   return 'Good evening';
 };
+
+/* ---------- team dashboards (real pictures and counts from the team's own content) ---------- */
+
+/** A public picture link for a record, or null. Private documents (private://) are never shown. */
+export const imageOf = (x) => {
+  const url = x && (x.coverImageUrl || x.image || x.coverImage || x.imageUrl || x.thumbnailUrl || x.featuredImage);
+  return typeof url === 'string' && /^https?:\/\//i.test(url.trim()) ? url.trim() : null;
+};
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** How many items fall in each of the last `months` months (oldest first). `dateOf` picks the date. */
+export const monthlyCounts = (items, dateOf = (x) => x.createdAt, months = 6, now = new Date()) => {
+  const out = [];
+  for (let i = months - 1; i >= 0; i -= 1) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    out.push({ label: MONTHS[d.getMonth()], year: d.getFullYear(), month: d.getMonth(), count: 0 });
+  }
+  (Array.isArray(items) ? items : []).forEach((x) => {
+    const raw = dateOf(x);
+    if (!raw) return;
+    const d = new Date(raw);
+    if (Number.isNaN(d.getTime())) return;
+    const slot = out.find((m) => m.year === d.getFullYear() && m.month === d.getMonth());
+    if (slot) slot.count += 1;
+  });
+  return out.map(({ month: _m, ...m }) => m);
+};
+
+/** Most common labels, e.g. the courses with the most applications. */
+export const topBy = (items, labelOf, n = 5) => {
+  const counts = new Map();
+  (Array.isArray(items) ? items : []).forEach((x) => {
+    const label = labelOf(x);
+    if (label) counts.set(label, (counts.get(label) || 0) + 1);
+  });
+  return [...counts.entries()]
+    .map(([label, count]) => ({ label, count }))
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
+    .slice(0, n);
+};
+
+/** Whole days from today to a date (negative when past), or null. */
+export const daysUntil = (date, now = new Date()) => {
+  if (!date) return null;
+  const d = new Date(date);
+  if (Number.isNaN(d.getTime())) return null;
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const end = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  return Math.round((end - start) / 86400000);
+};
+
+/** Plain words for a deadline: "Closes today", "Closes in 7 days", "Closed". */
+export const deadlineText = (date, now = new Date()) => {
+  const days = daysUntil(date, now);
+  if (days === null) return 'No deadline set';
+  if (days < 0) return 'Closed';
+  if (days === 0) return 'Closes today';
+  if (days === 1) return 'Closes tomorrow';
+  return `Closes in ${days} days`;
+};
+
+/** Project requests by stage. */
+export const requestStages = (items) => {
+  const list = Array.isArray(items) ? items : [];
+  const s = (x) => String(x?.status || '').toLowerCase();
+  return [
+    { key: 'new', label: 'New', count: list.filter((x) => ['pending', 'new'].includes(s(x))).length },
+    { key: 'progress', label: 'In progress', count: list.filter((x) => ['reviewing', 'in_review', 'in_progress', 'approved', 'accepted'].includes(s(x))).length },
+    { key: 'closed', label: 'Done or closed', count: list.filter((x) => ['completed', 'rejected', 'declined', 'closed', 'cancelled'].includes(s(x))).length },
+  ];
+};
+
+/** The team name to show for an admin: their department if set, else the matching access preset. */
+export const teamLabel = (user, presets = []) => {
+  const dept = String(user?.department || '').trim();
+  if (dept) return dept.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  const mine = [...(user?.permissions || [])].sort().join(',');
+  const match = presets.find((p) => [...p.keys].sort().join(',') === mine);
+  return match ? match.label : null;
+};

@@ -16,9 +16,11 @@ import {
   AttentionCard, CountTile, RecentActivityCard, ShortcutsCard, RecentPaymentsCard, RevenueHeroCard,
   RevenueSourcesCard, RevenueTrendCard, ThisMonthCard,
 } from '../../../components/admin/dashboard/overview/OverviewCards';
-import { attentionItems, greetingFor, monthOverMonth, recentPayments } from '../../../utils/dashboardOverview';
+import { attentionItems, greetingFor, monthOverMonth, recentPayments, teamLabel } from '../../../utils/dashboardOverview';
 import { flatItems, visibleNav } from '../../../components/admin/layout/adminNav';
 import PageIntro from '../../../components/admin/layout/PageIntro';
+import TeamOverview from './TeamOverview';
+import { ROLE_PRESETS } from '../../../utils/adminAccess';
 
 const OverviewSkeleton = () => (
   <div className="space-y-5" role="status" aria-busy="true">
@@ -112,6 +114,11 @@ const AdminOverview = ({ user: propUser }) => {
     [isSuper, canPath],
   );
 
+  const tilesGrid = tiles.length > 0 ? (
+    <div className={`grid grid-cols-2 ${tiles.length >= 4 ? 'lg:grid-cols-4' : tiles.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2'} gap-5`}>
+      {tiles.map((t) => <CountTile key={t.label} {...t} />)}
+    </div>
+  ) : null;
   const hasSections = isSuper || seesMoney || tiles.length > 0 || shortcuts.length > 0;
   const analyticsFailed = !!analytics?.failed;
 
@@ -174,24 +181,30 @@ const AdminOverview = ({ user: propUser }) => {
             </div>
           )}
 
-          {tiles.length > 0 && (
-            <div className={`grid grid-cols-2 ${tiles.length >= 4 ? 'lg:grid-cols-4' : tiles.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2'} gap-5`}>
-              {tiles.map((t) => <CountTile key={t.label} {...t} />)}
+          {isSuper
+            ? tilesGrid
+            : <TeamOverview stats={stats} lists={data?.lists} can={can} team={teamLabel(user, ROLE_PRESETS) ? `${teamLabel(user, ROLE_PRESETS)} team` : null} afterHero={tilesGrid} />}
+
+          {isSuper || seesMoney ? (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div className="lg:col-span-8">
+                {seesMoney
+                  ? <RecentPaymentsCard rows={payments} linkTo="/admin/payments" />
+                  : <RecentActivityCard items={(data?.recentActivity || []).slice(0, 6)} />}
+              </div>
+              <div className="lg:col-span-4">
+                <AttentionCard items={attention} />
+              </div>
+            </div>
+          ) : hasSections && (
+            // Teams: their own charts and lists above already show what came in, so no separate activity feed.
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div className="lg:col-span-4"><AttentionCard items={attention} /></div>
+              <div className="lg:col-span-8">{shortcuts.length > 0 && <ShortcutsCard items={shortcuts} />}</div>
             </div>
           )}
 
-          {hasSections && <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <div className="lg:col-span-8">
-              {seesMoney
-                ? <RecentPaymentsCard rows={payments} linkTo="/admin/payments" />
-                : <RecentActivityCard items={(data?.recentActivity || []).filter((a) => a.type !== 'payment').slice(0, 6)} />}
-            </div>
-            <div className="lg:col-span-4">
-              <AttentionCard items={attention} />
-            </div>
-          </div>}
-
-          {shortcuts.length > 0 && <ShortcutsCard items={shortcuts} />}
+          {(isSuper || seesMoney) && shortcuts.length > 0 && <ShortcutsCard items={shortcuts} />}
 
           {!hasSections && (
             <div className="bg-white rounded-3xl px-6 py-10 text-center">

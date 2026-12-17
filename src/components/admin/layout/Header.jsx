@@ -9,6 +9,8 @@ import { ChevronDown, LogOut, Menu, Settings, User } from 'lucide-react';
 import { useAuth } from '../../../hooks/useAuth';
 import { logoutUser } from '../../../store/slices/authSlice';
 import { normalizeAvatarUrl } from '../../../utils/avatar';
+import { teamLabel } from '../../../utils/dashboardOverview';
+import { ROLE_PRESETS } from '../../../utils/adminAccess';
 import useAdminNav from './useAdminNav';
 
 const SectionTabs = ({ className = '' }) => {
@@ -88,7 +90,7 @@ const UserMenu = () => {
         </span>
         <span className="hidden sm:flex flex-col items-start leading-tight">
           <span className="text-[13px] font-medium text-gray-900 max-w-[140px] truncate">{displayName}</span>
-          <span className="text-[10.5px] text-gray-400 capitalize">{String(user?.role || '').replace(/_/g, ' ')}</span>
+          <span className="text-[10.5px] text-gray-400 capitalize">{isSuperAdmin ? 'Super admin' : (teamLabel(user, ROLE_PRESETS) ? `${teamLabel(user, ROLE_PRESETS)} team` : String(user?.role || '').replace(/_/g, ' '))}</span>
         </span>
         <ChevronDown size={15} className="text-gray-400" aria-hidden="true" />
       </button>

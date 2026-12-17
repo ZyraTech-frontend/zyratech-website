@@ -386,7 +386,7 @@ export const RecentActivityCard = ({ items }) => (
 export const ShortcutsCard = ({ items }) => (
   <Card>
     <CardHeader title="Your pages" subtitle="Everything you can open" />
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
       {items.map((item) => {
         const Icon = item.icon;
         return (
