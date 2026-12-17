@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect, useCallback } from 'react';
+import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { addNotification } from '../../../store/slices/uiSlice';
@@ -88,6 +88,7 @@ const CourseApplicationForm = () => {
   const [stepIndex, setStepIndex] = useState(initialState.stepIndex);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const dispatch = useDispatch();
 
   // Save draft to localStorage whenever form data or step changes
@@ -190,6 +191,8 @@ const CourseApplicationForm = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    // Only the last step may send, and only once per click (C-062).
+    if (stepIndex !== steps.length - 1 || submittingRef.current) return;
     console.log('🔵 FORM SUBMIT STARTED');
     
     if (!validateStep(steps.length - 1)) {
@@ -198,6 +201,7 @@ const CourseApplicationForm = () => {
     }
     
     console.log('✅ VALIDATION PASSED');
+    submittingRef.current = true;
     setIsSubmitting(true);
     
     try {
@@ -255,6 +259,7 @@ const CourseApplicationForm = () => {
         message: errorMessage
       }));
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
       console.log('🔵 FORM SUBMIT ENDED');
     }
@@ -751,6 +756,7 @@ const CourseApplicationForm = () => {
 
               {stepIndex < steps.length - 1 ? (
                 <button
+                  key="next"
                   type="button"
                   onClick={goNext}
                   className="cta-btn px-7 py-3 text-base font-semibold w-full sm:w-auto rounded-lg"
@@ -759,6 +765,7 @@ const CourseApplicationForm = () => {
                 </button>
               ) : (
                 <button
+                  key="submit"
                   type="submit"
                   disabled={isSubmitting || !agreedToTerms}
                   className="cta-btn px-7 py-3 text-base font-semibold w-full sm:w-auto rounded-lg disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"

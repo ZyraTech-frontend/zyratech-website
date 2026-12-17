@@ -151,11 +151,19 @@ api.interceptors.response.use(
       error: error.response?.data?.error || error.message
     });
 
+    // The API sends { error: { code, message } }. Many pages read data.message, so copy it across
+    // (C-062): every page then shows the API's own message instead of a generic one.
+    const body = error.response?.data;
+    if (body && typeof body === 'object' && body.error && typeof body.error === 'object') {
+      if (!body.message && body.error.message) body.message = body.error.message;
+      if (!body.code && body.error.code) body.code = body.error.code;
+    }
+
     // Attach human-readable error message from backend
     const serverMessage =
       error.response?.data?.error?.message ||
       error.response?.data?.message ||
-      error.response?.data?.error ||
+      (typeof error.response?.data?.error === 'string' ? error.response.data.error : '') ||
       error.message;
     error.userMessage = serverMessage;
 

@@ -103,8 +103,8 @@ const TrainingPaymentPage = () => {
     try {
       // Initialize payment with backend
       const courseAmount = parseFloat(course.price.replace(/[^\d.]/g, ''));
-      const processingFee = (courseAmount * 0.015) + 0.50;
-      const totalAmount = courseAmount + processingFee;
+      const processingFee = Math.round(((courseAmount * 0.015) + 0.50) * 100) / 100; // same rounding as the API (C-062)
+      const totalAmount = Math.round((courseAmount + processingFee) * 100) / 100;
       
       // Get the current app URL from environment
       const appUrl = import.meta.env.VITE_APP_URL || window.location.origin;
@@ -449,7 +449,7 @@ const TrainingPaymentPage = () => {
                     <span className="text-gray-900 font-medium">
                       {(() => {
                         const courseAmount = parseFloat(course.price.replace(/[^\d.]/g, ''));
-                        const processingFee = (courseAmount * 0.015) + 0.50;
+                        const processingFee = Math.round(((courseAmount * 0.015) + 0.50) * 100) / 100; // same rounding as the API (C-062)
                         return `GHS ${processingFee.toFixed(2)}`;
                       })()}
                     </span>
@@ -459,8 +459,8 @@ const TrainingPaymentPage = () => {
                     <span className="text-2xl font-bold text-[#004fa2]">
                       {(() => {
                         const courseAmount = parseFloat(course.price.replace(/[^\d.]/g, ''));
-                        const processingFee = (courseAmount * 0.015) + 0.50;
-                        const total = courseAmount + processingFee;
+                        const processingFee = Math.round(((courseAmount * 0.015) + 0.50) * 100) / 100; // same rounding as the API (C-062)
+                        const total = Math.round((courseAmount + processingFee) * 100) / 100;
                         return `GHS ${total.toFixed(2)}`;
                       })()}
                     </span>

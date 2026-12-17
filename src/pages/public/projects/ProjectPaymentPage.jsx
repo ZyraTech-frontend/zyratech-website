@@ -391,7 +391,7 @@ const ProjectPaymentPage = () => {
               </div>
               
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-gray-600">Processing Fee (1.5% + ?0.50):</span>
+                <span className="text-sm font-medium text-gray-600">Processing Fee (1.5% + GHS 0.50):</span>
                 <span className="text-sm font-semibold text-gray-900">GHS {processingFee.toFixed(2)}</span>
               </div>
               

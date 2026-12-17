@@ -1,10 +1,14 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BrowserRouter } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import store from '../../../store';
 import PartnershipApplicationPage from './apply';
+
+// C-062: Next turned into Submit during the click, so the form could be sent before the last step.
+const submitPartnership = vi.fn(() => Promise.resolve({}));
+vi.mock('../../../services/partnersService', () => ({ default: { submitPartnershipApplicationWithFile: (...a) => submitPartnership(...a) } }));
 
 // Mock useNavigate
 const mockNavigate = vi.fn();
@@ -117,5 +121,11 @@ describe('Partnership Application Form', () => {
     
     // Should be back on step 1
     expect(screen.getByText(/Organization Information/i)).toBeInTheDocument();
+  });
+
+  it('does not send before the last step (C-062)', () => {
+    const { container } = renderForm();
+    fireEvent.submit(container.querySelector('form'));
+    expect(submitPartnership).not.toHaveBeenCalled();
   });
 });

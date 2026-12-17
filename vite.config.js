@@ -8,7 +8,10 @@ console.log('[vite.config] API =', API_URL, '| env =', process.env.VITE_API_BASE
 // Google Analytics 4 (C-048): set VITE_GA_MEASUREMENT_ID on the Amplify branch; empty = no tracking
 const GA_ID = (process.env.VITE_GA_MEASUREMENT_ID || loadEnv('production', process.cwd(), 'VITE_').VITE_GA_MEASUREMENT_ID || '').trim()
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  // Production builds drop console.log/info/debug: they printed visitors' emails, phone numbers and
+  // payment details in the browser console (C-062). Warnings and errors stay.
+  esbuild: command === 'build' ? { pure: ['console.log', 'console.info', 'console.debug'] } : undefined,
   define: { __API_BASE_URL__: JSON.stringify(API_URL), __GA_MEASUREMENT_ID__: JSON.stringify(GA_ID) }, // api.js; utils/analytics.js
   plugins: [
     react(),
@@ -56,4 +59,4 @@ export default defineConfig({
   optimizeDeps: {
     include: ['react', 'react-dom', 'react-router-dom', 'framer-motion', 'lucide-react'],
   },
-})
+}))
