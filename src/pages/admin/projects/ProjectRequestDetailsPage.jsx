@@ -5,6 +5,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import AgreedPriceEditor from '../../../components/admin/projects/AgreedPriceEditor';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { openConfirmDialog, addNotification } from '../../../store/slices/uiSlice';
@@ -235,7 +236,7 @@ const ProjectRequestDetailsPage = () => {
 
     // Convert budget from USD ($) to GHS if needed (for old database entries)
     const formatBudget = (budget) => {
-        if (!budget) return '—';
+        if (!budget) return 'â€”';
         // Replace $ with GHS for display
         return budget.replace(/\$/g, 'GHS ');
     };
@@ -409,6 +410,7 @@ const ProjectRequestDetailsPage = () => {
                                         </div>
                                     )}
                                 </div>
+                                <AgreedPriceEditor request={request} onSaved={(updated) => setRequest((prev) => ({ ...prev, ...updated }))} />
 
                                 {/* Technologies */}
                                 {request.technologies && request.technologies.length > 0 && (

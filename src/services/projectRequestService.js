@@ -168,6 +168,17 @@ const projectRequestService = {
     },
 
     /**
+     * Set or clear the price agreed with the client (Admin, projects permission) - C-060
+     * PATCH /api/admin/project-requests/:id/agreed-price
+     * @param {string} id - Request ID
+     * @param {number|null} agreedPrice - GHS, or null to clear
+     */
+    setAgreedPrice: async (id, agreedPrice) => {
+        const response = await api.patch(`/admin/project-requests/${id}/agreed-price`, { agreedPrice });
+        return response.data?.data || response.data;
+    },
+
+    /**
      * Delete project request (Admin Only)
      * DELETE /api/admin/project-requests/:id
      * @param {string} id - Request ID
