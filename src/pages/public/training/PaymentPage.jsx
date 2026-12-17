@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { coursePriceInfo } from '../../../utils/courseSchedule';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { 
   Lock, Shield, CheckCircle, CreditCard, Smartphone, 
@@ -102,7 +103,7 @@ const TrainingPaymentPage = () => {
 
     try {
       // Initialize payment with backend
-      const courseAmount = parseFloat(course.price.replace(/[^\d.]/g, ''));
+      const courseAmount = (coursePriceInfo(course).payAmount ?? parseFloat(course.price.replace(/[^\d.]/g, ''))) /* C-065: discounted price */;
       const processingFee = Math.round(((courseAmount * 0.015) + 0.50) * 100) / 100; // same rounding as the API (C-062)
       const totalAmount = Math.round((courseAmount + processingFee) * 100) / 100;
       
@@ -442,13 +443,16 @@ const TrainingPaymentPage = () => {
                 <div className="space-y-3 mb-6">
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-gray-600">Course Fee</span>
-                    <span className="text-gray-900 font-medium">{course.price}</span>
+                    <span className="text-gray-900 font-medium">
+                      {coursePriceInfo(course).was && <span className="text-gray-400 line-through mr-2">{coursePriceInfo(course).was}</span>}
+                      {coursePriceInfo(course).pay || course.price}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-gray-600">Processing Fee</span>
                     <span className="text-gray-900 font-medium">
                       {(() => {
-                        const courseAmount = parseFloat(course.price.replace(/[^\d.]/g, ''));
+                        const courseAmount = (coursePriceInfo(course).payAmount ?? parseFloat(course.price.replace(/[^\d.]/g, ''))) /* C-065: discounted price */;
                         const processingFee = Math.round(((courseAmount * 0.015) + 0.50) * 100) / 100; // same rounding as the API (C-062)
                         return `GHS ${processingFee.toFixed(2)}`;
                       })()}
@@ -458,7 +462,7 @@ const TrainingPaymentPage = () => {
                     <span className="text-lg font-bold text-gray-900">Total Amount</span>
                     <span className="text-2xl font-bold text-[#004fa2]">
                       {(() => {
-                        const courseAmount = parseFloat(course.price.replace(/[^\d.]/g, ''));
+                        const courseAmount = (coursePriceInfo(course).payAmount ?? parseFloat(course.price.replace(/[^\d.]/g, ''))) /* C-065: discounted price */;
                         const processingFee = Math.round(((courseAmount * 0.015) + 0.50) * 100) / 100; // same rounding as the API (C-062)
                         const total = Math.round((courseAmount + processingFee) * 100) / 100;
                         return `GHS ${total.toFixed(2)}`;

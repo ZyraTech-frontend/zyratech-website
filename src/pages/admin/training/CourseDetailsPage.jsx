@@ -152,11 +152,6 @@ const CourseDetailsPage = () => {
                                     <span className="text-sm font-medium">Duration</span>
                                 </div>
                                 <p className="text-lg font-bold text-gray-900">{course.duration || 'N/A'}</p>
-                                <p className={`text-xs mt-1 ${course.isExpired ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>
-                                    {course.startDate && course.endDate
-                                        ? `${formatCourseDate(course.startDate)} – ${formatCourseDate(course.endDate)}${course.isExpired ? ' · Expired' : ''}`
-                                        : 'No dates yet: add them before publishing'}
-                                </p>
                             </div>
                             <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
                                 <div className="flex items-center gap-2 text-gray-500 mb-1">
@@ -164,6 +159,12 @@ const CourseDetailsPage = () => {
                                     <span className="text-sm font-medium">Price</span>
                                 </div>
                                 <p className="text-lg font-bold text-gray-900">{formatPrice(course.price) || 'FREE'}</p>
+                                {course.discountPercent ? (
+                                    <p className={`text-xs mt-1 ${course.activeDiscountPercent ? 'text-green-700 font-semibold' : 'text-gray-500'}`}>
+                                        {course.discountPercent}% discount{course.discountEndsAt ? ` until ${formatCourseDate(course.discountEndsAt)}` : ''}
+                                        {course.activeDiscountPercent ? ` · students pay ${course.discountedPrice}` : ' · not active'}
+                                    </p>
+                                ) : null}
                             </div>
                             <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
                                 <div className="flex items-center gap-2 text-gray-500 mb-1">
@@ -269,33 +270,24 @@ const CourseDetailsPage = () => {
                                         <p className="text-gray-900 font-semibold">{course.certificate}</p>
                                     </div>
                                 )}
-                                {course.schedule && (
-                                    <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
-                                        <div className="flex items-center gap-2 text-gray-500 mb-1">
-                                            <Calendar size={16} />
-                                            <span className="text-sm font-medium">Schedule</span>
-                                        </div>
-                                        <p className="text-gray-900 font-semibold">{course.schedule}</p>
+                                <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                                    <div className="flex items-center gap-2 text-gray-500 mb-1">
+                                        <Calendar size={16} />
+                                        <span className="text-sm font-medium">Application Deadline</span>
                                     </div>
-                                )}
-                                {course.deadline && (
-                                    <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
-                                        <div className="flex items-center gap-2 text-gray-500 mb-1">
-                                            <Calendar size={16} />
-                                            <span className="text-sm font-medium">Application Deadline</span>
-                                        </div>
-                                        <p className="text-gray-900 font-semibold">{course.deadline}</p>
+                                    <p className={`font-semibold ${course.isExpired ? 'text-red-600' : 'text-gray-900'}`}>
+                                        {course.applicationDeadline
+                                            ? `${formatCourseDate(course.applicationDeadline)}${course.isExpired ? ' · closed' : ''}`
+                                            : 'Not set: add a date before publishing'}
+                                    </p>
+                                </div>
+                                <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                                    <div className="flex items-center gap-2 text-gray-500 mb-1">
+                                        <Users size={16} />
+                                        <span className="text-sm font-medium">Available Cohorts</span>
                                     </div>
-                                )}
-                                {course.participants && (
-                                    <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
-                                        <div className="flex items-center gap-2 text-gray-500 mb-1">
-                                            <Users size={16} />
-                                            <span className="text-sm font-medium">Max Participants</span>
-                                        </div>
-                                        <p className="text-gray-900 font-semibold">{course.participants}</p>
-                                    </div>
-                                )}
+                                    <p className="text-gray-900 font-semibold">{course.cohorts?.length ? course.cohorts.join(' · ') : 'None'}</p>
+                                </div>
                             </div>
                         </div>
                     </div>

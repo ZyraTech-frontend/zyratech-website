@@ -422,8 +422,8 @@ const TrainingCoursesPage = () => {
                                         {/* Publish status */}
                                         <div className="absolute top-2 right-2">
                                             {course.isExpired ? (
-                                                <span className="px-2 py-1 bg-red-600 text-white text-[10px] font-bold rounded-full flex items-center gap-1" title={course.endDate ? `Ended ${course.endDate}` : 'Ended'}>
-                                                    <EyeOff size={10} /> Expired
+                                                <span className="px-2 py-1 bg-red-600 text-white text-[10px] font-bold rounded-full flex items-center gap-1" title={course.applicationDeadline ? `Application deadline ${course.applicationDeadline} has passed` : 'Closed'}>
+                                                    <EyeOff size={10} /> Closed
                                                 </span>
                                             ) : course.status === 'archived' ? (
                                                 <span className="px-2 py-1 bg-gray-700 text-white text-[10px] font-bold rounded-full flex items-center gap-1">
