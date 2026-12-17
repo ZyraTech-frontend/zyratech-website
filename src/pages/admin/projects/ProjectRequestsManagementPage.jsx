@@ -39,7 +39,6 @@ import {
     Calendar,
     Zap,
     MoreVertical,
-    Divider,
     ArrowRight,
 } from 'lucide-react';
 
