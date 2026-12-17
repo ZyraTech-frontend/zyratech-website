@@ -360,7 +360,7 @@ const BlogManagementPage = () => {
                                                                 >
                                                                     {article.title}
                                                                 </button>
-                                                                <p className="text-gray-500 text-[10px] mt-0.5 truncate">{article.readingTime} Ã¢â‚¬Â¢ /{article.slug}</p>
+                                                                <p className="text-gray-500 text-[10px] mt-0.5 truncate">{article.readingTime} • /{article.slug}</p>
                                                             </div>
                                                         </div>
                                                     </td>
@@ -466,7 +466,7 @@ const BlogManagementPage = () => {
                     {pagination.totalPages > 1 && (
                         <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-600">
                             <p>
-                                Showing {((currentPage - 1) * itemsPerPage) + 1}Ã¢â‚¬â€œ{Math.min(currentPage * itemsPerPage, pagination.total)} of {pagination.total} articles
+                                Showing {((currentPage - 1) * itemsPerPage) + 1}–{Math.min(currentPage * itemsPerPage, pagination.total)} of {pagination.total} articles
                             </p>
                             <div className="flex items-center gap-1.5">
                                 <button

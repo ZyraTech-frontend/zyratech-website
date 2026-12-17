@@ -9,8 +9,8 @@ list: `API-REFERENCE.md`. All emails are sent **by the API**, never by the brows
 | ID | Requirement | Endpoint(s) | Screens | Status |
 | --- | --- | --- | --- | --- |
 | FR-TRN-01 | Visitors browse published courses by level (basic, intermediate, advanced, matured, internship) | `GET /training-courses`, `GET /training-courses/:id` | Training, programme level pages, course detail | ✅ |
-| FR-TRN-02 | Visitor applies for a course (form; email checked for MX record and disposable domains) | `POST /training/applications` (10/h/IP) | Course application, application success | ✅ |
-| FR-TRN-03 | Visitor pays the course fee through Paystack; **after a successful payment** the applicant gets an enrollment confirmation + receipt and `TRAINING_TEAM_EMAIL` is alerted | FR-PAY-01/02 | Training payment, verify, success | ✅ |
+| FR-TRN-02 | Visitor applies for a course (form; email checked for MX record and disposable domains). **No email is sent at this step** (C-054); the application waits in admin as pending until paid | `POST /training/applications` (10/h/IP) | Course application, application success | ✅ |
+| FR-TRN-03 | Visitor pays the course fee through Paystack; **after a successful payment**, once per payment (verify call or webhook, whichever is first), the applicant gets one "enrolled + receipt" email and the training inbox one paid-enrolment alert, both with the application and payment details; the course's enrolment count goes up only then (C-054) | FR-PAY-01/02 | Training payment, verify, success | ✅ |
 | FR-TRN-04 | Admin creates, edits, publishes and deletes courses | `/admin/training-courses` (`training_courses`) | A: Training, course form, course details | ✅ |
 | FR-TRN-05 | Admin lists applications, checks whether the applicant paid (`canRefund` when paid), approves or rejects. **Rejecting does not refund**: the admin refunds separately (FR-PAY-05) | `/admin/enrollments`, `…/:id/payment-status`, `PUT …/:id/status` (`enrollments`) | A: Course applications, application details | ✅ |
 

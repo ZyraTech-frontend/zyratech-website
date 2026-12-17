@@ -5,6 +5,7 @@ import { addNotification } from '../../../store/slices/uiSlice';
 import TrainingBreadcrumb from './TrainingBreadcrumb';
 import useSEO from '../../../hooks/useSEO';
 import trainingApplicationService from '../../../services/trainingApplicationService';
+import trainingService from '../../../services/trainingService';
 import { validatePhoneNumber, getPhoneInputAttributes } from '../../../utils/phoneValidation';
 import { Upload, X, FileText, Linkedin, Globe, Loader2 } from 'lucide-react';
 
@@ -48,16 +49,27 @@ const CourseApplicationForm = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const resolvedCourseTitle = useMemo(() => {
-    if (location.state?.courseTitle) return location.state.courseTitle;
-    if (!courseId) return '';
-    return `Course #${courseId}`;
-  }, [courseId, location.state]);
+  // The course page passes the title and category along so the form is right straight away. The course
+  // is also loaded from the API, so a form opened from a link or after a refresh shows the real name
+  // and asks for the right fields; the API's category wins because it is the saved value.
+  const stateCourseTitle = location.state?.courseTitle || '';
+  const stateCourseCategory = location.state?.category || '';
+  const [fetchedCourse, setFetchedCourse] = useState(null);
 
-  // Get course category from location state to determine if extra fields are needed
-  const courseCategory = useMemo(() => {
-    return location.state?.category || 'basic';
-  }, [location.state]);
+  useEffect(() => {
+    if (!courseId) return undefined;
+    let isMounted = true;
+    trainingService.getCourse(courseId)
+      .then((data) => {
+        const course = data?.course || data;
+        if (isMounted && course) setFetchedCourse({ title: course.title || '', category: course.category || '' });
+      })
+      .catch((err) => console.error('Failed to load course:', err));
+    return () => { isMounted = false; };
+  }, [courseId]);
+
+  const resolvedCourseTitle = stateCourseTitle || fetchedCourse?.title || '';
+  const courseCategory = fetchedCourse?.category || stateCourseCategory || 'basic';
 
   // Check if this is a non-basic program (requires CV, motivation, etc.)
   const requiresExtraFields = useMemo(() => {
@@ -314,7 +326,7 @@ const CourseApplicationForm = () => {
           className="mb-6"
           items={[
             { label: 'Programs', link: '/training/programs' },
-            { label: resolvedCourseTitle, link: `/training/course/${courseId}` },
+            { label: resolvedCourseTitle || 'Course', link: `/training/course/${courseId}` },
             { label: 'Apply' }
           ]}
         />
@@ -322,7 +334,7 @@ const CourseApplicationForm = () => {
           <div>
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-black">Course Application</h2>
             <div className="text-sm sm:text-base text-gray-600 mt-2">
-              Applying for <span className="font-semibold text-black">{resolvedCourseTitle}</span>
+              Applying for <span className="font-semibold text-black">{resolvedCourseTitle || 'this course'}</span>
             </div>
           </div>
 
@@ -627,7 +639,7 @@ const CourseApplicationForm = () => {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm sm:text-base">
                     <div>
                       <div className="text-xs text-gray-500">Course</div>
-                      <div className="font-semibold text-gray-900 break-words">{resolvedCourseTitle}</div>
+                      <div className="font-semibold text-gray-900 break-words">{resolvedCourseTitle || '—'}</div>
                     </div>
                     <div>
                       <div className="text-xs text-gray-500">Full Name</div>

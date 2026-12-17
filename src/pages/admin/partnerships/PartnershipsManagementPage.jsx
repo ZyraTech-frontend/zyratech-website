@@ -714,7 +714,7 @@ const PartnershipsManagementPage = () => {
                                         <StatusBadge status={viewingPartnership.status} />
                                     </div>
                                 </div>
-                                <p className="text-xs text-gray-500 italic">â„¹ï¸ Read-only view. Application data cannot be edited.</p>
+                                <p className="text-xs text-gray-500 italic">ℹ️ Read-only view. Application data cannot be edited.</p>
                             </div>
                         </div>
 

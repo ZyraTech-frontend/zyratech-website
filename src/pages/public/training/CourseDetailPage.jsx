@@ -174,7 +174,8 @@ const CourseDetailPage = () => {
   const handleEnroll = () => {
     navigate(`/training/course/${course.id}/apply`, {
       state: {
-        courseTitle: course.title
+        courseTitle: course.title,
+        category: course.category
       }
     });
   };

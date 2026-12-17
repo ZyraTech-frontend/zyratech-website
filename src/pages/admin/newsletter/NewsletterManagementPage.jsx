@@ -122,7 +122,7 @@ const NewsletterManagementPage = () => {
                 if (Array.isArray(response)) {
                     data = response;
                 } else if (response?.data?.data && Array.isArray(response.data.data)) {
-                    // âœ… Correct path: response.data.data (double-nested)
+                    // ✅ Correct path: response.data.data (double-nested)
                     data = response.data.data;
                 } else if (response?.data?.subscribers && Array.isArray(response.data.subscribers)) {
                     data = response.data.subscribers;
