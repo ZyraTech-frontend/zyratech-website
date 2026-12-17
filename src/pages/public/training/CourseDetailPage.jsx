@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { formatCourseDate } from '../../../utils/courseSchedule';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Clock, Users, Star, Award, Check, CheckCircle, Calendar, Briefcase, TrendingUp, UsersRound, Target, BookOpen } from 'lucide-react';
@@ -45,11 +46,11 @@ const CourseDetailPage = () => {
             heroImage: normalizedImage || liveCourse.heroImage || null,
             programOverview: liveCourse.programOverview || liveCourse.description || prev?.programOverview,
             longDescription: liveCourse.longDescription || liveCourse.description || prev?.longDescription,
-            duration: liveCourse.duration || prev?.duration || '12 Weeks',
+            duration: liveCourse.duration || prev?.duration || '', // C-063: no made-up values
             format: liveCourse.format || prev?.format || 'Hybrid',
             certificate: liveCourse.certificate || prev?.certificate || 'Professional Certificate',
-            price: liveCourse.price || prev?.price || 'GHS 2,800',
-            deadline: liveCourse.deadline || prev?.deadline || 'Rolling Admissions',
+            price: liveCourse.price || prev?.price || '',
+            deadline: liveCourse.deadline || prev?.deadline || '',
             programmeObjectives: Array.isArray(liveCourse.programmeObjectives) && liveCourse.programmeObjectives.length > 0
               ? liveCourse.programmeObjectives
               : (prev?.programmeObjectives || []),
@@ -83,7 +84,7 @@ const CourseDetailPage = () => {
   useSEO({
     title: course ? course.title : 'Course Details',
     description: course
-      ? `${course.title} - ${course.duration} training program at Zyra Tech Hub. ${course.tagline || 'Build practical skills for your tech career.'}`
+      ? `${course.title} - ${course.duration ? course.duration + " " : ""}training program at Zyra Tech Hub. ${course.tagline || 'Build practical skills for your tech career.'}`
       : 'Explore training course details at Zyra Tech Hub.',
     url: `/training/course/${courseId}`
   });
@@ -246,7 +247,12 @@ const CourseDetailPage = () => {
             <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-3 sm:gap-6">
               <div className="flex items-center gap-2 sm:gap-3">
                 <Clock size={16} className="text-[#004fa2] flex-shrink-0" />
-                <div className="text-xs sm:text-sm font-semibold text-gray-900">{course.duration}</div>
+                <div className="text-xs sm:text-sm font-semibold text-gray-900">
+                  {course.duration}
+                  {course.startDate && course.endDate && (
+                    <span className="block font-normal text-gray-600">{formatCourseDate(course.startDate)} – {formatCourseDate(course.endDate)}</span>
+                  )}
+                </div>
               </div>
               <div className="flex items-center gap-2 sm:gap-3">
                 <BookOpen size={16} className="text-[#004fa2] flex-shrink-0" />
@@ -266,7 +272,7 @@ const CourseDetailPage = () => {
               onClick={handleEnroll}
               className="cta-btn px-6 sm:px-8 py-3 sm:py-4 rounded font-bold w-full sm:w-auto"
             >
-              Enroll Now - {course.price}
+              {course.price ? `Enroll Now - ${course.price}` : 'Enroll Now'}
             </button>
           </div>
         </div>
@@ -457,7 +463,7 @@ const CourseDetailPage = () => {
             Become part of a community shaping the future of technology. This is more than training—it's your launchpad to a tech career.
           </p>
           <p className="text-base sm:text-lg font-medium mb-8 sm:mb-10">
-            <span className="text-white/80">Deadline:</span> <span className="font-bold">{course.deadline || 'Rolling Admissions'}</span>
+            <span className="text-white/80">{course.deadline ? 'Deadline:' : course.startDate ? 'Starts:' : ''}</span> <span className="font-bold">{course.deadline || formatCourseDate(course.startDate)}</span>
           </p>
           <button
             onClick={handleEnroll}

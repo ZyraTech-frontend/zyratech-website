@@ -37,7 +37,7 @@ Error:
 | TrainingApplication | status | `pending` · `approved` · `rejected` (ApplicationStatus) | rejecting never refunds automatically; refund via `POST /admin/transactions/:reference/refund` |
 | Payment | status | `pending` → `completed` \| `failed`; `completed` → `refunding` → `refunded` | refunds run in the background through Paystack |
 | Refund | status | `pending` → `approved`\|`rejected` → `processing` → `completed`\|`failed` | approvals recorded in `RefundApproval` |
-| TrainingCourse | status | `active` · `draft` · `archived` | publish = PATCH `/admin/training-courses/:id/publish` |
+| TrainingCourse | status | `active` · `draft` · `archived` | publish = PATCH `/admin/training-courses/:id/publish`; an active course whose end date has passed is archived by the hourly job (C-063) |
 | JobListing | status | `active` · `draft` · `closed` | |
 | Content (blog, FAQ, testimonials, stories) | status | `published` · `draft` · `archived` | public endpoints return `published` only |
 | User | status | `active` · `pending_password` · `deactivated` | never deleted in normal use; deactivate instead |
@@ -135,7 +135,9 @@ Generated 2026-12-13. Type ending `?` = optional. Attributes shortened.
 | `id` | `String` | @id @default(cuid()) |
 | `title` | `String` |  |
 | `category` | `CourseCategory` |  |
-| `duration` | `String` | // e.g. "8 weeks" |
+| `duration` | `String` | // e.g. "8 weeks"; worked out from `startDate`/`endDate` when both are set (C-063) |
+| `startDate` | `DateTime?` | C-063: first day; required to publish |
+| `endDate` | `DateTime?` | C-063: last day; required to publish; the course expires at the end of this day (Ghana time) |
 | `level` | `String` | // e.g. "Intermediate" |
 | `price` | `String` | // e.g. "GHS 2,800" |
 | `description` | `String?` |  |

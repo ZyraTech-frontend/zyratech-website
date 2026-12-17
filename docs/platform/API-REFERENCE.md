@@ -79,7 +79,7 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | Method | Path | Access | Handler |
 | --- | --- | --- | --- |
 | GET | `/admin/training-courses` | Admin · `training_courses` | `listCourses` |
-| POST | `/admin/training-courses` | Admin · `training_courses` | `createCourse` |
+| POST | `/admin/training-courses` | Admin · `training_courses` · body may include `startDate`, `endDate` (YYYY-MM-DD); with both, `duration` is worked out (C-063) | `createCourse` |
 | PUT | `/admin/training-courses/:id` | Admin · `training_courses` | `updateCourse` |
 | PATCH | `/admin/training-courses/:id/publish` | Admin · `training_courses` | `publishCourse` |
 | DELETE | `/admin/training-courses/:id` | Admin · `training_courses` | `deleteCourse` |

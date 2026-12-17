@@ -46,7 +46,6 @@ import {
     Sparkles
 } from 'lucide-react';
 import { useSelector } from 'react-redux';
-import { trainingCourses } from '../../../data/trainingCourses';
 import jobsService from '../../../services/jobsService';
 import dashboardService from '../../../services/dashboardService';
 import { useAdminAccess } from '../../../hooks/useAdminAccess';
@@ -137,44 +136,13 @@ const RegularAdminDashboard = ({ user: propUser }) => {
         setTimeout(() => setIsRefreshing(false), 1500);
     };
 
-    // Operational Metrics — focused on what admins manage daily
+    // Real figures only (C-063 scan): this block used to hold typed-in numbers (24 blog posts,
+    // 1,240 subscribers, 342 visitors...). Counts come from the dashboard data the API returns;
+    // anything the API does not provide is not shown.
+    const realStats = dashboardData?.stats || {};
     const metrics = {
-        // Content
-        totalJobs: jobsData.length,
-        activeJobs: jobsData.filter(j => j.status === 'active' || !j.status).length,
-        totalCourses: trainingCourses.length,
-        activeCourses: trainingCourses.filter(c => c.status === 'active' || !c.status).length,
-        blogPosts: 24,
-        draftPosts: 3,
-        galleryImages: 86,
-        projects: 15,
-
-        // Communication
-        pendingInquiries: 12,
-        unreadMessages: 8,
-        partnershipRequests: 3,
-        newsletterSubs: 1240,
-
-        // Enrollments
-        activeEnrollments: 247,
-        pendingEnrollments: 18,
-        completedEnrollments: 892,
-        totalEnrollments: 1139,
-
-        // Testimonials & FAQ
-        testimonials: 34,
-        pendingTestimonials: 5,
-        faqItems: 28,
-
-        // Impact
-        impactMetrics: 12,
-        successStories: 8,
-
-        // Today's numbers
-        todayVisitors: 342,
-        todayInquiries: 4,
-        todayEnrollments: 3,
-        todayPageViews: 1856
+        pendingInquiries: realStats.unreadInquiries ?? 0,
+        pendingEnrollments: realStats.enrollments?.pending ?? 0,
     };
 
     const formattedDate = currentDate.toLocaleDateString('en-US', {
@@ -282,18 +250,13 @@ const RegularAdminDashboard = ({ user: propUser }) => {
                             </p>
                             <div className="mt-2 flex items-center flex-wrap gap-x-3 gap-y-1 text-xs">
                                 <span className="flex items-center gap-1.5 text-blue-200">
-                                    <Eye size={13} />
-                                    <span className="font-bold text-white">{metrics.todayVisitors}</span> visitors
-                                </span>
-                                <span className="text-blue-400/60">•</span>
-                                <span className="flex items-center gap-1.5 text-blue-200">
                                     <Inbox size={13} />
                                     <span className="font-bold text-yellow-300">{metrics.pendingInquiries}</span> inquiries
                                 </span>
                                 <span className="text-blue-400/60">•</span>
                                 <span className="flex items-center gap-1.5 text-blue-200">
                                     <FileText size={13} />
-                                    <span className="font-bold text-green-300">{metrics.todayEnrollments}</span> enrollments
+                                    <span className="font-bold text-green-300">{metrics.pendingEnrollments}</span> pending enrollments
                                 </span>
                             </div>
                         </div>
@@ -572,12 +535,12 @@ const RegularAdminDashboard = ({ user: propUser }) => {
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
                     {[
-                        { label: 'Hero Slides', icon: Image, status: 'live', count: 5, color: 'text-pink-600', bg: 'bg-pink-50' },
-                        { label: 'Services', icon: Briefcase, status: 'live', count: 6, color: 'text-orange-600', bg: 'bg-orange-50' },
-                        { label: 'Blog Drafts', icon: BookOpen, status: 'draft', count: metrics.draftPosts, color: 'text-purple-600', bg: 'bg-purple-50' },
-                        { label: 'Testimonials', icon: MessageCircle, status: 'pending', count: metrics.pendingTestimonials, color: 'text-amber-600', bg: 'bg-amber-50' },
-                        { label: 'FAQ Items', icon: HelpCircle, status: 'live', count: metrics.faqItems, color: 'text-cyan-600', bg: 'bg-cyan-50' },
-                        { label: 'Impact Stories', icon: TrendingUp, status: 'live', count: metrics.successStories, color: 'text-green-600', bg: 'bg-green-50' },
+                        { label: 'Hero Slides', icon: Image, status: 'live', count: null, color: 'text-pink-600', bg: 'bg-pink-50' },
+                        { label: 'Services', icon: Briefcase, status: 'live', count: null, color: 'text-orange-600', bg: 'bg-orange-50' },
+                        { label: 'Blog Drafts', icon: BookOpen, status: 'draft', count: null, color: 'text-purple-600', bg: 'bg-purple-50' },
+                        { label: 'Testimonials', icon: MessageCircle, status: 'pending', count: null, color: 'text-amber-600', bg: 'bg-amber-50' },
+                        { label: 'FAQ Items', icon: HelpCircle, status: 'live', count: null, color: 'text-cyan-600', bg: 'bg-cyan-50' },
+                        { label: 'Impact Stories', icon: TrendingUp, status: 'live', count: null, color: 'text-green-600', bg: 'bg-green-50' },
                     ].map((item, i) => (
                         <div key={i} className="p-2.5 rounded-lg border border-gray-200 hover:border-blue-300 hover:shadow-sm transition-all bg-gray-50/80 flex items-center gap-2.5">
                             <div className={`w-6 h-6 md:w-8 md:h-8 rounded-md shrink-0 flex items-center justify-center ${item.bg}`}>
@@ -593,7 +556,7 @@ const RegularAdminDashboard = ({ user: propUser }) => {
                                         {item.status}
                                     </span>
                                 </div>
-                                <p className="text-sm font-bold text-gray-900 leading-none">{item.count}</p>
+                                {item.count !== null && <p className="text-sm font-bold text-gray-900 leading-none">{item.count}</p>}
                             </div>
                         </div>
                     ))}

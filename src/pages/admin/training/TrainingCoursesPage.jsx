@@ -421,7 +421,15 @@ const TrainingCoursesPage = () => {
 
                                         {/* Publish status */}
                                         <div className="absolute top-2 right-2">
-                                            {(course.status === 'active' || course.status === 'published' || course.isPublished) ? (
+                                            {course.isExpired ? (
+                                                <span className="px-2 py-1 bg-red-600 text-white text-[10px] font-bold rounded-full flex items-center gap-1" title={course.endDate ? `Ended ${course.endDate}` : 'Ended'}>
+                                                    <EyeOff size={10} /> Expired
+                                                </span>
+                                            ) : course.status === 'archived' ? (
+                                                <span className="px-2 py-1 bg-gray-700 text-white text-[10px] font-bold rounded-full flex items-center gap-1">
+                                                    <EyeOff size={10} /> Archived
+                                                </span>
+                                            ) : (course.status === 'active' || course.status === 'published' || course.isPublished) ? (
                                                 <span className="px-2 py-1 bg-green-500 text-white text-[10px] font-bold rounded-full flex items-center gap-1">
                                                     <Eye size={10} /> Live
                                                 </span>
