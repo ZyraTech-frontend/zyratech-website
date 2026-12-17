@@ -18,6 +18,7 @@ import {
 } from '../../../components/admin/dashboard/overview/OverviewCards';
 import { attentionItems, greetingFor, monthOverMonth, recentPayments } from '../../../utils/dashboardOverview';
 import { flatItems, visibleNav } from '../../../components/admin/layout/adminNav';
+import PageIntro from '../../../components/admin/layout/PageIntro';
 
 const OverviewSkeleton = () => (
   <div className="space-y-5" role="status" aria-busy="true">
@@ -116,30 +117,30 @@ const AdminOverview = ({ user: propUser }) => {
 
   return (
     <div className="max-w-[1480px] mx-auto pb-10">
-      {/* Greeting */}
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
-        <div>
-          <p className="text-sm text-gray-400">{greetingFor(today)}</p>
-          <h1 className="text-[28px] sm:text-[32px] leading-tight font-semibold text-gray-900 tracking-tight">
+      {/* Greeting - sits above the section rail, like the reference */}
+      <PageIntro>
+        <div className="max-w-[1480px] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-1 pb-6">
+          <h1 className="text-[34px] sm:text-[44px] leading-[1.1] font-medium text-gray-900 tracking-[-0.02em]">
             Welcome back, <span className="font-normal text-gray-400">{firstName}</span>
           </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="hidden md:inline text-sm text-gray-400 mr-1">{greetingFor(today)}</span>
+            <span className="inline-flex items-center gap-2 bg-white rounded-full px-4 py-2.5 text-sm text-gray-700 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+              <CalendarDays size={15} className="text-gray-500" aria-hidden="true" />
+              {today.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}
+            </span>
+            <button
+              type="button"
+              onClick={refresh}
+              disabled={refreshing || loading}
+              className="inline-flex items-center gap-2 bg-white hover:bg-gray-50 text-gray-800 rounded-full px-4 py-2.5 text-sm font-medium shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-colors disabled:opacity-60"
+            >
+              <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} aria-hidden="true" />
+              Refresh
+            </button>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-2 bg-white rounded-full px-4 py-2 text-sm text-gray-600 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
-            <CalendarDays size={15} className="text-gray-400" aria-hidden="true" />
-            {today.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}
-          </span>
-          <button
-            type="button"
-            onClick={refresh}
-            disabled={refreshing || loading}
-            className="inline-flex items-center gap-2 bg-[#004fa2] hover:bg-[#003d7a] text-white rounded-full px-4 py-2 text-sm font-medium transition-colors disabled:opacity-60"
-          >
-            <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} aria-hidden="true" />
-            Refresh
-          </button>
-        </div>
-      </div>
+      </PageIntro>
 
       {loading ? (
         <DelayedSkeleton><OverviewSkeleton /></DelayedSkeleton>

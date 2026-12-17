@@ -58,15 +58,19 @@ const RailSection = ({ group, isActive, pathname, activeTo }) => {
   );
 };
 
-export const AdminRail = () => {
+export const AdminRail = ({ height }) => {
   const { nav, active, pathname } = useAdminNav();
   const logout = useLogout();
   const byId = Object.fromEntries(nav.map((g) => [g.id, g]));
   const clusters = NAV_CLUSTERS.map((ids) => ids.map((id) => byId[id]).filter(Boolean)).filter((c) => c.length);
 
   return (
-    <nav aria-label="Admin sections" className="hidden lg:flex flex-col justify-between w-[76px] shrink-0 py-4 pl-4">
-      <div className="space-y-3">
+    <nav
+      aria-label="Admin sections"
+      className="hidden lg:flex flex-col justify-between w-[84px] shrink-0 pl-4 pb-4 sticky top-0 self-start"
+      style={height ? { height } : undefined}
+    >
+      <div className="space-y-4">
         {clusters.map((groups, i) => (
           <ul key={i} className="bg-white rounded-full p-1.5 space-y-1.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
             {groups.map((g) => (
@@ -75,7 +79,7 @@ export const AdminRail = () => {
           </ul>
         ))}
       </div>
-      <ul className="bg-white rounded-full p-1.5 space-y-1.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] mt-3">
+      <ul className="bg-white rounded-full p-1.5 space-y-1.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] mt-4">
         <li className="relative group/rail">
           <Link to="/admin/profile" className={railBtn(pathname.startsWith('/admin/profile'))} aria-label="Your profile">
             <UserRound size={19} aria-hidden="true" />

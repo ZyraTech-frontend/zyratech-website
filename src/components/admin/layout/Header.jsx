@@ -17,7 +17,7 @@ const SectionTabs = ({ className = '' }) => {
   const { group, item: current } = active;
   return (
     <nav aria-label={`${group.label} pages`} className={`min-w-0 ${className}`}>
-      <div className="flex items-center gap-1 bg-white rounded-full p-1 shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="flex items-center gap-1 bg-[#f4f6f9] rounded-full p-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <span className="hidden xl:inline px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-gray-400 shrink-0">{group.label}</span>
         {group.items.map((item) => {
           const on = item.to === current.to;
@@ -26,7 +26,7 @@ const SectionTabs = ({ className = '' }) => {
               key={item.to}
               to={item.to}
               aria-current={on ? 'page' : undefined}
-              className={`shrink-0 rounded-full px-4 py-1.5 text-[13px] whitespace-nowrap transition-colors ${on ? 'bg-[#004fa2] text-white font-medium shadow-sm' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'}`}
+              className={`shrink-0 rounded-full px-4 py-2 text-[13px] whitespace-nowrap transition-colors ${on ? 'bg-white text-gray-900 font-semibold shadow-[0_1px_3px_rgba(16,24,40,0.10)]' : 'text-gray-500 hover:text-gray-900'}`}
             >
               {item.label}
             </Link>
@@ -79,9 +79,9 @@ const UserMenu = () => {
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex items-center gap-2 bg-white rounded-full pl-1 pr-2 sm:pr-3 py-1 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:shadow-[0_4px_12px_rgba(16,24,40,0.06)] transition-shadow"
+        className="flex items-center gap-2 rounded-full pl-1 pr-2 sm:pr-3 py-1 hover:bg-[#f4f6f9] transition-colors"
       >
-        <span className="w-8 h-8 rounded-full bg-[#004fa2] text-white text-xs font-semibold flex items-center justify-center overflow-hidden shrink-0">
+        <span className="w-9 h-9 rounded-full bg-[#004fa2] text-white text-xs font-semibold flex items-center justify-center overflow-hidden shrink-0">
           {avatarUrl && !avatarError
             ? <img src={avatarUrl} alt="" className="w-full h-full object-cover" onError={() => setAvatarError(true)} />
             : initials}
@@ -117,31 +117,26 @@ const UserMenu = () => {
 };
 
 const Header = ({ onMenuClick }) => (
-  <header className="bg-[#f4f6f9]/90 backdrop-blur sticky top-0 z-40">
-    <div className="flex items-center gap-3 px-4 lg:pl-4 lg:pr-8 pt-4 pb-3">
+  <header className="px-4 md:px-6 lg:px-8 pt-4 pb-5">
+    <div className="bg-white rounded-full shadow-[0_1px_3px_rgba(16,24,40,0.05)] flex items-center gap-3 pl-2 pr-2 py-2">
       <button
         type="button"
         onClick={onMenuClick}
-        className="lg:hidden w-10 h-10 shrink-0 flex items-center justify-center bg-white text-gray-600 rounded-full shadow-[0_1px_2px_rgba(16,24,40,0.04)]"
+        className="lg:hidden w-10 h-10 shrink-0 flex items-center justify-center bg-[#f4f6f9] text-gray-600 rounded-full"
         aria-label="Open menu"
       >
         <Menu size={18} />
       </button>
-      <Link to="/admin/dashboard" className="flex items-center gap-2.5 shrink-0 lg:w-[220px]">
-        <span className="w-11 h-11 rounded-full bg-white flex items-center justify-center shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden">
-          <img src="/zyrateclogopng.webp" alt="" className="w-8 h-8 object-contain" />
-        </span>
-        <span className="hidden sm:block leading-tight">
-          <span className="block text-[15px] font-semibold text-gray-900">Zyra Tech Hub</span>
-          <span className="block text-[11px] text-gray-400">Admin</span>
-        </span>
+      <Link to="/admin/dashboard" className="flex items-center gap-2.5 shrink-0 lg:w-[220px] pl-1 lg:pl-2">
+        <img src="/zyrateclogopng.webp" alt="" className="w-9 h-9 object-contain" />
+        <span className="hidden sm:block text-[17px] font-semibold text-[#004fa2] tracking-tight">Zyra Tech Hub</span>
       </Link>
       <div className="flex-1 min-w-0 hidden md:flex justify-center">
         <SectionTabs className="max-w-full" />
       </div>
-      <div className="ml-auto md:ml-0 shrink-0"><UserMenu /></div>
+      <div className="ml-auto md:ml-0 shrink-0 lg:w-[220px] flex justify-end"><UserMenu /></div>
     </div>
-    <div className="md:hidden px-4 pb-3"><SectionTabs /></div>
+    <div className="md:hidden pt-3"><SectionTabs /></div>
   </header>
 );
 
