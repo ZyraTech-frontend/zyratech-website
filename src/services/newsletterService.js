@@ -65,12 +65,15 @@ const newsletterService = {
    * POST /api/newsletter/unsubscribe
    * 
    * @param {string} email - Email address to unsubscribe
+   * @param {string} token - Signature from the link in our email
    * @returns {Promise<Object>} Unsubscribe response
    */
-  unsubscribe: async (email) => {
+  unsubscribe: async (email, token) => {
     try {
+      // token comes from the signed link in our emails (C-050)
       const response = await api.post('/newsletter/unsubscribe', {
-        email
+        email,
+        token
       });
       return response.data;
     } catch (error) {

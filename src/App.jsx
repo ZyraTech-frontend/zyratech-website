@@ -33,6 +33,7 @@ const ProjectDetailPage = lazy(() => import('./pages/public/projects/ProjectDeta
 const ProjectPaymentPage = lazy(() => import('./pages/public/projects/ProjectPaymentPage'));
 const ProjectPaymentSuccessPage = lazy(() => import('./pages/public/projects/ProjectPaymentSuccessPage'));
 const ContactPage = lazy(() => import('./pages/public/contact'));
+const NewsletterUnsubscribe = lazy(() => import('./pages/public/newsletter/Unsubscribe'));
 const AdminPage = lazy(() => import('./pages/admin/DashboardPage'));
 const LoginPage = lazy(() => import('./pages/admin/LoginPage'));
 const ResetPasswordPage = lazy(() => import('./pages/admin/ResetPasswordPage'));
@@ -352,6 +353,7 @@ function App() {
               <Route path="/projects/payment-success" element={<Suspense fallback={<RouteSkeleton variant="projects" />}><ProjectPaymentSuccessPage /></Suspense>} />
               <Route path="/projects/:id" element={<Suspense fallback={<RouteSkeleton variant="projects" />}><ProjectDetailPage /></Suspense>} />
               <Route path="/contact" element={<Suspense fallback={<RouteSkeleton variant="default" />}><ContactPage /></Suspense>} />
+              <Route path="/newsletter/unsubscribe" element={<Suspense fallback={<RouteSkeleton variant="default" />}><NewsletterUnsubscribe /></Suspense>} />
 
               {/* Service Pages – legacy redirects */}
               <Route path="/services/education" element={<Navigate to="/training" replace />} />
