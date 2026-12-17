@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { formatCourseDate } from '../../../utils/courseSchedule';
 import { useParams, useNavigate } from 'react-router-dom';
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import { getCourseImageUrl } from '../../../utils/imageUrl';
@@ -151,6 +152,11 @@ const CourseDetailsPage = () => {
                                     <span className="text-sm font-medium">Duration</span>
                                 </div>
                                 <p className="text-lg font-bold text-gray-900">{course.duration || 'N/A'}</p>
+                                <p className={`text-xs mt-1 ${course.isExpired ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>
+                                    {course.startDate && course.endDate
+                                        ? `${formatCourseDate(course.startDate)} – ${formatCourseDate(course.endDate)}${course.isExpired ? ' · Expired' : ''}`
+                                        : 'No dates yet: add them before publishing'}
+                                </p>
                             </div>
                             <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
                                 <div className="flex items-center gap-2 text-gray-500 mb-1">

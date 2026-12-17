@@ -4,6 +4,7 @@
  */
 
 import React, { useState } from 'react';
+import SampleDataNotice from '../../../components/admin/SampleDataNotice';
 import {
   FileX,
   Mail,
@@ -239,6 +240,7 @@ ZyraTech Training Team`;
   return (
     <AdminLayout>
       <div className="space-y-6 pb-8">
+        <SampleDataNotice>The forms below are examples, not real abandoned forms.</SampleDataNotice>
         {/* Premium Header with ZyraTech Brand Colors */}
         <div className="bg-gradient-to-br from-[#004fa2] via-[#003d7a] to-[#0066cc] rounded-2xl p-6 text-white relative overflow-hidden shadow-xl border border-blue-500/30">
           {/* Decorative elements */}

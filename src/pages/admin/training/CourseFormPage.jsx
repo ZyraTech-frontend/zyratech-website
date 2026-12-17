@@ -4,6 +4,7 @@
  */
 
 import { useAuth } from '../../../hooks/useAuth';
+import { durationFromDates } from '../../../utils/courseSchedule';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
@@ -155,6 +156,8 @@ const CourseFormPage = () => {
 
         // Schedule & Pricing
         duration: '',
+        startDate: '',
+        endDate: '',
         schedule: '',
         format: 'Hybrid',
         deadline: '',
@@ -217,6 +220,8 @@ const CourseFormPage = () => {
                         programOverview: c.programOverview || '',
                         heroInfoText: c.heroInfoText || '',
                         duration: c.duration || '',
+                        startDate: c.startDate ? String(c.startDate).slice(0, 10) : '',
+                        endDate: c.endDate ? String(c.endDate).slice(0, 10) : '',
                         schedule: c.schedule || '',
                         format: c.format || 'Hybrid',
                         deadline: c.deadline || '',
@@ -404,7 +409,10 @@ const CourseFormPage = () => {
         }
 
         if (stepKey === 'schedule') {
-            if (!formData.duration.trim()) newErrors.duration = 'Duration is required';
+            // C-063: every course has a start and an end date; the duration comes from them
+            if (!formData.startDate) newErrors.startDate = 'Start date is required';
+            if (!formData.endDate) newErrors.endDate = 'End date is required';
+            else if (formData.startDate && formData.endDate < formData.startDate) newErrors.endDate = 'The end date must be on or after the start date';
             if (!formData.price.trim()) newErrors.price = 'Price is required';
         }
 
@@ -487,7 +495,9 @@ const CourseFormPage = () => {
             const payload = {
                 title: courseData.title,
                 category: courseData.category,
-                duration: courseData.duration,
+                duration: durationFromDates(formData.startDate, formData.endDate) || courseData.duration,
+                startDate: formData.startDate || undefined,
+                endDate: formData.endDate || undefined,
                 level: courseData.level,
                 price: normalizedPrice,
                 description: courseData.description,
@@ -831,17 +841,46 @@ const CourseFormPage = () => {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                                    Duration <span className="text-red-500">*</span>
+                                    Start date <span className="text-red-500">*</span>
                                 </label>
+                                <input
+                                    type="date"
+                                    name="startDate"
+                                    value={formData.startDate}
+                                    onChange={handleInputChange}
+                                    
+                                    className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] transition-all ${errors.startDate ? 'border-red-300 bg-red-50' : 'border-gray-200'}`}
+                                />
+                                {errors.startDate && <p className="text-red-500 text-sm mt-1">{errors.startDate}</p>}
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    End date <span className="text-red-500">*</span>
+                                </label>
+                                <input
+                                    type="date"
+                                    name="endDate"
+                                    value={formData.endDate}
+                                    onChange={handleInputChange}
+                                    min={formData.startDate || undefined}
+                                    className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] transition-all ${errors.endDate ? 'border-red-300 bg-red-50' : 'border-gray-200'}`}
+                                />
+                                {errors.endDate && <p className="text-red-500 text-sm mt-1">{errors.endDate}</p>}
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">Duration</label>
                                 <input
                                     type="text"
                                     name="duration"
-                                    value={formData.duration}
-                                    onChange={handleInputChange}
-                                    placeholder="e.g., 12 weeks"
-                                    className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] transition-all ${errors.duration ? 'border-red-300 bg-red-50' : 'border-gray-200'}`}
+                                    value={durationFromDates(formData.startDate, formData.endDate) || formData.duration}
+                                    readOnly
+                                    aria-readonly="true"
+                                    placeholder="Worked out from the dates"
+                                    className="w-full px-4 py-3 border border-gray-200 rounded-xl bg-gray-50 text-gray-700 cursor-not-allowed"
                                 />
-                                {errors.duration && <p className="text-red-500 text-sm mt-1">{errors.duration}</p>}
+                                <p className="text-xs text-gray-500 mt-1">Worked out from the start and end dates, and shown the same on the public site. The course expires after its end date.</p>
                             </div>
 
                             <div>
