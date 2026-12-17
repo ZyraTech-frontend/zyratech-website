@@ -14,7 +14,7 @@ import { openConfirmDialog, addNotification } from '../../../store/slices/uiSlic
 import { useAuth } from '../../../hooks/useAuth';
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
 
-import { ROLES, ROLE_LABELS, DEPARTMENTS, DEPARTMENT_COLORS } from '../../../utils/constants';
+import { ROLES, ROLE_LABELS } from '../../../utils/constants';
 import { normalizeAvatarUrl } from '../../../utils/avatar';
 import {
   UserPlus, Edit, Shield, ShieldCheck, ShieldX,
