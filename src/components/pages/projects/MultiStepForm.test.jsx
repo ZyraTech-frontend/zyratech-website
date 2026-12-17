@@ -73,4 +73,18 @@ describe('Project request form', () => {
     expect(submitProjectRequest).toHaveBeenCalledTimes(1);
     await act(async () => { resolveSubmit({ id: 'p1' }); });
   });
+
+  it('a custom budget gets a quote, not a payment page (C-066)', async () => {
+    const { container } = renderForm();
+    fillStepOne(container);
+    clickNext();
+    fillStepTwo(container, { exactBudget: false });
+    set(container, 'budget', 'custom');
+    set(container, 'budgetCustom', 'About GHS 20,000');
+    clickNext();
+    fireEvent.submit(container.querySelector('form'));
+    await act(async () => { resolveSubmit({ id: 'p2' }); });
+    expect(screen.getByText('Request received')).toBeTruthy();
+    expect(screen.getByText(/No payment is needed now/)).toBeTruthy();
+  });
 });

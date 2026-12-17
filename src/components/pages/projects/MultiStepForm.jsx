@@ -14,6 +14,7 @@ const MultiStepForm = ({ onSubmit }) => {
   const [step, setStep] = useState(1);
   const [error, setError] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [quoteRequested, setQuoteRequested] = useState(false); // C-066: custom budget -> quote, no payment
   const dispatch = useDispatch();
 
   const packageConfig = {
@@ -200,6 +201,12 @@ const MultiStepForm = ({ onSubmit }) => {
         throw new Error('No project request ID received from server');
       }
       
+      // C-066: a custom budget has no amount to charge; the team sends a quote instead
+      if (formData.budget === 'custom') {
+        setQuoteRequested(true);
+        return;
+      }
+
       navigate(`/projects/payment/${projectRequestId}`, {
         state: {
           projectData: result,
@@ -224,6 +231,20 @@ const MultiStepForm = ({ onSubmit }) => {
       setIsSubmitting(false);
     }
   };
+
+  if (quoteRequested) {
+    return (
+      <div className="bg-white rounded-xl shadow-lg p-6 md:p-8 text-center" role="status">
+        <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-green-100 flex items-center justify-center">
+          <Check className="w-7 h-7 text-green-600" />
+        </div>
+        <h2 className="text-2xl font-bold text-gray-900 mb-2">Request received</h2>
+        <p className="text-gray-600 max-w-md mx-auto">
+          Thank you, {formData.fullName.split(' ')[0] || 'there'}. Our team will review your project and send you a quote at <strong>{formData.email}</strong>. No payment is needed now.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white rounded-xl shadow-lg p-6 md:p-8">

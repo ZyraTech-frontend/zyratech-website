@@ -230,7 +230,6 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | GET | `/admin/project-requests` | Admin · `projects` | `listRequests` |
 | GET | `/admin/project-requests/:id` | Admin · `projects` | `getRequest` |
 | PATCH | `/admin/project-requests/:id/status` | Admin · `projects` | `updateStatus` |
-| PATCH | `/admin/project-requests/:id/agreed-price` | Admin · `projects` · body `{ agreedPrice: number|null }` (GHS); locked after a completed payment (C-060) | `setAgreedPrice` |
 | DELETE | `/admin/project-requests/:id` | Admin · `projects` | `deleteRequest` |
 
 ## FAQ

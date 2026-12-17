@@ -5,7 +5,6 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import AgreedPriceEditor from '../../../components/admin/projects/AgreedPriceEditor';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { openConfirmDialog, addNotification } from '../../../store/slices/uiSlice';
@@ -410,7 +409,6 @@ const ProjectRequestDetailsPage = () => {
                                         </div>
                                     )}
                                 </div>
-                                <AgreedPriceEditor request={request} onSaved={(updated) => setRequest((prev) => ({ ...prev, ...updated }))} />
 
                                 {/* Technologies */}
                                 {request.technologies && request.technologies.length > 0 && (
