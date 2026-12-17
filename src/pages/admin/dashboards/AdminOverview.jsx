@@ -5,16 +5,19 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { Briefcase, CalendarDays, FolderKanban, GraduationCap, Handshake, Mail, RefreshCw } from 'lucide-react';
+import {
+  BookOpen, Briefcase, CalendarDays, FileText, FolderKanban, GraduationCap, Handshake, Images, Inbox, Mail, RefreshCw,
+} from 'lucide-react';
 
 import dashboardService from '../../../services/dashboardService';
 import { useAdminAccess } from '../../../hooks/useAdminAccess';
 import { DelayedSkeleton, ErrorState, SkeletonBox } from '../../../components/states';
 import {
-  AttentionCard, CountTile, RecentActivityCard, RecentPaymentsCard, RevenueHeroCard,
+  AttentionCard, CountTile, RecentActivityCard, ShortcutsCard, RecentPaymentsCard, RevenueHeroCard,
   RevenueSourcesCard, RevenueTrendCard, ThisMonthCard,
 } from '../../../components/admin/dashboard/overview/OverviewCards';
 import { attentionItems, greetingFor, monthOverMonth, recentPayments } from '../../../utils/dashboardOverview';
+import { flatItems, visibleNav } from '../../../components/admin/layout/adminNav';
 
 const OverviewSkeleton = () => (
   <div className="space-y-5" role="status" aria-busy="true">
@@ -35,7 +38,7 @@ const AdminOverview = ({ user: propUser }) => {
   const authUser = useSelector((state) => state.auth.user);
   const user = authUser || propUser;
   const access = useAdminAccess();
-  const { can, canPath } = access;
+  const { can, canPath, isSuper } = access;
   const seesMoney = can('transactions');
 
   const [data, setData] = useState(null);
@@ -78,15 +81,37 @@ const AdminOverview = ({ user: propUser }) => {
     ? { amount: data.refundData.totalRefundAmount || 0, count: data.refundData.totalRefunds || 0, pending: data.refundData.pendingRefunds || 0 }
     : null;
 
-  // Count tiles: only real counts, only for sections this admin may open.
-  const tiles = [
-    can('enrollments') && { label: 'Course applications', value: stats.enrollments?.total, sub: `${stats.enrollments?.approved || 0} approved`, icon: GraduationCap, to: '/admin/course-applications' },
-    can('jobs') && { label: 'Open job listings', value: stats.activeJobs, sub: can('job_applications') ? `${stats.pendingApplications || 0} applications to review` : null, icon: Briefcase, to: '/admin/jobs' },
-    can('projects') && { label: 'Project requests', value: stats.totalProjectRequests, sub: `${stats.pendingProjectRequests || 0} new`, icon: FolderKanban, to: '/admin/project-requests' },
-    can('partnerships') && { label: 'Partnership requests', value: stats.totalPartnerships, sub: `${stats.pendingPartnerships || 0} waiting`, icon: Handshake, to: '/admin/partnerships' },
-    can('content') && { label: 'Newsletter subscribers', value: stats.newsletterSubscribers, sub: null, icon: Mail, to: '/admin/newsletter' },
-  ].filter(Boolean).slice(0, 4);
+  // Count tiles: only real counts, only for sections this admin may open, most useful first for their role.
+  const TILE = {
+    enrollments: { label: 'Course applications', value: stats.enrollments?.total, sub: `${stats.enrollments?.pending || 0} to review · ${stats.enrollments?.approved || 0} approved`, icon: GraduationCap, to: '/admin/course-applications' },
+    courses: { label: 'Courses', value: stats.totalCourses, sub: `${stats.liveCourses || 0} live on the website`, icon: BookOpen, to: '/admin/training' },
+    jobApps: { label: 'Job applications', value: stats.totalApplications, sub: `${stats.pendingApplications || 0} to review`, icon: FileText, to: '/admin/jobs' },
+    jobs: { label: 'Open job listings', value: stats.activeJobs, sub: null, icon: Briefcase, to: '/admin/jobs' },
+    requests: { label: 'Project requests', value: stats.totalProjectRequests, sub: `${stats.pendingProjectRequests || 0} new`, icon: FolderKanban, to: '/admin/project-requests' },
+    projects: { label: 'Portfolio projects', value: stats.totalProjects, sub: `${stats.publishedProjects || 0} published`, icon: FolderKanban, to: '/admin/projects' },
+    partnerships: { label: 'Partnership requests', value: stats.totalPartnerships, sub: `${stats.pendingPartnerships || 0} waiting`, icon: Handshake, to: '/admin/partnerships' },
+    messages: { label: 'Unread messages', value: stats.unreadInquiries, sub: 'From the contact form', icon: Inbox, to: '/admin/contact-inquiries' },
+    articles: { label: 'Blog articles', value: stats.totalArticles, sub: `${stats.draftArticles || 0} drafts`, icon: FileText, to: '/admin/blog' },
+    albums: { label: 'Gallery albums', value: stats.totalAlbums, sub: null, icon: Images, to: '/admin/gallery' },
+    subscribers: { label: 'Newsletter subscribers', value: stats.newsletterSubscribers, sub: null, icon: Mail, to: '/admin/newsletter' },
+  };
+  const allowedTile = {
+    enrollments: can('enrollments'), courses: can('training_courses'), jobApps: can('job_applications'), jobs: can('jobs'),
+    requests: can('projects'), projects: can('projects'), partnerships: can('partnerships'), messages: can('messages'),
+    articles: can('blog_articles'), albums: can('gallery'), subscribers: can('content'),
+  };
+  const tileOrder = isSuper
+    ? ['enrollments', 'jobApps', 'requests', 'partnerships']
+    : ['enrollments', 'courses', 'jobApps', 'jobs', 'partnerships', 'messages', 'requests', 'projects', 'articles', 'albums', 'subscribers'];
+  const tiles = tileOrder.filter((k) => allowedTile[k]).slice(0, 4).map((k) => TILE[k]);
 
+  // Shortcuts to every page this admin may open (not for super admins: they have every section in the rail).
+  const shortcuts = useMemo(
+    () => (isSuper ? [] : flatItems(visibleNav(canPath)).filter((i) => i.to !== '/admin/dashboard')),
+    [isSuper, canPath],
+  );
+
+  const hasSections = isSuper || seesMoney || tiles.length > 0 || shortcuts.length > 0;
   const analyticsFailed = !!analytics?.failed;
 
   return (
@@ -154,7 +179,7 @@ const AdminOverview = ({ user: propUser }) => {
             </div>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {hasSections && <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <div className="lg:col-span-8">
               {seesMoney
                 ? <RecentPaymentsCard rows={payments} linkTo="/admin/payments" />
@@ -163,7 +188,16 @@ const AdminOverview = ({ user: propUser }) => {
             <div className="lg:col-span-4">
               <AttentionCard items={attention} />
             </div>
-          </div>
+          </div>}
+
+          {shortcuts.length > 0 && <ShortcutsCard items={shortcuts} />}
+
+          {!hasSections && (
+            <div className="bg-white rounded-3xl px-6 py-10 text-center">
+              <p className="text-gray-800 font-medium">You don't have any sections yet.</p>
+              <p className="text-sm text-gray-500 mt-1">Ask a super admin to give you access to the areas you work on.</p>
+            </div>
+          )}
         </div>
       )}
     </div>

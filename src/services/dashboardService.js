@@ -176,8 +176,28 @@ const getRelativeTime = (timestamp) => {
 };
 
 // Helper: Enhanced recent activity with mixed event types
-const getRecentActivity = (payments, inquiries, enrollments, users) => {
+const getRecentActivity = (payments, inquiries, enrollments, users, more = {}) => {
   const activities = [];
+  const add = (list, type, title, describe, who) => {
+    if (!Array.isArray(list)) return;
+    list.slice(0, 5).forEach((x) => activities.push({
+      type, title, description: describe(x), user: who(x),
+      timestamp: x.createdAt || x.submittedAt || x.updatedAt, status: x.status,
+    }));
+  };
+  add(more.jobApplications, 'job', 'New job application',
+    (x) => x.jobTitle || x.job?.title || 'Job application', (x) => x.fullName || x.name || [x.firstName, x.lastName].filter(Boolean).join(' ') || x.email || 'Unknown');
+  add(more.projectRequests, 'project', 'New project request',
+    (x) => x.projectTitle || x.title || x.projectType || 'Project request', (x) => x.fullName || x.name || x.companyName || x.email || 'Unknown');
+  add(more.partnerships, 'partnership', 'New partnership request',
+    (x) => x.organizationName || x.companyName || x.organization || 'Partnership', (x) => x.contactName || x.fullName || x.name || x.email || 'Unknown');
+  if (Array.isArray(more.articles)) {
+    more.articles.slice(0, 5).forEach((a) => activities.push({
+      type: 'article', title: String(a.status || '').toLowerCase() === 'draft' ? 'Blog draft updated' : 'Blog article updated',
+      description: a.title || 'Blog article', user: a.authorName || a.author?.name || a.title || 'Blog',
+      timestamp: a.updatedAt || a.publishedAt || a.createdAt, status: a.status,
+    }));
+  }
   
   // Add payment activities
   if (Array.isArray(payments)) {
@@ -294,7 +314,11 @@ const getDashboardData = async (access = null) => {
       enrollmentsRes,
       projectRequestsRes,
       newsletterSubscriptionsRes,
-      partnershipsRes
+      partnershipsRes,
+      coursesRes,
+      blogRes,
+      galleryRes,
+      projectsRes
     ] = await Promise.allSettled([
       // 1. Users (for KYC count) - NOT SUBMITTED (haven't submitted KYC docs yet)
       gated(access, 'super', () => api.get('/admin/users', { params: { kycStatus: 'not_submitted', limit: 1000 } })),
@@ -321,12 +345,18 @@ const getDashboardData = async (access = null) => {
       gated(access, 'content', () => api.get('/admin/newsletter/', { params: { limit: 1000 } })),
       
       // 9. Partnerships
-      gated(access, 'partnerships', () => api.get('/admin/partnerships', { params: { limit: 1000 } }))
+      gated(access, 'partnerships', () => api.get('/admin/partnerships', { params: { limit: 1000 } })),
+
+      // 10-13. Content counts for the admins who look after them
+      gated(access, 'training_courses', () => api.get('/admin/training-courses', { params: { limit: 500 } })),
+      gated(access, 'blog_articles', () => api.get('/admin/blog/articles', { params: { limit: 500 } })),
+      gated(access, 'gallery', () => api.get('/admin/gallery/albums', { params: { page: 1, limit: 500 } })),
+      gated(access, 'projects', () => api.get('/admin/projects', { params: { limit: 500 } }))
     ]);
 
     // Every call this admin may make failed (e.g. API down): show the error state, not zeros.
     const settled = [usersRes, jobApplicationsRes, activeJobsRes, contactInquiriesRes, transactionsRes,
-      enrollmentsRes, projectRequestsRes, newsletterSubscriptionsRes, partnershipsRes];
+      enrollmentsRes, projectRequestsRes, newsletterSubscriptionsRes, partnershipsRes, coursesRes, blogRes, galleryRes, projectsRes];
     const allowed = settled.filter((r) => !(r.status === 'rejected' && r.reason?.message === 'NO_ACCESS'));
     if (allowed.length > 0 && allowed.every((r) => r.status === 'rejected')) {
       const fatal = allowed[0].reason;
@@ -355,6 +385,20 @@ const getDashboardData = async (access = null) => {
     const projectRequests = Array.isArray(projectRequestsData?.data?.data) ? projectRequestsData.data.data : [];
     const newsletterSubscriptions = Array.isArray(newsletterSubscriptionsData?.data?.data) ? newsletterSubscriptionsData.data.data : [];
     const partnerships = Array.isArray(partnershipsData?.data?.data) ? partnershipsData.data.data : [];
+
+    // Lists whose payload is either [..] or { data: [..], pagination }
+    const listOf = (res) => {
+      if (res.status !== 'fulfilled') return { items: [], total: 0 };
+      const payload = res.value?.data?.data;
+      const items = Array.isArray(payload) ? payload : (Array.isArray(payload?.data) ? payload.data : []);
+      const total = payload?.pagination?.total ?? res.value?.data?.pagination?.total ?? items.length;
+      return { items, total };
+    };
+    const courses = listOf(coursesRes);
+    const blog = listOf(blogRes);
+    const gallery = listOf(galleryRes);
+    const projects = listOf(projectsRes);
+    const isLive = (x) => ['active', 'published'].includes(String(x?.status || '').toLowerCase());
 
     // ? CORRECT: Backend filters KYC server-side - showing NOT SUBMITTED (haven't uploaded docs)
     const notSubmittedKyc = usersData?.data?.pagination?.total || 0;  // Backend filters by kycStatus=not_submitted
@@ -424,7 +468,19 @@ const getDashboardData = async (access = null) => {
       // Project requests and newsletter (server totals when the list was cut by the limit)
       totalProjectRequests: projectRequestsData?.data?.pagination?.total ?? projectRequests.length,
       pendingProjectRequests: projectRequests.filter(r => r.status === 'pending').length,
-      newsletterSubscribers: newsletterSubscriptionsData?.data?.pagination?.total ?? newsletterSubscriptions.length
+      newsletterSubscribers: newsletterSubscriptionsData?.data?.pagination?.total ?? newsletterSubscriptions.length,
+
+      // Jobs
+      totalApplications: jobApplications.length,
+
+      // Content the team looks after
+      totalCourses: courses.total,
+      liveCourses: courses.items.filter(isLive).length,
+      totalArticles: blog.total,
+      draftArticles: blog.items.filter((a) => String(a.status || '').toLowerCase() === 'draft').length,
+      totalAlbums: gallery.total,
+      totalProjects: projects.total,
+      publishedProjects: projects.items.filter(isLive).length
     };
 
     // Calculate refund statistics
@@ -462,7 +518,9 @@ const getDashboardData = async (access = null) => {
 
     return {
       stats,
-      recentActivity: getRecentActivity(transactions, contactInquiries, enrollments, users),
+      recentActivity: getRecentActivity(transactions, contactInquiries, enrollments, users, {
+        jobApplications, projectRequests, partnerships, articles: blog.items
+      }),
       pendingActions: getPendingActions(transactions, contactInquiries, enrollments, users, jobApplications, partnerships, projectRequests, newsletterSubscriptions),
       revenueChart: getRevenueChart(transactions),
       recentPayments: transactions,

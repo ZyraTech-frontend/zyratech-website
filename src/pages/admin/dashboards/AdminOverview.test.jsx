@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
-const access = { can: () => true, canPath: () => true };
+const access = { can: () => true, canPath: () => true, isSuper: true };
 vi.mock('react-redux', () => ({ useSelector: (fn) => fn({ auth: { user: { firstName: 'Yaw' } } }) }));
 vi.mock('../../../hooks/useAdminAccess', () => ({ useAdminAccess: () => access }));
 vi.mock('../../../components/states/useDelayedLoading', () => ({ default: () => true, LOADING_DELAY_MS: 0, LOADING_MIN_MS: 0 }));
@@ -40,6 +40,7 @@ const renderPage = () => render(<MemoryRouter><AdminOverview /></MemoryRouter>);
 describe('AdminOverview dashboard', () => {
   beforeEach(() => {
     access.can = () => true;
+    access.isSuper = true;
     getDashboardData.mockReset().mockResolvedValue(dashboard);
     getAnalyticsDashboard.mockReset().mockResolvedValue(analytics);
   });
@@ -62,8 +63,11 @@ describe('AdminOverview dashboard', () => {
 
   it('hides money for admins without payment access', async () => {
     access.can = (k) => k === 'enrollments';
+    access.isSuper = false;
+    access.canPath = (p) => p === '/admin/course-applications' || p === '/admin/dashboard';
     renderPage();
-    expect(await screen.findByText('Course applications')).toBeTruthy();
+    expect((await screen.findAllByText('Course applications')).length).toBeGreaterThan(0);
+    expect(screen.getByText('Your pages')).toBeTruthy();
     expect(screen.queryByText('Total revenue')).toBeNull();
     expect(getAnalyticsDashboard).not.toHaveBeenCalled();
   });

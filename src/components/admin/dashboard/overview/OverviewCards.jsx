@@ -381,3 +381,26 @@ export const RecentActivityCard = ({ items }) => (
     )}
   </Card>
 );
+
+/** Shortcuts to the pages this admin may open, grouped by section. */
+export const ShortcutsCard = ({ items }) => (
+  <Card>
+    <CardHeader title="Your pages" subtitle="Everything you can open" />
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+      {items.map((item) => {
+        const Icon = item.icon;
+        return (
+          <Link key={item.to} to={item.to} className="group flex items-center gap-3 rounded-2xl border border-gray-100 px-3 py-2.5 hover:border-[#004fa2]/25 hover:bg-[#004fa2]/[0.03] transition-colors">
+            <span className="w-8 h-8 rounded-xl bg-gray-50 text-gray-500 group-hover:text-[#004fa2] flex items-center justify-center shrink-0">
+              <Icon size={15} aria-hidden="true" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm text-gray-800 truncate">{item.label}</span>
+              <span className="block text-[11px] text-gray-400 truncate">{item.group}</span>
+            </span>
+          </Link>
+        );
+      })}
+    </div>
+  </Card>
+);
