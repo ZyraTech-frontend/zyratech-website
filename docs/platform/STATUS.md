@@ -45,7 +45,7 @@ frozen (D-022)** and is still on the older build: backend `main` `0c6e934`, fron
 - ❌ Impact admin and `/impact` data source (Q-001, C-021)
 - ❌ QA page save (Q-002, C-021)
 - ❌ Reports, user journeys, abandoned forms and website analytics show sample data (Q-009)
-- ⚠️ Analytics page and regular-admin dashboard partly use sample course data (C-024)
+- ⚠️ Analytics page partly uses sample course data (C-024); the dashboard shows real figures only (C-067)
 - ⚠️ Applications created before 2026-12-13 have no history, and all existing applications start unassigned (C-041, C-044)
 - ⚠️ Files uploaded on staging before the storage fix need a re-upload (C-045)
 

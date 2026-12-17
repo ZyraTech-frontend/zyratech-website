@@ -48,7 +48,7 @@ screen is decided by the backend permission key (see `02-users-roles.md`); the f
 | --- | --- | --- | --- | --- | --- |
 | A01 | `/admin/login` | LoginPage | `pages/admin/LoginPage.jsx` | authService, emailNotificationService |  |
 | A02 | `/admin/reset-password` | ResetPasswordPage | `pages/admin/ResetPasswordPage.jsx` | authService |  |
-| A03 | `/admin/dashboard` | AdminPage | `pages/admin/DashboardPage.jsx` | — (Redux slices / children) |  |
+| A03 | `/admin/dashboard` | AdminPage | `pages/admin/DashboardPage.jsx` | dashboardService (one overview for every admin; parts follow permissions, C-067) |  |
 | A04 | `/admin/profile` | AdminProfilePage | `pages/admin/profile/AdminProfilePage.jsx` | activityLogService, authService |  |
 | A05 | `/admin/users` | UsersPage | `pages/admin/users/UsersPage.jsx` | — (Redux slices / children) | Super admin only |
 | A06 | `/admin/users/new` | AdministratorFormPage | `pages/admin/users/AdministratorFormPage.jsx` | — (Redux slices / children) | Super admin only |

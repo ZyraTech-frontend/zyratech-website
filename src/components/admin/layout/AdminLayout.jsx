@@ -51,11 +51,11 @@ const AdminLayout = ({ children }) => {
   };
 
   return (
-    <div className="flex h-screen bg-gray-50 overflow-hidden">
+    <div className="flex h-screen bg-[#f4f6f9] overflow-hidden">
       {/* Mobile Overlay */}
       {isMobile && sidebarOpen && (
         <div
-          className="fixed inset-0 bg-black/50 z-40"
+          className="fixed inset-0 bg-gray-900/30 backdrop-blur-[1px] z-40"
           onClick={() => setSidebarOpen(false)}
         />
       )}
@@ -66,7 +66,7 @@ const AdminLayout = ({ children }) => {
           isMobile
             ? ''
             : sidebarOpen
-              ? 'w-72 transition-all duration-300'
+              ? 'w-64 transition-all duration-300'
               : 'w-0 transition-all duration-300 overflow-hidden'
         }
       >
@@ -80,7 +80,7 @@ const AdminLayout = ({ children }) => {
 
         {/* Page Content */}
         <main className="flex-1 overflow-auto">
-          <div className="p-4 md:p-6">
+          <div className="px-4 pb-6 pt-2 md:px-6 lg:px-8">
             {children}
           </div>
         </main>

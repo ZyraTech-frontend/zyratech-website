@@ -282,7 +282,6 @@ const gated = (access, key, call) =>
 
 const getDashboardData = async (access = null) => {
   try {
-    console.log('=== DASHBOARD DATA FETCH START ===');
     
     // ? CORRECT: Using direct axios calls to proper endpoints
     // Backend confirmed ALL endpoints return: { success, data: { data: [...], pagination: {...} } }
@@ -325,16 +324,15 @@ const getDashboardData = async (access = null) => {
       gated(access, 'partnerships', () => api.get('/admin/partnerships', { params: { limit: 1000 } }))
     ]);
 
-    console.log('=== API RESPONSES DEBUG ===');
-    console.log('[1/6] Users response status:', usersRes.status);
-    console.log('[2/6] Job Applications response status:', jobApplicationsRes.status);
-    console.log('[3/6] Active Jobs response status:', activeJobsRes.status);
-    console.log('[4/6] Contact Inquiries response status:', contactInquiriesRes.status);
-    console.log('[5/6] Transactions response status:', transactionsRes.status);
-    console.log('[6/8] Enrollments response status:', enrollmentsRes.status);
-    console.log('[7/9] Project Requests response status:', projectRequestsRes.status);
-    console.log('[8/9] Newsletter Subscriptions response status:', newsletterSubscriptionsRes.status);
-    console.log('[9/9] Partnerships response status:', partnershipsRes.status);
+    // Every call this admin may make failed (e.g. API down): show the error state, not zeros.
+    const settled = [usersRes, jobApplicationsRes, activeJobsRes, contactInquiriesRes, transactionsRes,
+      enrollmentsRes, projectRequestsRes, newsletterSubscriptionsRes, partnershipsRes];
+    const allowed = settled.filter((r) => !(r.status === 'rejected' && r.reason?.message === 'NO_ACCESS'));
+    if (allowed.length > 0 && allowed.every((r) => r.status === 'rejected')) {
+      const fatal = allowed[0].reason;
+      fatal.dashboardFatal = true;
+      throw fatal;
+    }
 
     // ? CORRECT: Extract data from response.data (axios wraps backend response in .data)
     const usersData = usersRes.status === 'fulfilled' ? usersRes.value.data : null;
@@ -347,17 +345,6 @@ const getDashboardData = async (access = null) => {
     const newsletterSubscriptionsData = newsletterSubscriptionsRes.status === 'fulfilled' ? newsletterSubscriptionsRes.value.data : null;
     const partnershipsData = partnershipsRes.status === 'fulfilled' ? partnershipsRes.value.data : null;
 
-    console.log('=== EXTRACTED DATA STRUCTURES ===');
-    console.log('[Users] Has data.data:', !!usersData?.data?.data, 'Length:', Array.isArray(usersData?.data?.data) ? usersData.data.data.length : 'NOT ARRAY');
-    console.log('[Job Apps] Has data.data:', !!jobAppsData?.data?.data, 'Length:', Array.isArray(jobAppsData?.data?.data) ? jobAppsData.data.data.length : 'NOT ARRAY');
-    console.log('[Active Jobs] Has data.data:', !!activeJobsData?.data?.data, 'Length:', Array.isArray(activeJobsData?.data?.data) ? activeJobsData.data.data.length : 'NOT ARRAY');
-    console.log('[Inquiries] Has data.data:', !!inquiriesData?.data?.data, 'Length:', Array.isArray(inquiriesData?.data?.data) ? inquiriesData.data.data.length : 'NOT ARRAY');
-    console.log('[Transactions] Has data.data:', !!transactionsData?.data?.data, 'Length:', Array.isArray(transactionsData?.data?.data) ? transactionsData.data.data.length : 'NOT ARRAY');
-    console.log('[Enrollments] Has data.data:', !!enrollmentsData?.data?.data, 'Length:', Array.isArray(enrollmentsData?.data?.data) ? enrollmentsData.data.data.length : 'NOT ARRAY');
-    console.log('[Project Requests] Has data.data:', !!projectRequestsData?.data?.data, 'Length:', Array.isArray(projectRequestsData?.data?.data) ? projectRequestsData.data.data.length : 'NOT ARRAY');
-    console.log('[Newsletter] Has data.data:', !!newsletterSubscriptionsData?.data?.data, 'Length:', Array.isArray(newsletterSubscriptionsData?.data?.data) ? newsletterSubscriptionsData.data.data.length : 'NOT ARRAY');
-    console.log('[Partnerships] Has data.data:', !!partnershipsData?.data?.data, 'Length:', Array.isArray(partnershipsData?.data?.data) ? partnershipsData.data.data.length : 'NOT ARRAY');
-
     // ? CORRECT: Extract arrays from nested data.data structure
     const users = Array.isArray(usersData?.data?.data) ? usersData.data.data : [];
     const jobApplications = Array.isArray(jobAppsData?.data?.data) ? jobAppsData.data.data : [];
@@ -369,25 +356,10 @@ const getDashboardData = async (access = null) => {
     const newsletterSubscriptions = Array.isArray(newsletterSubscriptionsData?.data?.data) ? newsletterSubscriptionsData.data.data : [];
     const partnerships = Array.isArray(partnershipsData?.data?.data) ? partnershipsData.data.data : [];
 
-    console.log('=== FINAL ARRAYS ===');
-    console.log('[Users]:', users.length, 'items');
-    console.log('[Job Applications]:', jobApplications.length, 'items');
-    console.log('[Active Jobs]:', activeJobs.length, 'items');
-    console.log('[Contact Inquiries]:', contactInquiries.length, 'items (status=new only)');
-    console.log('[Transactions]:', transactions.length, 'items');
-    console.log('[Enrollments]:', enrollments.length, 'items');
-    console.log('[Project Requests]:', projectRequests.length, 'items');
-    console.log('[Newsletter Subscriptions]:', newsletterSubscriptions.length, 'items');
-    console.log('[Partnerships]:', partnerships.length, 'items');
-
     // ? CORRECT: Backend filters KYC server-side - showing NOT SUBMITTED (haven't uploaded docs)
     const notSubmittedKyc = usersData?.data?.pagination?.total || 0;  // Backend filters by kycStatus=not_submitted
-    console.log('[KYC] Not Submitted KYC users (server-filtered):', notSubmittedKyc);
-    console.log('[KYC] Note: Backend filters by kycStatus=not_submitted - admins who haven\'t submitted KYC docs');
 
     // Contact Inquiries status (already filtered to NEW on server)
-    console.log('[Inquiries] NEW (unread) contact inquiries:', contactInquiries.length);
-    console.log('[Inquiries] Note: status=new means unread/pending (pending status does not exist).');
 
     // Enrollments status breakdown
     const enrollmentStatuses = enrollments.map(e => e.status);
@@ -395,9 +367,6 @@ const getDashboardData = async (access = null) => {
     enrollmentStatuses.forEach(status => {
       enrollmentStatusCounts[status] = (enrollmentStatusCounts[status] || 0) + 1;
     });
-    console.log('[Enrollments] Total enrollments:', enrollments.length);
-    console.log('[Enrollments] Status breakdown:', enrollmentStatusCounts);
-    console.log('[Enrollments] Pending enrollments:', enrollments.filter(e => e.status === 'pending').length);
 
     // Project Requests status breakdown
     const projectRequestStatuses = projectRequests.map(r => r.status);
@@ -405,10 +374,6 @@ const getDashboardData = async (access = null) => {
     projectRequestStatuses.forEach(status => {
       projectRequestStatusCounts[status] = (projectRequestStatusCounts[status] || 0) + 1;
     });
-    console.log('[Project Requests] Total project requests:', projectRequests.length);
-    console.log('[Project Requests] Status breakdown:', projectRequestStatusCounts);
-    console.log('[Project Requests] Pending project requests:', projectRequests.filter(r => r.status === 'pending').length);
-
 
     // Calculate payment metrics
     const completedPayments = transactions.filter(t => t.status === 'completed' || t.status === 'success' || t.status === 'paid');
@@ -418,8 +383,6 @@ const getDashboardData = async (access = null) => {
     
     const totalRevenue = completedPayments.reduce((sum, t) => sum + (parseFloat(t.amount) || 0), 0);
     const allRefundPayments = [...refundedPayments, ...refundingPayments];
-
-    console.log('[Payments] Total:', transactions.length, 'Completed:', completedPayments.length, 'Refunded/Refunding:', allRefundPayments.length);
 
     // Calculate comprehensive stats
     const stats = {
@@ -456,52 +419,12 @@ const getDashboardData = async (access = null) => {
       // Partnerships
       totalPartnerships: partnerships.length,
       pendingPartnerships: partnerships.filter(p => p.status === 'pending').length,
-      approvedPartnerships: partnerships.filter(p => p.status === 'approved').length
-    };
+      approvedPartnerships: partnerships.filter(p => p.status === 'approved').length,
 
-    console.log('=== CALCULATED STATS ===', stats);
-
-    // Generate system health
-    const systemHealth = {
-      apiStatus: 'healthy',
-      dbStatus: 'healthy',
-      paymentStatus: transactions.length > 0 ? 'healthy' : 'warning',
-      emailStatus: 'healthy',
-      errorCount: 0
-    };
-
-    // Generate user engagement metrics
-    const userEngagement = {
-      activeToday: Math.floor(stats.activeUsers * 0.3),
-      activeTodayTrend: 8.5,
-      newThisWeek: users.filter(u => {
-        const createdDate = new Date(u.createdAt);
-        const weekAgo = new Date();
-        weekAgo.setDate(weekAgo.getDate() - 7);
-        return createdDate >= weekAgo;
-      }).length,
-      newThisWeekTrend: 12.3,
-      avgSession: '8m 42s',
-      retentionRate: 76,
-      peakHour: '2:00 PM - 4:00 PM',
-      peakCount: Math.floor(stats.activeUsers * 0.15)
-    };
-
-    // Generate revenue breakdown
-    const revenueBreakdown = {
-      training: transactions
-        .filter(t => (t.status === 'completed' || t.status === 'success') && (t.type === 'training' || t.type === 'enrollment'))
-        .reduce((sum, t) => sum + (parseFloat(t.amount) || 0), 0),
-      jobs: transactions
-        .filter(t => (t.status === 'completed' || t.status === 'success') && t.type === 'job')
-        .reduce((sum, t) => sum + (parseFloat(t.amount) || 0), 0),
-      partnerships: transactions
-        .filter(t => (t.status === 'completed' || t.status === 'success') && t.type === 'partnership')
-        .reduce((sum, t) => sum + (parseFloat(t.amount) || 0), 0),
-      other: transactions
-        .filter(t => (t.status === 'completed' || t.status === 'success') && !['training', 'enrollment', 'job', 'partnership'].includes(t.type))
-        .reduce((sum, t) => sum + (parseFloat(t.amount) || 0), 0),
-      growth: 15.7
+      // Project requests and newsletter (server totals when the list was cut by the limit)
+      totalProjectRequests: projectRequestsData?.data?.pagination?.total ?? projectRequests.length,
+      pendingProjectRequests: projectRequests.filter(r => r.status === 'pending').length,
+      newsletterSubscribers: newsletterSubscriptionsData?.data?.pagination?.total ?? newsletterSubscriptions.length
     };
 
     // Calculate refund statistics
@@ -537,27 +460,24 @@ const getDashboardData = async (access = null) => {
       })()
     };
 
-    console.log('=== DASHBOARD DATA FETCH COMPLETE ===');
-
     return {
       stats,
       recentActivity: getRecentActivity(transactions, contactInquiries, enrollments, users),
       pendingActions: getPendingActions(transactions, contactInquiries, enrollments, users, jobApplications, partnerships, projectRequests, newsletterSubscriptions),
       revenueChart: getRevenueChart(transactions),
-      systemHealth,
-      userEngagement,
-      revenueBreakdown,
+      recentPayments: transactions,
       refundData,
       quickActions: [
         { title: 'Pending KYC', count: stats.pendingKYC || 0, path: '/admin/users', color: '#f59e0b' },
         { title: 'Job Applications', count: stats.pendingApplications || 0, path: '/admin/jobs', color: '#3b82f6' },
-        { title: 'Enrollments', count: stats.enrollments?.pending || 0, path: '/admin/training-applications', color: '#8b5cf6' },
+        { title: 'Enrollments', count: stats.enrollments?.pending || 0, path: '/admin/course-applications', color: '#8b5cf6' },
         { title: 'Payments', count: stats.pendingPayments || 0, path: '/admin/payments', color: '#10b981' },
         { title: 'Inquiries', count: stats.unreadInquiries || 0, path: '/admin/contact-inquiries', color: '#ef4444' },
         { title: 'Partnerships', count: stats.pendingPartnerships || 0, path: '/admin/partnerships', color: '#06b6d4' }
       ]
     };
   } catch (error) {
+    if (error?.dashboardFatal) throw error;
     console.error('[dashboardService] CRITICAL ERROR:', error);
     console.error('[dashboardService] Error details:', error.response?.data || error.message);
     
@@ -586,9 +506,7 @@ const getDashboardData = async (access = null) => {
       recentActivity: [],
       pendingActions: [],
       revenueChart: [],
-      systemHealth: {},
-      userEngagement: {},
-      revenueBreakdown: {},
+      recentPayments: [],
       refundData: {},
       quickActions: []
     };
@@ -598,21 +516,12 @@ const getDashboardData = async (access = null) => {
 // Analytics API - Fetch real monthly revenue data
 const getAnalyticsDashboard = async () => {
   try {
-    console.log('[Analytics API] Fetching dashboard analytics...');
     
     // Call the new analytics endpoint
     const response = await api.get('/admin/analytics/dashboard');
     
     // Extract data from response - backend returns: { success, data: { ... } }
     const analyticsData = response.data?.data || {};
-    
-    console.log('[Analytics API] Response received:', {
-      totalRevenue: analyticsData.totalRevenue,
-      monthlyTrendLength: Array.isArray(analyticsData.monthlyTrend) ? analyticsData.monthlyTrend.length : 0,
-      revenueBySource: analyticsData.revenueBySource,
-      metricsKeys: analyticsData.metrics ? Object.keys(analyticsData.metrics) : [],
-      growth: analyticsData.growth
-    });
     
     return {
       totalRevenue: analyticsData.totalRevenue || 0,
@@ -634,8 +543,9 @@ const getAnalyticsDashboard = async () => {
     console.error('[Analytics API] Error fetching analytics:', error);
     console.error('[Analytics API] Error details:', error.response?.data || error.message);
     
-    // Return empty/safe defaults
+    // Empty values, marked as failed so the page says so instead of showing GHS 0.00 as if it were real
     return {
+      failed: true,
       totalRevenue: 0,
       monthlyTrend: [],
       revenueBySource: { training: 0, projects: 0 },

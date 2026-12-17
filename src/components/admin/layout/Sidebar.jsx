@@ -1,6 +1,6 @@
 /**
  * Admin Sidebar Navigation Component
- * Modern blue-themed sidebar with collapsible menus for organized content
+ * Clean light sidebar with collapsible menus for organized content
  */
 
 import React, { useState } from 'react';
@@ -62,17 +62,17 @@ const CollapsibleMenu = ({ title, icon: Icon, children, defaultOpen = false }) =
     <div className="space-y-1">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between gap-3 px-4 py-2.5 text-blue-200 hover:bg-white/5 hover:text-white rounded-lg transition-all"
+        className="w-full flex items-center justify-between gap-3 px-3 py-2 text-[13.5px] text-gray-600 hover:bg-gray-50 hover:text-gray-900 rounded-xl transition-colors"
       >
         <div className="flex items-center gap-3">
-          <Icon size={20} />
+          <Icon size={18} className="text-gray-400" />
           <span className="font-medium">{title}</span>
         </div>
         <ChevronDown size={16} className={`transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
       </button>
       
       {isOpen && (
-        <div className="pl-2 space-y-1 border-l border-blue-400/20 ml-4">
+        <div className="pl-2 space-y-0.5 border-l border-gray-100 ml-5">
           {children}
         </div>
       )}
@@ -89,13 +89,13 @@ const SubMenuLink = ({ to, children, isActive }) => {
   return (
   <Link
     to={to}
-    className={`block px-4 py-1.5 text-sm rounded-lg transition-all ${
+    className={`block px-3 py-1.5 text-[13px] rounded-lg transition-colors ${
       isActive
-        ? 'bg-white/15 text-white font-medium'
-        : 'text-blue-200 hover:bg-white/5 hover:text-white'
+        ? 'text-[#004fa2] font-semibold bg-[#004fa2]/[0.06]'
+        : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'
     }`}
   >
-    • {children}
+    {children}
   </Link>
   );
 };
@@ -113,7 +113,7 @@ const SectionHeading = ({ title, paths, className = 'pt-4 pb-1.5' }) => {
   if (!paths.some((p) => canPath(p))) return null;
   return (
     <div className={className}>
-      <p className="px-4 text-xs font-semibold text-blue-300 uppercase tracking-wider">{title}</p>
+      <p className="px-3 text-[10.5px] font-semibold text-gray-400 uppercase tracking-[0.08em]">{title}</p>
     </div>
   );
 };
@@ -167,16 +167,16 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
   return (
     <div className={`
       ${isMobile ? 'fixed inset-y-0 left-0 z-50' : 'relative'}
-      h-screen w-72 bg-gradient-to-b from-[#004fa2] to-[#003d7a] text-white flex flex-col shadow-2xl shrink-0
+      h-screen w-64 bg-white border-r border-gray-100 text-gray-700 flex flex-col shrink-0
       transform transition-all duration-300 ease-in-out
       ${isOpen ? 'translate-x-0' : '-translate-x-full'}
       ${!isOpen && !isMobile ? 'w-0 overflow-hidden' : ''}
     `}>
       {/* Logo/Brand */}
-      <div className="px-4 py-5 md:px-6 md:py-6 border-b border-white/10">
+      <div className="px-5 py-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="bg-white rounded-lg flex items-center justify-center p-1 md:p-1.5 shrink-0 shadow-sm w-10 h-10 md:w-12 md:h-12 overflow-hidden">
+            <div className="bg-white rounded-xl border border-gray-100 flex items-center justify-center p-1 shrink-0 w-10 h-10 overflow-hidden">
               <img decoding="async"
                 src="/zyrateclogopng.webp"
                 alt="ZyraTech"
@@ -186,15 +186,15 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
               />
             </div>
             <div className="min-w-0">
-              <h1 className="text-base md:text-lg font-bold leading-tight truncate">Account Manager</h1>
-              <p className="text-blue-200 text-[10px] md:text-xs truncate mt-0.5">ZyraTech Hub</p>
+              <p className="text-[15px] font-semibold text-gray-900 leading-tight truncate">Zyra Tech Hub</p>
+              <p className="text-gray-400 text-[11px] truncate mt-0.5">Admin</p>
             </div>
           </div>
           {/* Close button - visible on mobile only */}
           {isMobile && (
             <button
               onClick={onClose}
-              className="p-1.5 text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors shrink-0 ml-2"
+              className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors shrink-0 ml-2"
               aria-label="Close menu"
             >
               <X size={20} />
@@ -204,17 +204,17 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto py-3 px-3 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-        <div className="space-y-1">
+      <nav className="flex-1 overflow-y-auto pb-3 px-3 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+        <div className="space-y-0.5">
           {/* Dashboard */}
           <GuardedLink
             to="/admin/dashboard"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/dashboard')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
+            className={`flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] transition-colors ${isActive('/admin/dashboard')
+              ? 'bg-[#004fa2] text-white shadow-sm'
+              : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 [&_svg]:text-gray-400'
               }`}
           >
-            <LayoutDashboard size={20} />
+            <LayoutDashboard size={18} />
             <span className="font-medium">Dashboard</span>
           </GuardedLink>
 
@@ -222,12 +222,12 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
           {isSuperAdmin && (
             <GuardedLink
               to="/admin/analytics"
-              className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/analytics')
-                ? 'bg-white/15 text-white'
-                : 'text-blue-200 hover:bg-white/5 hover:text-white'
+              className={`flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] transition-colors ${isActive('/admin/analytics')
+                ? 'bg-[#004fa2] text-white shadow-sm'
+                : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 [&_svg]:text-gray-400'
                 }`}
             >
-              <BarChart3 size={20} />
+              <BarChart3 size={18} />
               <span className="font-medium">Analytics</span>
             </GuardedLink>
           )}
@@ -239,34 +239,34 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
 
               <GuardedLink
                 to="/admin/tracking/website-analytics"
-                className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/tracking/website-analytics')
-                  ? 'bg-white/15 text-white'
-                  : 'text-blue-200 hover:bg-white/5 hover:text-white'
+                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] transition-colors ${isActive('/admin/tracking/website-analytics')
+                  ? 'bg-[#004fa2] text-white shadow-sm'
+                  : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 [&_svg]:text-gray-400'
                   }`}
               >
-                <Globe size={20} />
+                <Globe size={18} />
                 <span className="font-medium">Website Analytics</span>
               </GuardedLink>
 
               <GuardedLink
                 to="/admin/tracking/user-journeys"
-                className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/tracking/user-journeys')
-                  ? 'bg-white/15 text-white'
-                  : 'text-blue-200 hover:bg-white/5 hover:text-white'
+                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] transition-colors ${isActive('/admin/tracking/user-journeys')
+                  ? 'bg-[#004fa2] text-white shadow-sm'
+                  : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 [&_svg]:text-gray-400'
                   }`}
               >
-                <MousePointerClick size={20} />
+                <MousePointerClick size={18} />
                 <span className="font-medium">User Journeys</span>
               </GuardedLink>
 
               <GuardedLink
                 to="/admin/tracking/abandoned-forms"
-                className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/tracking/abandoned-forms')
-                  ? 'bg-white/15 text-white'
-                  : 'text-blue-200 hover:bg-white/5 hover:text-white'
+                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] transition-colors ${isActive('/admin/tracking/abandoned-forms')
+                  ? 'bg-[#004fa2] text-white shadow-sm'
+                  : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 [&_svg]:text-gray-400'
                   }`}
               >
-                <FileX size={20} />
+                <FileX size={18} />
                 <span className="font-medium">Abandoned Forms</span>
               </GuardedLink>
             </>
@@ -370,78 +370,78 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
 
           <GuardedLink
             to="/admin/blog"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/blog')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
+            className={`flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] transition-colors ${isActive('/admin/blog')
+              ? 'bg-[#004fa2] text-white shadow-sm'
+              : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 [&_svg]:text-gray-400'
               }`}
           >
-            <BookOpen size={20} />
+            <BookOpen size={18} />
             <span className="font-medium">Blog Articles</span>
           </GuardedLink>
 
           <GuardedLink
             to="/admin/jobs"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/jobs')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
+            className={`flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] transition-colors ${isActive('/admin/jobs')
+              ? 'bg-[#004fa2] text-white shadow-sm'
+              : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 [&_svg]:text-gray-400'
               }`}
           >
-            <Briefcase size={20} />
+            <Briefcase size={18} />
             <span className="font-medium">Job Listings</span>
           </GuardedLink>
 
           <GuardedLink
             to="/admin/gallery"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/gallery')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
+            className={`flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] transition-colors ${isActive('/admin/gallery')
+              ? 'bg-[#004fa2] text-white shadow-sm'
+              : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 [&_svg]:text-gray-400'
               }`}
           >
-            <Image size={20} />
+            <Image size={18} />
             <span className="font-medium">Gallery</span>
           </GuardedLink>
 
           <GuardedLink
             to="/admin/projects"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/projects')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
+            className={`flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] transition-colors ${isActive('/admin/projects')
+              ? 'bg-[#004fa2] text-white shadow-sm'
+              : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 [&_svg]:text-gray-400'
               }`}
           >
-            <FolderKanban size={20} />
+            <FolderKanban size={18} />
             <span className="font-medium">Projects</span>
           </GuardedLink>
 
           <GuardedLink
             to="/admin/project-requests"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/project-requests')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
+            className={`flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] transition-colors ${isActive('/admin/project-requests')
+              ? 'bg-[#004fa2] text-white shadow-sm'
+              : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 [&_svg]:text-gray-400'
               }`}
           >
-            <Inbox size={20} />
+            <Inbox size={18} />
             <span className="font-medium">Project Requests</span>
           </GuardedLink>
 
           <GuardedLink
             to="/admin/faq"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/faq')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
+            className={`flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] transition-colors ${isActive('/admin/faq')
+              ? 'bg-[#004fa2] text-white shadow-sm'
+              : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 [&_svg]:text-gray-400'
               }`}
           >
-            <HelpCircle size={20} />
+            <HelpCircle size={18} />
             <span className="font-medium">FAQ</span>
           </GuardedLink>
 
           <GuardedLink
             to="/admin/testimonials"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/testimonials')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
+            className={`flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] transition-colors ${isActive('/admin/testimonials')
+              ? 'bg-[#004fa2] text-white shadow-sm'
+              : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 [&_svg]:text-gray-400'
               }`}
           >
-            <MessageCircle size={20} />
+            <MessageCircle size={18} />
             <span className="font-medium">Testimonials</span>
           </GuardedLink>
 
@@ -450,23 +450,23 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
 
           <GuardedLink
             to="/admin/training"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/training')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
+            className={`flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] transition-colors ${isActive('/admin/training')
+              ? 'bg-[#004fa2] text-white shadow-sm'
+              : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 [&_svg]:text-gray-400'
               }`}
           >
-            <GraduationCap size={20} />
+            <GraduationCap size={18} />
             <span className="font-medium">Training Courses</span>
           </GuardedLink>
 
           <GuardedLink
             to="/admin/course-applications"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${location.pathname.startsWith('/admin/course-applications')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
+            className={`flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] transition-colors ${location.pathname.startsWith('/admin/course-applications')
+              ? 'bg-[#004fa2] text-white shadow-sm'
+              : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 [&_svg]:text-gray-400'
               }`}
           >
-            <Layers size={20} />
+            <Layers size={18} />
             <span className="font-medium">Course Applications</span>
           </GuardedLink>
 
@@ -475,23 +475,23 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
 
           <GuardedLink
             to="/admin/partnerships"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/partnerships')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
+            className={`flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] transition-colors ${isActive('/admin/partnerships')
+              ? 'bg-[#004fa2] text-white shadow-sm'
+              : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 [&_svg]:text-gray-400'
               }`}
           >
-            <Handshake size={20} />
+            <Handshake size={18} />
             <span className="font-medium">Partnership Requests</span>
           </GuardedLink>
 
           <GuardedLink
             to="/admin/contact-inquiries"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/contact-inquiries')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
+            className={`flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] transition-colors ${isActive('/admin/contact-inquiries')
+              ? 'bg-[#004fa2] text-white shadow-sm'
+              : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 [&_svg]:text-gray-400'
               }`}
           >
-            <Inbox size={20} />
+            <Inbox size={18} />
             <span className="font-medium">Contact Inquiries</span>
           </GuardedLink>
 
@@ -500,44 +500,44 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
 
           <GuardedLink
             to="/admin/payments"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/payments')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
+            className={`flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] transition-colors ${isActive('/admin/payments')
+              ? 'bg-[#004fa2] text-white shadow-sm'
+              : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 [&_svg]:text-gray-400'
               }`}
           >
-            <CreditCard size={20} />
+            <CreditCard size={18} />
             <span className="font-medium">Payments</span>
           </GuardedLink>
 
           <GuardedLink
             to="/admin/impact"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/impact')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
+            className={`flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] transition-colors ${isActive('/admin/impact')
+              ? 'bg-[#004fa2] text-white shadow-sm'
+              : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 [&_svg]:text-gray-400'
               }`}
           >
-            <TrendingUp size={20} />
+            <TrendingUp size={18} />
             <span className="font-medium">Impact Stories</span>
           </GuardedLink>
 
           <GuardedLink
             to="/admin/newsletter"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/newsletter')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
+            className={`flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] transition-colors ${isActive('/admin/newsletter')
+              ? 'bg-[#004fa2] text-white shadow-sm'
+              : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 [&_svg]:text-gray-400'
               }`}
           >
-            <Mail size={20} />
+            <Mail size={18} />
             <span className="font-medium">Newsletter</span>
           </GuardedLink>
 <GuardedLink
             to="/admin/newsletter/templates"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/newsletter/templates')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
+            className={`flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] transition-colors ${isActive('/admin/newsletter/templates')
+              ? 'bg-[#004fa2] text-white shadow-sm'
+              : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 [&_svg]:text-gray-400'
               }`}
           >
-            <Mail size={20} />
+            <Mail size={18} />
             <span className="font-medium">Email Templates</span>
           </GuardedLink>
 
@@ -548,45 +548,45 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
 
               <GuardedLink
                 to="/admin/users"
-                className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/users')
-                  ? 'bg-white/15 text-white'
-                  : 'text-blue-200 hover:bg-white/5 hover:text-white'
+                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] transition-colors ${isActive('/admin/users')
+                  ? 'bg-[#004fa2] text-white shadow-sm'
+                  : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 [&_svg]:text-gray-400'
                   }`}
               >
-                <Users size={20} />
+                <Users size={18} />
                 <span className="font-medium">Administrators</span>
               </GuardedLink>
 
               <GuardedLink
                 to="/admin/settings"
-                className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/settings')
-                  ? 'bg-white/15 text-white'
-                  : 'text-blue-200 hover:bg-white/5 hover:text-white'
+                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] transition-colors ${isActive('/admin/settings')
+                  ? 'bg-[#004fa2] text-white shadow-sm'
+                  : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 [&_svg]:text-gray-400'
                   }`}
               >
-                <Settings size={20} />
+                <Settings size={18} />
                 <span className="font-medium">Settings</span>
               </GuardedLink>
 
               <GuardedLink
                 to="/admin/activity-logs"
-                className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/activity-logs')
-                  ? 'bg-white/15 text-white'
-                  : 'text-blue-200 hover:bg-white/5 hover:text-white'
+                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] transition-colors ${isActive('/admin/activity-logs')
+                  ? 'bg-[#004fa2] text-white shadow-sm'
+                  : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 [&_svg]:text-gray-400'
                   }`}
               >
-                <ClipboardList size={20} />
+                <ClipboardList size={18} />
                 <span className="font-medium">Activity Logs</span>
               </GuardedLink>
 
               <GuardedLink
                 to="/admin/reports"
-                className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/reports')
-                  ? 'bg-white/15 text-white'
-                  : 'text-blue-200 hover:bg-white/5 hover:text-white'
+                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] transition-colors ${isActive('/admin/reports')
+                  ? 'bg-[#004fa2] text-white shadow-sm'
+                  : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 [&_svg]:text-gray-400'
                   }`}
               >
-                <FileBarChart size={20} />
+                <FileBarChart size={18} />
                 <span className="font-medium">Reports</span>
               </GuardedLink>
             </>
@@ -595,35 +595,37 @@ const Sidebar = ({ isOpen, onClose, isMobile }) => {
       </nav>
 
       {/* User Info & Logout */}
-      <div className="border-t border-blue-500/30 p-3">
-        <div className="flex items-center gap-3 mb-3">
+      <div className="p-3">
+        <div className="flex items-center gap-3 rounded-2xl bg-gray-50 p-2.5">
           {normalizeAvatarUrl(avatarUrl || user?.avatar) && !avatarLoadError ? (
             <img
               key={normalizeAvatarUrl(avatarUrl || user?.avatar)}
               src={normalizeAvatarUrl(avatarUrl || user?.avatar)}
               alt="Profile"
-              className="w-9 h-9 rounded-full object-cover border border-white/20 shrink-0"
+              className="w-9 h-9 rounded-full object-cover shrink-0"
               onError={() => setAvatarLoadError(true)}
             />
           ) : (
-            <div className="w-9 h-9 rounded-full bg-blue-600 flex items-center justify-center font-bold text-white text-xs shrink-0">
+            <div className="w-9 h-9 rounded-full bg-[#004fa2] flex items-center justify-center font-semibold text-white text-xs shrink-0">
               {((user?.firstName?.[0] || '') + (user?.lastName?.[0] || '')) || 'AU'}
             </div>
           )}
           <div className="min-w-0 flex-1">
-            <div className="text-sm font-semibold truncate text-white">
+            <div className="text-[13px] font-semibold truncate text-gray-900">
               {(user?.firstName && user?.lastName) ? `${user.firstName} ${user.lastName}`.trim() : (user?.name || user?.email || 'Admin')}
             </div>
-            <div className="text-xs text-blue-200 capitalize truncate">{user?.role?.replace(/_/g, ' ')}</div>
+            <div className="text-[11px] text-gray-400 capitalize truncate">{user?.role?.replace(/_/g, ' ')}</div>
           </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            aria-label="Log out"
+            title="Log out"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors shrink-0"
+          >
+            <LogOut size={16} />
+          </button>
         </div>
-        <button
-          onClick={handleLogout}
-          className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-red-600/90 hover:bg-red-600 text-white rounded-lg transition text-sm font-medium"
-        >
-          <LogOut size={16} />
-          Logout
-        </button>
       </div>
     </div>
   );

@@ -1,0 +1,173 @@
+/**
+ * Admin dashboard - one clean overview for every admin.
+ * Each section shows only when this admin may see it (useAdminAccess, D-023); the server still checks.
+ * Real figures only: anything the API does not give is hidden, never made up.
+ */
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSelector } from 'react-redux';
+import { Briefcase, CalendarDays, FolderKanban, GraduationCap, Handshake, Mail, RefreshCw } from 'lucide-react';
+
+import dashboardService from '../../../services/dashboardService';
+import { useAdminAccess } from '../../../hooks/useAdminAccess';
+import { DelayedSkeleton, ErrorState, SkeletonBox } from '../../../components/states';
+import {
+  AttentionCard, CountTile, RecentActivityCard, RecentPaymentsCard, RevenueHeroCard,
+  RevenueSourcesCard, RevenueTrendCard, ThisMonthCard,
+} from '../../../components/admin/dashboard/overview/OverviewCards';
+import { attentionItems, greetingFor, monthOverMonth, recentPayments } from '../../../utils/dashboardOverview';
+
+const OverviewSkeleton = () => (
+  <div className="space-y-5" role="status" aria-busy="true">
+    <span className="sr-only">Loading the dashboard…</span>
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <SkeletonBox className="lg:col-span-4 h-72 rounded-3xl" />
+      <SkeletonBox className="lg:col-span-5 h-72 rounded-3xl" />
+      <SkeletonBox className="lg:col-span-3 h-72 rounded-3xl" />
+    </div>
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+      {[0, 1, 2, 3].map((i) => <SkeletonBox key={i} className="h-36 rounded-3xl" />)}
+    </div>
+    <SkeletonBox className="h-72 rounded-3xl" />
+  </div>
+);
+
+const AdminOverview = ({ user: propUser }) => {
+  const authUser = useSelector((state) => state.auth.user);
+  const user = authUser || propUser;
+  const access = useAdminAccess();
+  const { can, canPath } = access;
+  const seesMoney = can('transactions');
+
+  const [data, setData] = useState(null);
+  const [analytics, setAnalytics] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState(null);
+
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      const [d, a] = await Promise.all([
+        dashboardService.getDashboardData(access),
+        seesMoney ? dashboardService.getAnalyticsDashboard() : Promise.resolve(null),
+      ]);
+      setData(d);
+      setAnalytics(a);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setLoading(false);
+    }
+  }, [access, seesMoney]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const refresh = async () => {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  };
+
+  const stats = data?.stats || {};
+  const firstName = user?.firstName || user?.name?.split(' ')[0] || 'Admin';
+  const today = new Date();
+  const mom = monthOverMonth(analytics?.monthlyTrend);
+  const payments = useMemo(() => recentPayments(data?.recentPayments, 6), [data]);
+  const attention = useMemo(() => attentionItems(stats, can), [stats, can]);
+  const refunds = data?.refundData
+    ? { amount: data.refundData.totalRefundAmount || 0, count: data.refundData.totalRefunds || 0, pending: data.refundData.pendingRefunds || 0 }
+    : null;
+
+  // Count tiles: only real counts, only for sections this admin may open.
+  const tiles = [
+    can('enrollments') && { label: 'Course applications', value: stats.enrollments?.total, sub: `${stats.enrollments?.approved || 0} approved`, icon: GraduationCap, to: '/admin/course-applications' },
+    can('jobs') && { label: 'Open job listings', value: stats.activeJobs, sub: can('job_applications') ? `${stats.pendingApplications || 0} applications to review` : null, icon: Briefcase, to: '/admin/jobs' },
+    can('projects') && { label: 'Project requests', value: stats.totalProjectRequests, sub: `${stats.pendingProjectRequests || 0} new`, icon: FolderKanban, to: '/admin/project-requests' },
+    can('partnerships') && { label: 'Partnership requests', value: stats.totalPartnerships, sub: `${stats.pendingPartnerships || 0} waiting`, icon: Handshake, to: '/admin/partnerships' },
+    can('content') && { label: 'Newsletter subscribers', value: stats.newsletterSubscribers, sub: null, icon: Mail, to: '/admin/newsletter' },
+  ].filter(Boolean).slice(0, 4);
+
+  const analyticsFailed = !!analytics?.failed;
+
+  return (
+    <div className="max-w-[1480px] mx-auto pb-10">
+      {/* Greeting */}
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
+        <div>
+          <p className="text-sm text-gray-400">{greetingFor(today)}</p>
+          <h1 className="text-[28px] sm:text-[32px] leading-tight font-semibold text-gray-900 tracking-tight">
+            Welcome back, <span className="font-normal text-gray-400">{firstName}</span>
+          </h1>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-2 bg-white rounded-full px-4 py-2 text-sm text-gray-600 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+            <CalendarDays size={15} className="text-gray-400" aria-hidden="true" />
+            {today.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}
+          </span>
+          <button
+            type="button"
+            onClick={refresh}
+            disabled={refreshing || loading}
+            className="inline-flex items-center gap-2 bg-[#004fa2] hover:bg-[#003d7a] text-white rounded-full px-4 py-2 text-sm font-medium transition-colors disabled:opacity-60"
+          >
+            <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} aria-hidden="true" />
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      {loading ? (
+        <DelayedSkeleton><OverviewSkeleton /></DelayedSkeleton>
+      ) : error ? (
+        <div className="bg-white rounded-3xl">
+          <ErrorState error={error} onRetry={() => { setLoading(true); load(); }} />
+        </div>
+      ) : (
+        <div className="space-y-5">
+          {seesMoney && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div className="lg:col-span-4 space-y-5">
+                <RevenueHeroCard
+                  total={analytics?.totalRevenue ?? stats.totalRevenue}
+                  paidCount={analytics?.metrics?.successfulPayments ?? stats.completedPayments}
+                  failed={analyticsFailed}
+                  linkTo="/admin/payments"
+                />
+                <ThisMonthCard thisMonth={mom.thisMonth} pct={mom.pct} failed={analyticsFailed} />
+              </div>
+              <div className="lg:col-span-5">
+                <RevenueTrendCard
+                  trend={analytics?.monthlyTrend}
+                  failed={analyticsFailed}
+                  linkTo={canPath('/admin/analytics') ? '/admin/analytics' : null}
+                />
+              </div>
+              <div className="lg:col-span-3">
+                <RevenueSourcesCard bySource={analytics?.revenueBySource} refunds={refunds} failed={analyticsFailed} linkTo="/admin/payments" />
+              </div>
+            </div>
+          )}
+
+          {tiles.length > 0 && (
+            <div className={`grid grid-cols-2 ${tiles.length >= 4 ? 'lg:grid-cols-4' : tiles.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2'} gap-5`}>
+              {tiles.map((t) => <CountTile key={t.label} {...t} />)}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div className="lg:col-span-8">
+              {seesMoney
+                ? <RecentPaymentsCard rows={payments} linkTo="/admin/payments" />
+                : <RecentActivityCard items={(data?.recentActivity || []).filter((a) => a.type !== 'payment').slice(0, 6)} />}
+            </div>
+            <div className="lg:col-span-4">
+              <AttentionCard items={attention} />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default AdminOverview;

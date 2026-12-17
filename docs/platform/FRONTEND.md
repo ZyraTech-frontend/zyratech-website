@@ -94,5 +94,6 @@ Image helpers: `optimize-images`, `webp-migration`.
 ## Clean-up items in this repo
 
 Stray files in the root (build logs, `temp_*.jsx`, `update*.py`, `.bak`) — C-017. Dead service functions — C-007.
-Token logging in `api.js` — C-014. Admin Analytics and the regular-admin dashboard still read course figures from
-`src/data/trainingCourses.js` (sample data), not the API — C-024.
+Token logging in `api.js` — C-014. Admin Analytics still reads course figures from
+`src/data/trainingCourses.js` (sample data), not the API — C-024. The dashboard (`pages/admin/dashboards/AdminOverview.jsx`,
+cards in `components/admin/dashboard/overview/`, helpers in `utils/dashboardOverview.js`) uses real figures only — C-067.

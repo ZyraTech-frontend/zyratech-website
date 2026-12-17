@@ -80,39 +80,39 @@ const Header = ({ onMenuClick, sidebarOpen }) => {
   };
 
   return (
-    <header className="bg-white border-b border-gray-100 sticky top-0 z-40">
-      <div className="px-4 lg:px-8 py-4">
-        {/* Top Row: Search, Avatar, Notifications */}
-        <div className="flex items-center justify-between mb-3">
+    <header className="bg-[#f4f6f9]/85 backdrop-blur sticky top-0 z-40">
+      <div className="px-4 md:px-6 lg:px-8 py-3.5">
+        {/* Top Row: Search, Avatar */}
+        <div className="flex items-center justify-between">
           {/* Left: Hamburger + Search Bar */}
           <div className="flex items-center gap-3 flex-1 lg:max-w-xl">
             {/* Hamburger/Toggle Menu Button - always visible */}
             <button
               onClick={onMenuClick}
-              className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
+              className="w-10 h-10 shrink-0 flex items-center justify-center bg-white text-gray-600 hover:text-[#004fa2] rounded-full shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-colors"
               aria-label={sidebarOpen ? 'Close menu' : 'Open menu'}
               title={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
             >
-              {sidebarOpen ? <PanelLeftClose size={22} /> : <PanelLeft size={22} />}
+              {sidebarOpen ? <PanelLeftClose size={18} /> : <PanelLeft size={18} />}
             </button>
 
             {/* Search Bar - Hidden on mobile, visible on desktop */}
             <div className="hidden md:block flex-1">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search anything..."
-                  className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#004fa2] focus:border-transparent text-sm"
+                  className="w-full pl-10 pr-4 py-2.5 bg-white border-0 rounded-full shadow-[0_1px_2px_rgba(16,24,40,0.04)] placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#004fa2]/30 text-sm"
                 />
               </div>
             </div>
 
             {/* Mobile Search Icon */}
-            <button className="md:hidden p-2 text-gray-600 hover:bg-gray-100 rounded-lg">
-              <Search size={22} />
+            <button className="md:hidden w-10 h-10 flex items-center justify-center bg-white text-gray-600 rounded-full shadow-[0_1px_2px_rgba(16,24,40,0.04)]" aria-label="Search">
+              <Search size={18} />
             </button>
           </div>
 
@@ -121,9 +121,9 @@ const Header = ({ onMenuClick, sidebarOpen }) => {
             <div className="relative">
               <button
                 onClick={() => setShowUserMenu(!showUserMenu)}
-                className="flex items-center gap-2 px-1 sm:px-3 py-2 hover:bg-gray-100 rounded transition-colors"
+                className="flex items-center gap-2 bg-white rounded-full pl-1 pr-2 sm:pr-3 py-1 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:shadow-[0_4px_12px_rgba(16,24,40,0.06)] transition-shadow"
               >
-                <div className="w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0 overflow-hidden">
+                <div className="w-8 h-8 bg-[#004fa2] text-white rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0 overflow-hidden">
                   {avatarUrl && !avatarLoadError ? (
                     <img
                       key={avatarUrl}
@@ -137,13 +137,13 @@ const Header = ({ onMenuClick, sidebarOpen }) => {
                   )}
                 </div>
                 <span className="hidden sm:block text-sm font-medium text-gray-900 truncate max-w-[100px] sm:max-w-none">{displayName}</span>
-                <ChevronDown size={16} className="text-gray-600" />
+                <ChevronDown size={16} className="text-gray-400" />
               </button>
 
               {/* Dropdown Menu */}
               {showUserMenu && (
-                <div className="absolute right-0 top-full mt-2 w-48 bg-white border border-gray-200 rounded shadow-lg z-50">
-                  <div className="px-4 py-3 border-b border-gray-200">
+                <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-2xl shadow-[0_12px_32px_rgba(16,24,40,0.12)] py-1.5 z-50 overflow-hidden">
+                  <div className="px-4 py-3 border-b border-gray-100">
                     <p className="text-sm font-medium text-gray-900">{displayName}</p>
                     <p className="text-xs text-gray-600">{user?.email}</p>
                   </div>
@@ -151,7 +151,7 @@ const Header = ({ onMenuClick, sidebarOpen }) => {
                   {isSuperAdmin && (
                     <Link
                       to="/admin/settings"
-                      className="flex items-center gap-2 px-4 py-2 text-gray-700 hover:bg-gray-100"
+                      className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
                     >
                       <Settings size={16} />
                       Settings
@@ -160,17 +160,17 @@ const Header = ({ onMenuClick, sidebarOpen }) => {
 
                   <Link
                     to="/admin/profile"
-                    className="flex items-center gap-2 px-4 py-2 text-gray-700 hover:bg-gray-100"
+                    className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
                   >
                     <User size={16} />
                     Profile
                   </Link>
 
-                  <div className="border-t border-gray-200"></div>
+                  <div className="border-t border-gray-100 my-1"></div>
 
                   <button
                     onClick={handleLogout}
-                    className="w-full text-left flex items-center gap-2 px-4 py-2 text-red-600 hover:bg-red-50"
+                    className="w-full text-left flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
                   >
                     <LogOut size={16} />
                     Logout
