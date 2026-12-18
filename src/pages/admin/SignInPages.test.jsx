@@ -35,18 +35,33 @@ describe('Sign-in screens (C-076)', () => {
     expect(auth.sent.find((a) => a.type === 'login').x).toEqual({ email: 'yaw.test@example.com', password: 'Secret1!' });
   });
 
-  it('sends ONE ID file named "documents" with its type, as the API expects', () => {
+  it('Ghana Card needs the front and the back; they go as "front" and "back"', () => {
     auth.state = { user: { name: 'Ama Test', role: 'admin', kycStatus: 'not_submitted' }, isAuthenticated: true, loading: false };
-    const { container } = render(<MemoryRouter><LoginPage /></MemoryRouter>);
+    render(<MemoryRouter><LoginPage /></MemoryRouter>);
     expect(screen.getByText('Verify your identity')).toBeTruthy();
-    fireEvent.click(screen.getByLabelText('Passport'));
-    const file = new File(['x'], 'passport.jpg', { type: 'image/jpeg' });
-    fireEvent.change(container.querySelector('input[type="file"]'), { target: { files: [file] } });
+    const front = new File(['x'], 'front.jpg', { type: 'image/jpeg' });
+    const back = new File(['y'], 'back.jpg', { type: 'image/jpeg' });
+    fireEvent.change(screen.getByLabelText('Front of the card'), { target: { files: [front] } });
+    fireEvent.click(screen.getByRole('button', { name: /Send for review/ }));
+    expect(screen.getByText('Add the back of your card')).toBeTruthy();
+    expect(auth.sent.find((a) => a.type === 'submitKyc')).toBeUndefined();
+    fireEvent.change(screen.getByLabelText('Back of the card'), { target: { files: [back] } });
     fireEvent.click(screen.getByRole('button', { name: /Send for review/ }));
     const fd = auth.sent.find((a) => a.type === 'submitKyc').x;
-    expect([...fd.keys()]).toEqual(['documentType', 'documents']);
-    expect(fd.get('documentType')).toBe('passport');
-    expect(fd.getAll('documents')).toHaveLength(1);
+    expect([...fd.keys()]).toEqual(['documentType', 'front', 'back']);
+    expect(fd.get('documentType')).toBe('national_id');
+    expect(fd.get('back').name).toBe('back.jpg');
+  });
+
+  it('a passport needs only the photo page', () => {
+    auth.state = { user: { name: 'Ama Test', role: 'admin', kycStatus: 'not_submitted' }, isAuthenticated: true, loading: false };
+    render(<MemoryRouter><LoginPage /></MemoryRouter>);
+    fireEvent.click(screen.getByLabelText('Passport'));
+    expect(screen.queryByLabelText('Back of the card')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Passport photo page'), { target: { files: [new File(['x'], 'p.jpg', { type: 'image/jpeg' })] } });
+    fireEvent.click(screen.getByRole('button', { name: /Send for review/ }));
+    const fd = auth.sent.find((a) => a.type === 'submitKyc').x;
+    expect([...fd.keys()]).toEqual(['documentType', 'front']);
   });
 
   it('first sign-in checks the same password rules as the API (lowercase too)', () => {

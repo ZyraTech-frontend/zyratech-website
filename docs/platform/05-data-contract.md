@@ -122,7 +122,8 @@ Generated 2026-12-13. Type ending `?` = optional. Attributes shortened.
 | `user` | `User` | @relation(fields: [userId], references: [id], onDelete: Cascade) |
 | `userId` | `String` | @unique |
 | `documentType` | `String` | // national_id \| passport \| drivers_license |
-| `documentUrl` | `String` |  |
+| `documentUrl` | `String` | front of the card, or the passport photo page |
+| `documentBackUrl` | `String?` | back of the card; required for `national_id` and `drivers_license` (C-078, migration `20270210000000_kyc_document_back`) |
 | `status` | `String` | @default("pending") |
 | `reviewNotes` | `String?` |  |
 | `createdAt` | `DateTime` | @default(now()) |

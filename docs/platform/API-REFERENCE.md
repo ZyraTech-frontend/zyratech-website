@@ -49,7 +49,7 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | GET | `/auth/me` | Any admin | `getCurrentUser` |
 | POST | `/auth/logout` | Public | `logout` |
 | POST | `/auth/change-password` | Any admin | `changePassword` |
-| POST | `/auth/submit-kyc` | Any admin | `submitKyc` |
+| POST | `/auth/submit-kyc` | Any admin | `submitKyc`: multipart `documentType` + `front` + `back` (back required for `national_id` and `drivers_license`; the old single `documents` field counts as the front) |
 | GET | `/auth/check-permission/:permission` | Any admin | `checkPermission` |
 | PUT | `/auth/profile` | Any admin | `updateProfile` |
 | POST | `/auth/profile/avatar` | Any admin | `uploadAvatar` |
@@ -72,6 +72,8 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | PUT | `/admin/users/:userId/permissions` | Super admin | `updatePermissions` |
 | PUT | `/admin/users/:userId/activate` | Super admin | `activateUser` |
 | PUT | `/admin/users/:userId/deactivate` | Super admin | `deactivateUser` |
+| GET | `/admin/users/:userId/kyc` | Super admin | `getKyc`: `document.front` / `document.back` links (expire after 15 min), `twoSided`, status, review note (Q-012) |
+| PUT | `/admin/users/:userId/kyc` | Super admin, not on yourself | `reviewKyc`: body `{ decision: 'verified' \| 'rejected', reason }`; reason required to reject; 409 if no ID uploaded (Q-012) |
 | DELETE | `/admin/users/:userId` | Super admin | `deleteUser` |
 
 ## Training courses
