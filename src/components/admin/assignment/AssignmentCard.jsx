@@ -55,8 +55,8 @@ const AssignmentCard = ({ kind, recordId }) => {
   const when = rec.assignedAt ? new Date(rec.assignedAt).toLocaleString() : null;
 
   return (
-    <section aria-label="Assignment" className="bg-white rounded-xl border border-gray-200 p-5 mt-6">
-      <h3 className="text-sm font-semibold text-gray-900 mb-3">Assigned to</h3>
+    <section aria-label="Assignment" className="bg-white rounded-3xl p-6 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+      <h3 className="text-[15px] font-semibold text-gray-900 mb-3">Assigned to</h3>
       <div className="flex flex-wrap items-center gap-4">
         <AssignedTo name={rec.assignedToName} avatar={rec.assignedToAvatar} size={28} />
         {rec.assignedToName && rec.assignedByName && when && (
@@ -67,8 +67,8 @@ const AssignmentCard = ({ kind, recordId }) => {
       </div>
       <div className="flex flex-wrap items-center gap-3 mt-4">
         <AssigneeSelect kind={kind} value={choice} onChange={setChoice} allowClear disabled={busy} placeholder="Change assignment..." />
-        <button type="button" onClick={save} disabled={!choice || busy} className="px-3 py-2 rounded-lg bg-[#004fa2] text-white text-sm font-medium disabled:opacity-50">
-          {busy ? 'Saving...' : 'Save'}
+        <button type="button" onClick={save} disabled={!choice || busy} className="rounded-full bg-[#004fa2] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#003f82] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/90 disabled:opacity-50">
+          {busy ? 'Saving…' : 'Save'}
         </button>
         {message && (
           <span role="status" className={`text-sm ${message.error ? 'text-red-600' : 'text-green-600'}`}>
