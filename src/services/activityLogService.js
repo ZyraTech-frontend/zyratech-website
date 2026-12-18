@@ -35,8 +35,8 @@ const transformLog = (backendLog) => {
         user: {
             id: backendLog.userId || 'SYSTEM',
             name: backendLog.user?.name || 'System',
-            email: backendLog.user?.email || 'system@zyratechhub.com',
-            role: 'Admin',
+            email: backendLog.user?.email || null,
+            role: backendLog.user?.role || null,
             avatar: backendLog.user?.avatar || backendLog.user?.profilePicture || null
         },
         description: generateDescription(backendLog),
@@ -89,6 +89,7 @@ const mapActionToType = (action) => {
     const mapping = {
         'LOGIN': 'login',
         'LOGOUT': 'logout',
+        'LOGIN_FAILED': 'login_failed',
         'CHANGE_PASSWORD': 'password_reset',
         'UPDATE_USER': 'user_updated',
         'ACTIVATE_USER': 'user_created',
@@ -125,8 +126,19 @@ const getSeverityFromAction = (action) => {
 /**
  * Generate human-readable description from backend log
  */
+const PLAIN_ACTIONS = {
+    LOGIN: 'signed in',
+    LOGOUT: 'signed out',
+    LOGIN_FAILED: 'failed to sign in',
+    CHANGE_PASSWORD: 'changed their password',
+    UPDATE_PERMISSIONS: "changed an administrator's access",
+    DEACTIVATE_USER: 'deactivated an administrator',
+    ACTIVATE_USER: 'reactivated an administrator',
+};
+
 const generateDescription = (log) => {
     const user = log.user?.name || 'System';
+    if (PLAIN_ACTIONS[log.action]) return `${user} ${PLAIN_ACTIONS[log.action]}`;
     const entity = (log.entity || '').replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
     const verbs = { CREATE: 'created', UPDATE: 'edited', DELETE: 'deleted' };
     const verb = verbs[String(log.action).split('_')[0]];

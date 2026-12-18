@@ -1,323 +1,207 @@
-﻿import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Mail, Phone, Calendar, Send, RefreshCw, Copy, Check } from 'lucide-react';
+﻿/**
+ * Contact inquiry details (admin) - C-073 redesign: the message, the reply box and the contact card.
+ * Reply = POST /admin/contact-inquiries/:id/reply (emails the sender and marks it replied).
+ * Five states: loading (delayed skeleton), error (Try again), not found, populated, offline (global banner).
+ */
+import React, { useCallback, useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
-import { addNotification } from '../../../store/slices/uiSlice';
-import contactInquiryService, { INQUIRY_STATUS } from '../../../services/contactInquiryService';
-import emailNotificationService from '../../../services/emailNotificationService';
+import {
+  CalendarDays, CheckCircle2, Hash, Mail, MailOpen, MessageSquareText, Phone, SearchX, Send, Tag, Trash2,
+} from 'lucide-react';
+import { addNotification, openConfirmDialog } from '../../../store/slices/uiSlice';
+import contactInquiryService from '../../../services/contactInquiryService';
+import { useAuth } from '../../../hooks/useAuth';
+import { canAccessFeature, isSuperAdmin } from '../../../utils/permissionHelper';
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
-
 import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
+import { Card, CardHeader } from '../../../components/admin/dashboard/overview/OverviewCards';
+import {
+  Avatar, BackLink, Button, CopyChip, Field, PageHeader, Pill,
+} from '../../../components/admin/ui/AdminKit';
+import { INQUIRY_STATUS, subjectText } from '../../../components/admin/inbox/inboxConfig';
+
+const when = (d) => (d ? new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
+const NO_ACCESS = 'You need the Messages permission';
+
 const ContactInquiryDetailsPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const { userPermissions, userRole } = useAuth();
+  const canManage = isSuperAdmin(userRole) || canAccessFeature(userPermissions, userRole, 'messages');
+
   const [inquiry, setInquiry] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
-  const [updating, setUpdating] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [status, setStatus] = useState('');
-  const [response, setResponse] = useState('');
+  const [reply, setReply] = useState('');
+  const [sending, setSending] = useState(false);
+  const [sentNow, setSentNow] = useState(null);
 
-  // Fetch inquiry details
-  const fetchInquiry = async () => {
+  const load = useCallback(async () => {
     setLoadError(null);
     setLoading(true);
     try {
-      const data = await contactInquiryService.getInquiryById(id);
-      setInquiry(data);
-      setStatus(data.status || 'new');
-      setResponse(data.response || '');
-    } catch (error) {
-      setLoadError(error);
-      console.error('Failed to fetch inquiry:', error);
-      dispatch(addNotification({
-        message: 'Failed to load inquiry details',
-        type: 'error'
-      }));
-      setTimeout(() => navigate('/admin/contact-inquiries'), 2000);
+      setInquiry(await contactInquiryService.getInquiryById(id));
+    } catch (err) {
+      if (err?.response?.status === 404) setInquiry(null);
+      else setLoadError(err);
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchInquiry();
   }, [id]);
 
-  // Update inquiry
-  const handleUpdate = async () => {
-    if (!response.trim()) {
-      dispatch(addNotification({
-        message: 'Please enter a response message',
-        type: 'warning'
-      }));
-      return;
-    }
+  useEffect(() => { load(); }, [load]);
 
-    setUpdating(true);
+  const setStatus = async (status) => {
     try {
-      const updated = await contactInquiryService.replyToInquiry(id, response);
-      setInquiry(updated);
+      await contactInquiryService.setStatus(id, status);
+      setInquiry((prev) => ({ ...prev, status }));
+    } catch (err) {
+      dispatch(addNotification({ type: 'error', message: err.response?.data?.message || "Couldn't update the message" }));
+    }
+  };
 
-      dispatch(addNotification({
-        message: 'Reply sent successfully and inquiry status updated',
-        type: 'success'
-      }));
-    } catch (error) {
-      console.error('Failed to update inquiry:', error);
-      dispatch(addNotification({
-        message: error.response?.data?.message || 'Failed to send reply',
-        type: 'error'
-      }));
+  const send = async () => {
+    if (!reply.trim()) return;
+    setSending(true);
+    try {
+      const updated = await contactInquiryService.replyToInquiry(id, reply.trim());
+      setInquiry((prev) => ({ ...prev, ...(updated || {}), status: 'replied' }));
+      setSentNow({ text: reply.trim(), at: new Date().toISOString() });
+      setReply('');
+      dispatch(addNotification({ type: 'success', message: `Reply emailed to ${inquiry.email}` }));
+    } catch (err) {
+      dispatch(addNotification({ type: 'error', message: err.response?.data?.message || "Couldn't send the reply" }));
     } finally {
-      setUpdating(false);
+      setSending(false);
     }
   };
 
-  // Copy email to clipboard
-  const copyEmail = () => {
-    if (inquiry?.email) {
-      navigator.clipboard.writeText(inquiry.email);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
+  const remove = () => {
+    dispatch(openConfirmDialog({
+      title: 'Delete message',
+      message: `Delete the message from ${inquiry.name}? This can't be undone.`,
+      isDangerous: true,
+      confirmText: 'Delete',
+      onConfirm: async () => {
+        try {
+          await contactInquiryService.deleteInquiry(id);
+          dispatch(addNotification({ type: 'success', message: 'Message deleted' }));
+          navigate('/admin/contact-inquiries');
+        } catch (err) {
+          dispatch(addNotification({ type: 'error', message: err.response?.data?.message || "Couldn't delete the message" }));
+        }
+      },
+    }));
   };
 
-  // Format date
-  const formatDate = (dateString) => {
-    if (!dateString) return 'N/A';
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
-  };
+  const back = <BackLink to="/admin/contact-inquiries" label="All messages" />;
 
-  // Get status badge color
-  const getStatusColor = (statusValue) => {
-    switch (statusValue) {
-      case 'new':
-        return 'bg-blue-100 text-blue-800';
-      case 'read':
-        return 'bg-yellow-100 text-yellow-800';
-      case 'replied':
-        return 'bg-green-100 text-green-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
-    }
-  }
-
-  if (loading) {
-      return (
-          <AdminLayout>
-              <DelayedSkeleton><SkeletonDetail /></DelayedSkeleton>
-          </AdminLayout>
-      );
-  }
-
-  if (loadError) {
-      return (
-          <AdminLayout>
-              <ErrorState error={loadError} onRetry={() => fetchInquiry()} />
-          </AdminLayout>
-      );
-  }
-
+  if (loading) return <AdminLayout><div className="max-w-[1480px] space-y-5">{back}<DelayedSkeleton><SkeletonDetail /></DelayedSkeleton></div></AdminLayout>;
+  if (loadError) return <AdminLayout><div className="max-w-[1480px] space-y-5">{back}<div className="bg-white rounded-3xl"><ErrorState error={loadError} onRetry={load} /></div></div></AdminLayout>;
   if (!inquiry) {
     return (
       <AdminLayout>
-        <div className="text-center py-12">
-          <p className="text-gray-600">Inquiry not found</p>
+        <div className="max-w-[1480px] space-y-5">
+          {back}
+          <div className="bg-white rounded-3xl px-6 py-14 text-center">
+            <SearchX className="mx-auto text-gray-300" size={36} aria-hidden="true" />
+            <p className="mt-3 font-medium text-gray-900">Message not found</p>
+            <p className="text-sm text-gray-500 mt-1">It may have been deleted.</p>
+          </div>
         </div>
       </AdminLayout>
     );
   }
 
+  const status = inquiry.status || 'new';
+  const replied = status === 'replied';
+
   return (
     <AdminLayout>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => navigate('/admin/contact-inquiries')}
-            className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-          >
-            <ArrowLeft size={20} className="text-gray-600" />
-          </button>
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">Inquiry Details</h1>
-            <p className="text-gray-600 mt-1">ID: {inquiry.id}</p>
-          </div>
+      <PageHeader
+        back={back}
+        eyebrow={<><Pill config={INQUIRY_STATUS[status] || INQUIRY_STATUS.new} /><span className="text-sm text-gray-400">{subjectText(inquiry.subject)}</span></>}
+        title={`Message from ${inquiry.name || 'a visitor'}`}
+        subtitle={`Sent ${when(inquiry.createdAt)}`}
+        actions={(
+          <>
+            {status === 'new' && <Button icon={MailOpen} onClick={() => setStatus('read')} disabled={!canManage} title={!canManage ? NO_ACCESS : undefined}>Mark as read</Button>}
+            {status === 'read' && <Button icon={Mail} onClick={() => setStatus('new')} disabled={!canManage} title={!canManage ? NO_ACCESS : undefined}>Mark as new</Button>}
+            <Button variant="danger" icon={Trash2} onClick={remove} disabled={!canManage} title={!canManage ? NO_ACCESS : undefined}>Delete</Button>
+          </>
+        )}
+      />
+
+      <div className="max-w-[1480px] grid grid-cols-1 lg:grid-cols-12 gap-5 pb-8">
+        <div className="lg:col-span-8 space-y-5">
+          <Card className="p-6">
+            <div className="flex items-start gap-3">
+              <Avatar name={inquiry.name} />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm"><span className="font-medium text-gray-900">{inquiry.name}</span> <span className="text-gray-400">&lt;{inquiry.email}&gt;</span></p>
+                <p className="text-xs text-gray-400">{when(inquiry.createdAt)}</p>
+                <p className="mt-4 whitespace-pre-line break-words text-[15px] leading-relaxed text-gray-800">{inquiry.message}</p>
+              </div>
+            </div>
+          </Card>
+
+          {sentNow && (
+            <Card className="p-6 bg-[#004fa2]/[0.04]">
+              <p className="flex items-center gap-2 text-sm font-medium text-[#004fa2]"><CheckCircle2 size={16} aria-hidden="true" />Your reply was emailed · {when(sentNow.at)}</p>
+              <p className="mt-3 whitespace-pre-line break-words text-sm text-gray-700">{sentNow.text}</p>
+            </Card>
+          )}
+
+          <Card className="p-6">
+            <CardHeader
+              title={replied ? 'Send another reply' : 'Reply'}
+              subtitle={`Goes by email to ${inquiry.email} and marks the message as replied`}
+              icon={MessageSquareText}
+            />
+            {replied && !sentNow && (
+              <p className="mb-4 rounded-2xl bg-gray-50 px-4 py-3 text-sm text-gray-500">This message was already answered. Earlier replies are in the team mailbox; the admin doesn't keep a copy yet.</p>
+            )}
+            <label className="block">
+              <span className="sr-only">Reply message</span>
+              <textarea
+                value={reply}
+                onChange={(e) => setReply(e.target.value)}
+                rows={7}
+                disabled={!canManage}
+                placeholder={`Hi ${String(inquiry.name || '').split(' ')[0] || 'there'},\n\nThanks for getting in touch…`}
+                className="w-full resize-y rounded-2xl border border-gray-200 px-4 py-3 text-sm leading-relaxed outline-none focus:border-[#004fa2]/40 focus:ring-2 focus:ring-[#004fa2]/15 disabled:bg-gray-50"
+              />
+            </label>
+            <div className="mt-3 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
+              <p className="text-xs text-gray-400">{reply.trim().length ? `${reply.trim().length} characters` : 'Write your reply above'}</p>
+              <Button variant="primary" icon={Send} loading={sending} onClick={send} disabled={!canManage || !reply.trim() || sending} title={!canManage ? NO_ACCESS : undefined}>
+                {sending ? 'Sending…' : 'Send reply'}
+              </Button>
+            </div>
+          </Card>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Main Content */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Inquiry Information */}
-            <div className="bg-white rounded-lg border border-gray-200 p-6 space-y-4">
-              <h2 className="text-lg font-semibold text-gray-900">Inquiry Information</h2>
-
-              {/* Name */}
-              <div>
-                <label className="text-sm font-medium text-gray-700 block mb-1">Full Name</label>
-                <p className="text-gray-900 font-medium">{inquiry.name}</p>
-              </div>
-
-              {/* Email */}
-              <div>
-                <label className="text-sm font-medium text-gray-700 block mb-1">Email Address</label>
-                <div className="flex items-center gap-2">
-                  <a href={`mailto:${inquiry.email}`} className="text-[#004fa2] hover:underline">
-                    {inquiry.email}
-                  </a>
-                  <button
-                    onClick={copyEmail}
-                    className="p-1 hover:bg-gray-100 rounded transition-colors"
-                    title="Copy email"
-                  >
-                    {copied ? (
-                      <Check size={16} className="text-green-600" />
-                    ) : (
-                      <Copy size={16} className="text-gray-400" />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {/* Phone */}
-              {inquiry.phone && (
-                <div>
-                  <label className="text-sm font-medium text-gray-700 block mb-1">Phone Number</label>
-                  <a href={`tel:${inquiry.phone}`} className="text-[#004fa2] hover:underline flex items-center gap-2">
-                    <Phone size={16} />
-                    {inquiry.phone}
-                  </a>
-                </div>
-              )}
-
-              {/* Subject */}
-              <div>
-                <label className="text-sm font-medium text-gray-700 block mb-1">Subject</label>
-                <p className="text-gray-900 font-medium">{inquiry.subject}</p>
-              </div>
-
-              {/* Date */}
-              <div>
-                <label className="text-sm font-medium text-gray-700 block mb-1">Submitted Date</label>
-                <div className="flex items-center gap-2 text-gray-600">
-                  <Calendar size={16} />
-                  {formatDate(inquiry.submittedAt || inquiry.createdAt)}
-                </div>
-              </div>
-
-              {/* Message */}
-              <div>
-                <label className="text-sm font-medium text-gray-700 block mb-2">Message</label>
-                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-                  <p className="text-gray-800 whitespace-pre-wrap leading-relaxed">{inquiry.message}</p>
-                </div>
+        <div className="lg:col-span-4 space-y-5">
+          <Card className="p-6">
+            <div className="flex items-center gap-3">
+              <Avatar name={inquiry.name} size="lg" />
+              <div className="min-w-0">
+                <p className="text-xs text-gray-400">From</p>
+                <p className="text-lg font-medium text-gray-900 truncate">{inquiry.name}</p>
               </div>
             </div>
-
-            {/* Response Section */}
-            <div className="bg-white rounded-lg border border-gray-200 p-6 space-y-4">
-              <h2 className="text-lg font-semibold text-gray-900">Your Response</h2>
-
-              {/* Status */}
-              <div>
-                <label className="text-sm font-medium text-gray-700 block mb-2">Status</label>
-                <select
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#004fa2] focus:border-transparent"
-                >
-                  {Object.entries(INQUIRY_STATUS).map(([key, label]) => (
-                    <option key={key} value={key}>{label}</option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Response Message */}
-              <div>
-                <label className="text-sm font-medium text-gray-700 block mb-2">Response Message</label>
-                <textarea
-                  value={response}
-                  onChange={(e) => setResponse(e.target.value)}
-                  placeholder="Enter your response message. This will be sent to the inquirer via email."
-                  rows={6}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#004fa2] focus:border-transparent resize-vertical"
-                />
-              </div>
-
-              {/* Send Button */}
-              <button
-                onClick={handleUpdate}
-                disabled={updating}
-                className="w-full bg-[#004fa2] hover:bg-[#003a7a] text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-              >
-                {updating ? (
-                  <>
-                    <RefreshCw size={18} className="animate-spin" />
-                    Sending...
-                  </>
-                ) : (
-                  <>
-                    <Send size={18} />
-                    Send Response & Update Status
-                  </>
-                )}
-              </button>
-
-              <p className="text-xs text-gray-500">
-                A confirmation email will be sent to {inquiry.email} with your response.
-              </p>
+            <div className="mt-5 space-y-4">
+              <Field icon={Mail} label="Email"><a href={`mailto:${inquiry.email}`} className="hover:text-[#004fa2] break-all">{inquiry.email}</a></Field>
+              {inquiry.phone && <Field icon={Phone} label="Phone"><a href={`tel:${inquiry.phone}`} className="hover:text-[#004fa2]">{inquiry.phone}</a></Field>}
+              <Field icon={Tag} label="Topic">{subjectText(inquiry.subject)}</Field>
+              <Field icon={CalendarDays} label="Sent">{when(inquiry.createdAt)}</Field>
             </div>
-          </div>
-
-          {/* Sidebar */}
-          <div className="space-y-6">
-            {/* Status Card */}
-            <div className="bg-white rounded-lg border border-gray-200 p-6">
-              <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wider mb-3">Current Status</h3>
-              <span className={`inline-block px-4 py-2 rounded-full text-sm font-medium ${getStatusColor(inquiry.status)}`}>
-                {INQUIRY_STATUS[inquiry.status] || inquiry.status}
-              </span>
-            </div>
-
-            {/* Quick Info */}
-            <div className="bg-white rounded-lg border border-gray-200 p-6 space-y-3">
-              <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wider mb-3">Quick Info</h3>
-              
-              <div>
-                <p className="text-xs text-gray-500 uppercase font-semibold">Inquiry ID</p>
-                <p className="text-gray-900 font-mono text-sm break-all">{inquiry.id}</p>
-              </div>
-
-              {inquiry.response && (
-                <div>
-                  <p className="text-xs text-gray-500 uppercase font-semibold">Last Response</p>
-                  <p className="text-xs text-gray-600 mt-1">
-                    {formatDate(inquiry.updatedAt || inquiry.createdAt)}
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {/* Actions */}
-            <div className="bg-white rounded-lg border border-gray-200 p-6">
-              <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wider mb-3">Actions</h3>
-              <button
-                onClick={() => navigate('/admin/contact-inquiries')}
-                className="w-full px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
-              >
-                Back to List
-              </button>
-            </div>
-          </div>
+          </Card>
+          <Card className="p-6">
+            <Field icon={Hash} label="Message ID"><CopyChip value={inquiry.id} label="Copy message ID" /></Field>
+          </Card>
         </div>
       </div>
     </AdminLayout>
