@@ -11,6 +11,7 @@ import { validatePhoneNumber, getPhoneInputAttributes } from '../../../utils/pho
 import paymentService from '../../../services/paymentService';
 import LoadingSpinner from '../../../components/admin/shared/LoadingSpinner';
 import { paymentCallbackUrl } from '../../../utils/paymentCallback';
+import PaymentSummaryDialog from '../../../components/payments/PaymentSummaryDialog';
 
 const ProjectPaymentPage = () => {
   const { projectRequestId } = useParams();
@@ -364,67 +365,17 @@ const ProjectPaymentPage = () => {
         </div>
       </section>
 
-      {showPaymentSummary && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 animate-in fade-in zoom-in-95">
-            <div className="flex items-center justify-center w-12 h-12 bg-green-100 rounded-full mx-auto mb-4">
-              <CheckCircle size={24} className="text-green-600" />
-            </div>
-            
-            <h2 className="text-2xl font-bold text-gray-900 text-center mb-2">
-              Payment Summary
-            </h2>
-            <p className="text-sm text-gray-600 text-center mb-6">
-              Review your payment breakdown before proceeding
-            </p>
-            
-            <div className="space-y-4 mb-8 pb-8 border-b border-gray-200">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-gray-600">Project Budget:</span>
-                <span className="text-sm font-semibold text-gray-900">GHS {parseFloat(budgetRange || 0).toFixed(2)}</span>
-              </div>
-              
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-gray-600">60% Deposit Amount:</span>
-                <span className="text-sm font-semibold text-gray-900">GHS {depositAmount.toFixed(2)}</span>
-              </div>
-              
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-gray-600">Processing Fee (1.5% + GHS 0.50):</span>
-                <span className="text-sm font-semibold text-gray-900">GHS {processingFee.toFixed(2)}</span>
-              </div>
-              
-              <div className="bg-blue-50 rounded-lg p-4">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-gray-900">Total Amount to Pay:</span>
-                  <span className="text-lg font-bold text-blue-600">GHS {totalAmount.toFixed(2)}</span>
-                </div>
-              </div>
-              
-              <div className="flex items-center justify-between pt-2">
-                <span className="text-sm font-medium text-gray-600">Remaining Balance (40%):</span>
-                <span className="text-sm font-semibold text-gray-900">GHS {balanceDue.toFixed(2)}</span>
-              </div>
-            </div>
-            
-            <div className="flex flex-col sm:flex-row gap-3">
-              <button
-                onClick={handleEditDetails}
-                className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 hover:bg-gray-50 rounded-lg font-semibold transition-all"
-              >
-                Edit Details
-              </button>
-              <button
-                onClick={handleProceedToPaystack}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold transition-all"
-              >
-                <Lock size={16} />
-                Proceed to Paystack
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <PaymentSummaryDialog
+        open={showPaymentSummary}
+        projectTitle={projectTitle}
+        budget={parseFloat(budgetRange || 0)}
+        deposit={depositAmount}
+        fee={processingFee}
+        total={totalAmount}
+        balance={balanceDue}
+        onEdit={handleEditDetails}
+        onPay={handleProceedToPaystack}
+      />
 
       <Footer />
     </>

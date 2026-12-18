@@ -1,258 +1,123 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { CheckCircle, XCircle, Loader, AlertCircle } from 'lucide-react';
+/**
+ * Paystack sends the payer here after paying (/payment/verify and /training/payment/verify).
+ * Confirms the payment with our API, then opens the course or project receipt (C-068, C-071).
+ * One menu bar: the main site adds its own on /payment/verify; only the training address uses TrainingLayout.
+ */
+import React, { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import TrainingLayout from '../../../components/TrainingLayout';
+import PaymentStatus from '../../../components/payments/PaymentStatus';
 import paymentService from '../../../services/paymentService';
 import useSEO from '../../../hooks/useSEO';
 import { isProjectPaymentResult } from '../../../utils/paymentCallback';
 
+const PAID = ['success', 'completed'];
+
 const PaymentVerificationPage = () => {
   const [searchParams] = useSearchParams();
+  const { pathname } = useLocation();
   const navigate = useNavigate();
-  const [status, setStatus] = useState('verifying'); // verifying, success, failed, error
-  const [message, setMessage] = useState('Verifying your payment...');
-  const [paymentDetails, setPaymentDetails] = useState(null);
+  const [status, setStatus] = useState('verifying'); // verifying | success | failed | error
+  const [details, setDetails] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+  const started = useRef(false);
 
-  useSEO({
-    title: 'Verifying Payment',
-    description: 'Please wait while we verify your payment.',
-    url: '/training/payment/verify'
-  });
+  useSEO({ title: 'Confirming your payment', description: 'Please wait while we confirm your payment.', url: '/payment/verify' });
+
+  const reference = searchParams.get('reference') || searchParams.get('trxref') || sessionStorage.getItem('payment_reference');
 
   useEffect(() => {
-    verifyPayment();
-  }, []);
+    if (started.current && attempt === 0) return; // React strict mode runs effects twice in development
+    started.current = true;
+    if (!reference) { setStatus('error'); return; }
+    setStatus('verifying');
+    const storedProjectId = sessionStorage.getItem('payment_project_id');
 
-  const verifyPayment = async () => {
-    try {
-      // Get reference from URL params
-      const reference = searchParams.get('reference');
-      
-      if (!reference) {
-        // Try to get from sessionStorage (backup)
-        const storedReference = sessionStorage.getItem('payment_reference');
-        if (!storedReference) {
-          setStatus('error');
-          setMessage('No payment reference found. Please try again.');
-          return;
-        }
-      }
-
-      const paymentRef = reference || sessionStorage.getItem('payment_reference');
-      
-      // Check if this is a project payment or training payment
-      const storedProjectId = sessionStorage.getItem('payment_project_id');
-      
-      // Verify payment with backend
-      const response = await paymentService.verifyPayment(paymentRef);
-      
-      // Check for success in multiple possible formats
-      const isSuccess = 
-        response.status === 'success' || 
-        response.status === 'completed' ||
-        response.data?.status === 'success' ||
-        response.data?.status === 'completed' ||
-        response.success === true;
-      
-      if (isSuccess) {
-        const details = response.data || response;
-        // C-068: decide by the payment itself, not by a note that may be missing in this browser.
-        const isProjectPayment = isProjectPaymentResult(details, storedProjectId);
+    paymentService.verifyPayment(reference)
+      .then((response) => {
+        const d = response?.data || response || {};
+        const ok = PAID.includes(String(d.status || response?.status || '').toLowerCase()) || response?.success === true;
+        setDetails(d);
+        if (!ok) { setStatus('failed'); return; }
         setStatus('success');
-        setMessage(isProjectPayment
-          ? 'Payment successful! Your project deposit has been confirmed.'
-          : 'Payment successful! Your enrollment has been confirmed.');
-        setPaymentDetails(details);
-        
-        // Clear stored reference
         sessionStorage.removeItem('payment_reference');
         sessionStorage.removeItem('payment_course_id');
         sessionStorage.removeItem('payment_project_id');
-        
-        // Redirect to appropriate success page based on payment type
-        setTimeout(() => {
-          if (isProjectPayment) {
-            // Redirect to project payment success - PASS ALL PAYMENT DETAILS
-            navigate('/projects/payment-success', {
-              state: {
-                reference: details.reference,
-                projectTitle: details.projectTitle || 'Your Project',
-                amount: details.amount,
-                depositAmount: details.depositAmount,
-                processingFee: details.processingFee,
-                balanceDue: details.balanceDue,
-                paymentPhase: details.paymentPhase,
-                paidAt: details.paidAt,
-                status: details.status,
-                paymentMethod: details.paymentMethod || details.channel || 'Card',
-                applicantName: details.studentName,
-                applicantEmail: details.studentEmail,
-                projectType: details.projectType || 'business-projects'
-              }
-            });
-          } else {
-            // Redirect to training payment success - PASS ALL PAYMENT DETAILS
-            navigate('/training/payment-success', {
-              state: {
-                reference: details.reference,
-                courseTitle: details.courseTitle || details.metadata?.courseName || 'Training Course',
-                amount: details.amount,
-                depositAmount: details.depositAmount,
-                processingFee: details.processingFee,
-                balanceDue: details.balanceDue,
-                paymentPhase: details.paymentPhase,
-                paidAt: details.paidAt,
-                status: details.status,
-                paymentMethod: details.paymentMethod || details.channel || 'Card',
-                applicantName: details.studentName || details.metadata?.applicantName,
-                applicantEmail: details.studentEmail || details.customer?.email
-              }
-            });
-          }
-        }, 2000);
-      } else {
-        setStatus('failed');
-        setMessage('Payment verification failed. Please contact support if amount was deducted.');
-        setPaymentDetails(response.data || response);
-      }
-    } catch (error) {
-      console.error('Payment verification error:', error);
-      setStatus('error');
-      setMessage(
-        error.response?.data?.message || 
-        'Failed to verify payment. Please contact support if amount was deducted.'
-      );
-    }
-  };
 
-  return (
-    <TrainingLayout>
-      <div className="min-h-[70vh] flex items-center justify-center px-4 py-16 bg-gray-50">
-        <div className="max-w-md w-full">
-          <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-8 text-center">
-            {/* Status Icon */}
-            <div className="mb-6">
-              {status === 'verifying' && (
-                <div className="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mx-auto">
-                  <Loader className="animate-spin text-[#004fa2]" size={40} />
-                </div>
-              )}
-              
-              {status === 'success' && (
-                <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto animate-scale-in">
-                  <CheckCircle className="text-green-600" size={40} />
-                </div>
-              )}
-              
-              {status === 'failed' && (
-                <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto">
-                  <XCircle className="text-red-600" size={40} />
-                </div>
-              )}
-              
-              {status === 'error' && (
-                <div className="w-20 h-20 bg-yellow-100 rounded-full flex items-center justify-center mx-auto">
-                  <AlertCircle className="text-yellow-600" size={40} />
-                </div>
-              )}
-            </div>
+        const project = isProjectPaymentResult(d, storedProjectId);
+        const state = {
+          reference: d.reference || reference,
+          amount: d.amount,
+          depositAmount: d.depositAmount,
+          processingFee: d.processingFee,
+          balanceDue: d.balanceDue,
+          paymentPhase: d.paymentPhase,
+          paidAt: d.paidAt,
+          status: d.status,
+          paymentMethod: d.paymentMethod || d.channel || null,
+          applicantName: d.studentName,
+          applicantEmail: d.studentEmail,
+          ...(project
+            ? { projectTitle: d.projectTitle, projectType: d.projectType }
+            : { courseTitle: d.courseTitle || d.metadata?.courseName }),
+        };
+        // The reference also goes in the address, so the receipt survives a reload (C-071).
+        const to = `${project ? '/projects/payment-success' : '/training/payment-success'}?reference=${encodeURIComponent(state.reference)}`;
+        setTimeout(() => navigate(to, { state, replace: true }), 1200);
+      })
+      .catch(() => setStatus('error'));
+  }, [reference, attempt, navigate]);
 
-            {/* Status Title */}
-            <h1 className="text-2xl font-bold text-gray-900 mb-3">
-              {status === 'verifying' && 'Verifying Payment'}
-              {status === 'success' && 'Payment Successful!'}
-              {status === 'failed' && 'Payment Failed'}
-              {status === 'error' && 'Verification Error'}
-            </h1>
+  const isProject = details ? isProjectPaymentResult(details, null) : false;
+  const steps = (s) => [
+    { label: 'Payment received by Paystack', state: 'done' },
+    { label: 'Confirming with Zyra Tech Hub', state: s === 'verifying' ? 'active' : 'done' },
+    { label: 'Preparing your receipt', state: s === 'success' ? 'active' : 'waiting' },
+  ];
 
-            {/* Status Message */}
-            <p className="text-gray-600 mb-6 leading-relaxed">
-              {message}
-            </p>
+  let body;
+  if (status === 'verifying' || status === 'success') {
+    body = (
+      <PaymentStatus
+        tone={status === 'success' ? 'success' : 'loading'}
+        title={status === 'success' ? 'Payment confirmed' : 'Confirming your payment'}
+        message={status === 'success'
+          ? (isProject ? 'Your project deposit is confirmed. Opening your receipt…' : 'Your course payment is confirmed. Opening your receipt…')
+          : 'This takes a few seconds. Please keep this page open.'}
+        reference={reference}
+        steps={steps(status)}
+      />
+    );
+  } else if (status === 'failed') {
+    body = (
+      <PaymentStatus
+        tone="failed"
+        title="Payment not completed"
+        message="Paystack did not confirm this payment, so no deposit or fee was recorded. If money left your account, contact us with the reference and we will check it."
+        reference={reference}
+        actions={[
+          { label: 'Check again', onClick: () => setAttempt((n) => n + 1), primary: true },
+          { label: 'Contact us', to: '/contact' },
+        ]}
+      />
+    );
+  } else {
+    body = (
+      <PaymentStatus
+        tone="error"
+        title="We couldn't confirm your payment yet"
+        message={reference
+          ? 'Your payment may still be fine; we could not reach our server. Check again in a moment, or look for the receipt in your email.'
+          : 'This page has no payment reference. If you have paid, your receipt is in your email.'}
+        reference={reference}
+        actions={reference
+          ? [{ label: 'Check again', onClick: () => setAttempt((n) => n + 1), primary: true }, { label: 'Contact us', to: '/contact' }]
+          : [{ label: 'Back to home', to: '/', primary: true }, { label: 'Contact us', to: '/contact' }]}
+      />
+    );
+  }
 
-            {/* Payment Details (if available) */}
-            {paymentDetails && status === 'success' && (
-              <div className="bg-gray-50 rounded-xl p-4 mb-6 text-left">
-                <div className="space-y-2 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Reference:</span>
-                    <span className="font-mono font-semibold text-gray-900">
-                      {paymentDetails.reference}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Amount:</span>
-                    <span className="font-semibold text-gray-900">
-                      GHS {paymentDetails.amount}
-                    </span>
-                  </div>
-                  {paymentDetails.channel && (
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Method:</span>
-                      <span className="font-semibold text-gray-900">
-                        {paymentDetails.channel}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Loading State Text */}
-            {status === 'verifying' && (
-              <p className="text-sm text-gray-500">
-                Please do not close this window or press the back button.
-              </p>
-            )}
-
-            {/* Action Buttons */}
-            {(status === 'failed' || status === 'error') && (
-              <div className="flex flex-col gap-3 mt-6">
-                <button
-                  onClick={() => navigate('/training/programs')}
-                  className="w-full px-6 py-3 bg-[#004fa2] text-white rounded-xl hover:bg-[#003d7a] transition-all font-semibold"
-                >
-                  Back to Programs
-                </button>
-                <button
-                  onClick={() => navigate('/contact')}
-                  className="w-full px-6 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-all font-semibold"
-                >
-                  Contact Support
-                </button>
-              </div>
-            )}
-
-            {status === 'success' && (
-              <p className="text-sm text-gray-500">
-                Redirecting to confirmation page...
-              </p>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <style jsx>{`
-        @keyframes scale-in {
-          0% {
-            transform: scale(0);
-            opacity: 0;
-          }
-          50% {
-            transform: scale(1.1);
-          }
-          100% {
-            transform: scale(1);
-            opacity: 1;
-          }
-        }
-        
-        .animate-scale-in {
-          animation: scale-in 0.5s ease-out;
-        }
-      `}</style>
-    </TrainingLayout>
-  );
+  return pathname.startsWith('/training') ? <TrainingLayout>{body}</TrainingLayout> : body;
 };
 
 export default PaymentVerificationPage;
