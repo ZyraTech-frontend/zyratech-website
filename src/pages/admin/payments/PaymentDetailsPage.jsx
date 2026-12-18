@@ -140,7 +140,7 @@ const PaymentDetailsPage = () => {
             <div>
               <div className="flex items-center gap-2 mb-4">
                 <User size={20} className="text-blue-600" />
-                <h2 className="text-lg font-bold text-gray-900">Student Information</h2>
+                <h2 className="text-lg font-bold text-gray-900">{payment.paymentType === 'training' ? 'Student' : 'Client'} Information</h2>
               </div>
               <div className="space-y-3">
                 <div>
