@@ -50,7 +50,7 @@ screen is decided by the backend permission key (see `02-users-roles.md`); the f
 | A02 | `/admin/reset-password` | ResetPasswordPage | `pages/admin/ResetPasswordPage.jsx` | authService |  |
 | A03 | `/admin/dashboard` | AdminPage | `pages/admin/DashboardPage.jsx` | dashboardService (one overview for every admin; parts follow permissions, C-067) |  |
 | A04 | `/admin/profile` | AdminProfilePage | `pages/admin/profile/AdminProfilePage.jsx` | activityLogService, authService | Redesigned C-082: details, password, real signed-in devices |
-| A05 | `/admin/users` | UsersPage | `pages/admin/users/UsersPage.jsx` | — (Redux slices / children) | Super admin only. Redesigned C-073; KYC is a status only (Q-012) |
+| A05 | `/admin/users` | UsersPage | `pages/admin/users/UsersPage.jsx` | — (Redux slices / children) | Super admin only. Redesigned C-073; Review ID dialog (Q-012, C-078); `?kyc=pending` opens the list filtered |
 | A06 | `/admin/users/new` | AdministratorFormPage | `pages/admin/users/AdministratorFormPage.jsx` | — (Redux slices / children) | Super admin only |
 | A07 | `/admin/users/edit/:id` | AdministratorFormPage | `pages/admin/users/AdministratorFormPage.jsx` | — (Redux slices / children) | Super admin only |
 | A08 | `/admin/analytics` | AnalyticsPage | `pages/admin/AnalyticsPage.jsx` | jobsService |  |

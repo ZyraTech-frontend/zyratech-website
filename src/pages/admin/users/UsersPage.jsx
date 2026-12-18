@@ -1,14 +1,14 @@
 /**
  * Administrators (super admin only) - C-073 redesign in the dashboard style.
- * Accounts are deactivated, never deleted. KYC is shown as a status only: the admin
- * screens can't open the uploaded document yet (OPEN-QUESTIONS Q-012).
+ * Accounts are deactivated, never deleted. A super admin reviews the ID each admin uploads
+ * (KycReviewDialog, Q-012).
  * Five states: loading (delayed skeleton), empty, error (Try again), populated, offline (global banner).
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Briefcase, CalendarDays, Clock, Eye, KeyRound, Lock, Mail, Phone, Shield, ShieldCheck, ShieldX, Unlock, UserCog, UserPlus,
+  Briefcase, CalendarDays, Clock, Eye, IdCard, KeyRound, Lock, Mail, Phone, Shield, ShieldCheck, ShieldX, Unlock, UserCog, UserPlus,
 } from 'lucide-react';
 import { fetchUsers, deactivateUser, reactivateUser } from '../../../store/slices/usersSlice';
 import { openConfirmDialog, addNotification } from '../../../store/slices/uiSlice';
@@ -17,6 +17,7 @@ import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import { normalizeAvatarUrl } from '../../../utils/avatar';
 import { DataState, SkeletonTable } from '../../../components/states';
 import AdminAccessModal from './AdminAccessModal';
+import KycReviewDialog from './KycReviewDialog';
 import {
   ActionsMenu, Avatar, Button, Dialog, Field, PageHeader, Pager, Pill, SearchInput, Select, StatRow, Tabs, Toolbar,
 } from '../../../components/admin/ui/AdminKit';
@@ -50,7 +51,9 @@ const UsersPage = () => {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [team, setTeam] = useState('all');
-  const [kyc, setKyc] = useState('all');
+  const [searchParams] = useSearchParams();
+  const [kyc, setKyc] = useState(() => (KYC[searchParams.get('kyc')] ? searchParams.get('kyc') : 'all'));
+  const [kycAdmin, setKycAdmin] = useState(null);
   const [page, setPage] = useState(1);
 
   const reload = () => dispatch(fetchUsers({ page: 1, limit: 50 }));
@@ -132,6 +135,7 @@ const UsersPage = () => {
     const off = a.accountStatus === 'deactivated';
     return [
       { label: 'View profile', icon: Eye, onClick: () => setSelected(a) },
+      a.kycStatus && a.kycStatus !== 'not_submitted' && { label: a.kycStatus === 'pending' ? 'Review ID' : 'View ID', icon: IdCard, onClick: () => setKycAdmin(a) },
       !off && { label: 'Access', icon: ShieldCheck, onClick: () => setAccessAdmin(a) },
       { label: 'Edit details', icon: UserCog, onClick: () => navigate(`/admin/users/edit/${a.id}`) },
       off
@@ -253,6 +257,17 @@ const UsersPage = () => {
         </DataState>
       </div>
 
+      {kycAdmin && (
+        <KycReviewDialog
+          admin={kycAdmin}
+          onClose={() => setKycAdmin(null)}
+          onDone={(decision) => {
+            dispatch(addNotification({ type: 'success', message: decision === 'verified' ? `${kycAdmin.name}'s ID is verified` : `${kycAdmin.name}'s ID was rejected` }));
+            reload();
+          }}
+        />
+      )}
+
       {accessAdmin && (
         <AdminAccessModal admin={accessAdmin} onClose={() => setAccessAdmin(null)} onSaved={reload} />
       )}
@@ -303,10 +318,14 @@ const UsersPage = () => {
                     </span>
                   </p>
                 )}
-                {sel.kycStatus === 'pending' && (
-                  <p className="rounded-2xl bg-gray-50 p-4 text-xs text-gray-500">
-                    This administrator has sent a KYC document. It can't be opened from the admin yet, so it isn't reviewed here.
-                  </p>
+                {sel.kycStatus && sel.kycStatus !== 'not_submitted' && (
+                  <div className={`flex items-center gap-3 rounded-2xl p-4 text-sm ${sel.kycStatus === 'pending' ? 'bg-amber-50 text-amber-800' : 'bg-gray-50 text-gray-700'}`}>
+                    <IdCard size={18} className="shrink-0" aria-hidden="true" />
+                    <span className="flex-1">{sel.kycStatus === 'pending' ? 'They uploaded an ID. It needs a decision.' : `ID ${KYC[sel.kycStatus]?.label.replace('KYC ', '') || 'sent'}.`}</span>
+                    <Button variant={sel.kycStatus === 'pending' ? 'primary' : 'secondary'} onClick={() => { setKycAdmin(sel); setSelected(null); }}>
+                      {sel.kycStatus === 'pending' ? 'Review ID' : 'View ID'}
+                    </Button>
+                  </div>
                 )}
               </div>
 

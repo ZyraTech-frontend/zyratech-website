@@ -527,12 +527,17 @@ const BlogFormPage = () => {
                                         name="content"
                                         value={formData.content}
                                         onChange={handleChange}
-                                        placeholder="Write full article body here (Markdown formatting is supported)..."
+                                        placeholder="Write the article here. Leave an empty line between paragraphs."
+                                        aria-describedby="content-format-hint"
                                         rows="12"
                                         className={`w-full px-3.5 py-3 border rounded-lg focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] outline-none font-sans text-sm transition-all leading-relaxed ${
                                             errors.content ? 'border-red-500 bg-red-50/20' : 'border-gray-200'
                                         }`}
                                     />
+                                    <p id="content-format-hint" className="mt-1.5 text-xs text-gray-500">
+                                        On the website: a line starting with <code className="rounded bg-gray-100 px-1">## </code> becomes a section heading (listed under "On this page"),
+                                        lines starting with <code className="rounded bg-gray-100 px-1">- </code> become a list, and <code className="rounded bg-gray-100 px-1">&gt; </code> a quote.
+                                    </p>
                                     {errors.content && (
                                         <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
                                             <AlertCircle size={13} />

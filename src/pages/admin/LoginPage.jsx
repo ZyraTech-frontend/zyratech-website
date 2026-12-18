@@ -80,18 +80,54 @@ const ChangePasswordView = ({ user, onSubmit, loading, error }) => {
 };
 
 // ─── STEP 3: Identity check (KYC) ────────────────────────────────────
-// The API takes ONE file named `documents` plus a documentType (C-076); extra file fields made it fail.
+// Ghana Card and driver's licence: front AND back (C-078). Passport: the photo page only.
+// The API takes `front`, `back` and `documentType`.
 const DOC_TYPES = [
-  { value: 'national_id', label: 'Ghana Card' },
-  { value: 'passport', label: 'Passport' },
-  { value: 'drivers_license', label: "Driver's licence" },
+  { value: 'national_id', label: 'Ghana Card', twoSided: true },
+  { value: 'passport', label: 'Passport', twoSided: false },
+  { value: 'drivers_license', label: "Driver's licence", twoSided: true },
 ];
 const MAX_KYC_BYTES = 5 * 1024 * 1024;
 
+/** One upload tile with a small preview of the chosen photo. */
+const IdSide = ({ id, label, hint, file, error, onChoose }) => {
+  const [preview, setPreview] = useState(null);
+  React.useEffect(() => {
+    if (!file || !file.type?.startsWith('image/') || typeof URL.createObjectURL !== 'function') { setPreview(null); return undefined; }
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL?.(url);
+  }, [file]);
+  return (
+    <div>
+      <label htmlFor={id} className="text-sm font-medium text-gray-700">{label}</label>
+      <label
+        htmlFor={id}
+        className={`mt-2 flex aspect-[1.586/1] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed text-center transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#004fa2]/30 ${file ? 'border-emerald-300 bg-emerald-50/60' : error ? 'border-red-300 bg-red-50/40' : 'border-gray-300 bg-white hover:border-[#004fa2]/40'}`}
+      >
+        {preview ? (
+          <img src={preview} alt={`${label} preview`} className="h-full w-full object-cover" />
+        ) : (
+          <span className="flex flex-col items-center px-3">
+            <span className={`flex h-10 w-10 items-center justify-center rounded-full ${file ? 'bg-emerald-500 text-white' : 'bg-gray-100 text-gray-500'}`}>
+              {file ? <FileCheck size={18} aria-hidden="true" /> : <Upload size={18} aria-hidden="true" />}
+            </span>
+            <span className="mt-2 block max-w-full truncate text-sm font-medium text-gray-900">{file ? file.name : 'Choose a file'}</span>
+            <span className="block text-xs text-gray-500">{file ? 'Click to change' : hint}</span>
+          </span>
+        )}
+        <input id={id} type="file" accept="image/jpeg,image/png,application/pdf" className="sr-only" onChange={(e) => onChoose(e.target.files?.[0] || null)} />
+      </label>
+      {error && <p className="mt-1.5 text-sm text-red-600">{error}</p>}
+    </div>
+  );
+};
+
 const KycView = ({ kycStatus, onSubmit, onSkip, loading, error }) => {
   const [docType, setDocType] = useState('national_id');
-  const [file, setFile] = useState(null);
-  const [fileError, setFileError] = useState('');
+  const [files, setFiles] = useState({ front: null, back: null });
+  const [errors, setErrors] = useState({});
+  const twoSided = DOC_TYPES.find((d) => d.value === docType)?.twoSided;
 
   if (kycStatus === 'pending') {
     return (
@@ -102,54 +138,52 @@ const KycView = ({ kycStatus, onSubmit, onSkip, loading, error }) => {
     );
   }
 
-  const choose = (f) => {
-    setFileError('');
-    if (!f) { setFile(null); return; }
-    if (f.size > MAX_KYC_BYTES) { setFile(null); setFileError('That file is bigger than 5 MB. Try a smaller photo or a PDF.'); return; }
-    setFile(f);
+  const choose = (side) => (f) => {
+    setErrors((e) => ({ ...e, [side]: '' }));
+    if (f && f.size > MAX_KYC_BYTES) {
+      setFiles((x) => ({ ...x, [side]: null }));
+      setErrors((e) => ({ ...e, [side]: 'That file is bigger than 5 MB. Try a smaller photo or a PDF.' }));
+      return;
+    }
+    setFiles((x) => ({ ...x, [side]: f }));
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!file) { setFileError('Choose a photo or PDF of your ID'); return; }
+    const next = {};
+    if (!files.front) next.front = twoSided ? 'Add the front of your card' : 'Add the photo page of your passport';
+    if (twoSided && !files.back) next.back = 'Add the back of your card';
+    setErrors(next);
+    if (Object.keys(next).length) return;
     const formData = new FormData();
     formData.append('documentType', docType);
-    formData.append('documents', file);
+    formData.append('front', files.front);
+    if (twoSided) formData.append('back', files.back);
     onSubmit(formData);
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-      {kycStatus === 'rejected' && <AuthAlert>Your last ID couldn't be accepted. Please send a clear photo or PDF of a valid ID.</AuthAlert>}
+      {kycStatus === 'rejected' && <AuthAlert>Your last ID couldn't be accepted. Please send clear photos of a valid ID.</AuthAlert>}
 
       <fieldset>
         <legend className="text-sm font-medium text-gray-700">Type of ID</legend>
         <div className="mt-2 grid grid-cols-3 gap-2">
           {DOC_TYPES.map((d) => (
             <label key={d.value} className={`cursor-pointer rounded-2xl border px-3 py-3 text-center text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#004fa2]/30 ${docType === d.value ? 'border-[#004fa2] bg-[#004fa2]/5 font-medium text-[#004fa2]' : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'}`}>
-              <input type="radio" name="docType" value={d.value} checked={docType === d.value} onChange={() => setDocType(d.value)} className="sr-only" />
+              <input type="radio" name="docType" value={d.value} checked={docType === d.value} onChange={() => { setDocType(d.value); setErrors({}); }} className="sr-only" />
               {d.label}
             </label>
           ))}
         </div>
       </fieldset>
 
-      <div>
-        <span className="text-sm font-medium text-gray-700">Photo or scan of your ID</span>
-        <label className={`mt-2 flex cursor-pointer items-center gap-4 rounded-2xl border-2 border-dashed p-5 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#004fa2]/30 ${file ? 'border-emerald-300 bg-emerald-50/60' : fileError ? 'border-red-300 bg-red-50/40' : 'border-gray-300 bg-white hover:border-[#004fa2]/40'}`}>
-          <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${file ? 'bg-emerald-500 text-white' : 'bg-gray-100 text-gray-500'}`}>
-            {file ? <FileCheck size={20} aria-hidden="true" /> : <Upload size={20} aria-hidden="true" />}
-          </span>
-          <span className="min-w-0">
-            <span className="block truncate text-sm font-medium text-gray-900">{file ? file.name : 'Choose a file'}</span>
-            <span className="block text-xs text-gray-500">{file ? 'Click to choose a different file' : 'JPG, PNG or PDF, up to 5 MB'}</span>
-          </span>
-          <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" onChange={(e) => choose(e.target.files?.[0] || null)} />
-        </label>
-        {fileError && <p className="mt-1.5 text-sm text-red-600">{fileError}</p>}
+      <div className={`grid gap-3 ${twoSided ? 'sm:grid-cols-2' : ''}`}>
+        <IdSide id="kyc-front" label={twoSided ? 'Front of the card' : 'Passport photo page'} hint="JPG, PNG or PDF, up to 5 MB" file={files.front} error={errors.front} onChoose={choose('front')} />
+        {twoSided && <IdSide id="kyc-back" label="Back of the card" hint="JPG, PNG or PDF, up to 5 MB" file={files.back} error={errors.back} onChoose={choose('back')} />}
       </div>
 
-      <p className="flex gap-2 text-xs text-gray-500"><Lock size={14} className="shrink-0" aria-hidden="true" />Your ID is stored privately, not on the public website.</p>
+      <p className="flex gap-2 text-xs text-gray-500"><Lock size={14} className="shrink-0" aria-hidden="true" />Make sure all four corners and the text are clear. Your ID is stored privately, not on the public website.</p>
 
       {error && <AuthAlert>{error}</AuthAlert>}
       <AuthButton loading={loading} loadingText="Sending…">Send for review</AuthButton>
@@ -323,13 +357,7 @@ const LoginPage = () => {
     }
   };
 
-  const handleKycSubmit = async (formDataOrFiles) => {
-    let formData = formDataOrFiles;
-    if (!(formDataOrFiles instanceof FormData)) {
-      formData = new FormData();
-      if (formDataOrFiles.governmentId) formData.append('documents', formDataOrFiles.governmentId);
-      if (formDataOrFiles.proofOfAddress) formData.append('documents', formDataOrFiles.proofOfAddress);
-    }
+  const handleKycSubmit = async (formData) => {
     const result = await dispatch(submitKyc(formData));
     if (result.payload && !result.error) {
       // KYC submitted — allow user to proceed
@@ -383,7 +411,7 @@ const LoginPage = () => {
     login: { title: 'Welcome back', subtitle: 'Sign in to the Zyra Tech Hub admin.', icon: LogIn },
     '2fa': { title: 'Check it\'s you', subtitle: 'Enter the 6-digit code from your authenticator app.', icon: ShieldCheck },
     change_password: { title: 'Set your password', subtitle: 'One last step before your first sign-in.', icon: KeyRound },
-    kyc: { title: 'Verify your identity', subtitle: 'Send a photo of your ID so the super admin can confirm your account.', icon: IdCard },
+    kyc: { title: 'Verify your identity', subtitle: 'Send clear photos of your ID (both sides of a card) so the super admin can confirm your account.', icon: IdCard },
     forgot: { title: 'Reset your password', subtitle: "Enter your email and we'll send you a link to set a new password.", icon: KeyRound },
   };
 

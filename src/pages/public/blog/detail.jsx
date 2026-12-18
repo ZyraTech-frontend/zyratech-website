@@ -1,78 +1,86 @@
 /**
- * Public article page (C-079). Only real published articles: no sample article or filler text.
- * 404 → "not found" page with a way back; other errors → Try again.
+ * Public article page (C-079b). Layout after "Blog post — Untitled UI" by Jordan Hughes on Dribbble:
+ * centred header (published date, title, supporting text, topics), wide cover image, one reading column
+ * with "On this page" beside it, author + share row, then "Latest writings".
+ * Only real published articles: 404 → "Article not found"; other errors → Try again.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { motion, useReducedMotion } from 'framer-motion';
-import { ArrowLeft, Check, Facebook, Link2, Linkedin, SearchX, Twitter } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ChevronRight, Copy, Facebook, Linkedin, SearchX, Twitter } from 'lucide-react';
 import blogService from '../../../services/blogService';
-import BlogCard from '../../../components/pages/blog/BlogCard';
+import ArticleCard from '../../../components/pages/blog/ArticleCard';
 import NewsletterHero from '../../../components/pages/home/NewsletterHero';
 import HrContactSection from '../../../components/common/HrContactSection';
 import useSEO from '../../../hooks/useSEO';
 import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
-import { longDate, paragraphs, relatedTo, visibleTags } from '../../../utils/blogView';
+import { articleBlocks, longDate, outline, relatedTo, visibleTags } from '../../../utils/blogView';
 
 const FALLBACK = '/images/image1.webp';
+const outlineBtn = 'inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-700 shadow-[0_1px_2px_rgba(16,24,40,0.05)] transition-colors hover:bg-gray-50 hover:text-gray-900 outline-none focus-visible:ring-4 focus-visible:ring-[#004fa2]/20';
 
-/** Thin bar at the top that fills as the reader scrolls through the article. */
-const ReadingProgress = ({ targetId }) => {
-  const [pct, setPct] = useState(0);
-  useEffect(() => {
-    const onScroll = () => {
-      const el = document.getElementById(targetId);
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      const total = r.height - window.innerHeight;
-      setPct(total > 0 ? Math.min(100, Math.max(0, (-r.top / total) * 100)) : 100);
-    };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); };
-  }, [targetId]);
-  return (
-    <div className="fixed inset-x-0 top-0 z-[60] h-1 bg-transparent" aria-hidden="true">
-      <div className="h-full bg-[#004fa2] transition-[width] duration-150" style={{ width: `${pct}%` }} />
-    </div>
-  );
-};
-
-const ShareButtons = ({ url, title, vertical = false }) => {
+const Share = ({ url, title }) => {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* blocked */ }
   };
-  const btn = 'flex h-11 w-11 items-center justify-center rounded-full bg-white text-gray-600 ring-1 ring-gray-200 transition-colors hover:bg-[#004fa2] hover:text-white hover:ring-[#004fa2] outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/50';
   const links = [
-    { label: 'Share on Facebook', icon: Facebook, href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}` },
     { label: 'Share on X (Twitter)', icon: Twitter, href: `https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}` },
+    { label: 'Share on Facebook', icon: Facebook, href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}` },
     { label: 'Share on LinkedIn', icon: Linkedin, href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}` },
   ];
   return (
-    <div className={`flex ${vertical ? 'flex-col' : 'flex-wrap'} items-center gap-2`}>
+    <div className="flex flex-wrap items-center gap-3">
+      <button type="button" onClick={copy} className={`${outlineBtn} h-10 px-4`}>
+        {copied ? <Check size={18} className="text-emerald-600" aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
+        {copied ? 'Copied' : 'Copy link'}
+      </button>
+      <span className="sr-only" aria-live="polite">{copied ? 'Link copied' : ''}</span>
       {links.map(({ label, icon: Icon, href }) => (
-        <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={label} className={btn}>
+        <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={label} className={`${outlineBtn} h-10 w-10`}>
           <Icon size={18} aria-hidden="true" />
         </a>
       ))}
-      <button type="button" onClick={copy} aria-label={copied ? 'Link copied' : 'Copy link'} title={copied ? 'Link copied' : 'Copy link'} className={`${btn} ${copied ? 'bg-emerald-600 text-white ring-emerald-600' : ''}`}>
-        {copied ? <Check size={18} aria-hidden="true" /> : <Link2 size={18} aria-hidden="true" />}
-      </button>
-      <span className="sr-only" aria-live="polite">{copied ? 'Link copied' : ''}</span>
     </div>
   );
 };
 
+/** Renders the article body blocks with the reading-column type scale. */
+const Body = ({ blocks }) => (
+  <div className="text-lg leading-8 text-gray-600">
+    {blocks.map((b, i) => {
+      if (b.type === 'heading') {
+        return b.level === 2
+          ? <h2 key={i} id={b.id} className="mb-4 mt-12 scroll-mt-28 text-[30px] font-semibold leading-[38px] text-gray-900 first:mt-0">{b.text}</h2>
+          : <h3 key={i} id={b.id} className="mb-3 mt-8 scroll-mt-28 text-2xl font-semibold text-gray-900">{b.text}</h3>;
+      }
+      if (b.type === 'list') {
+        const L = b.ordered ? 'ol' : 'ul';
+        return (
+          <L key={i} className={`mb-6 space-y-2 pl-6 ${b.ordered ? 'list-decimal' : 'list-disc'} marker:text-gray-400`}>
+            {b.items.map((it, k) => <li key={k} className="pl-1">{it}</li>)}
+          </L>
+        );
+      }
+      if (b.type === 'quote') {
+        return (
+          <blockquote key={i} className="my-10 border-l-2 border-[#004fa2] pl-5">
+            <p className="text-2xl font-medium italic leading-8 text-gray-900">“{b.text}”</p>
+          </blockquote>
+        );
+      }
+      return <p key={i} className="mb-6 whitespace-pre-line break-words last:mb-0">{b.text}</p>;
+    })}
+  </div>
+);
+
 const BlogDetailPage = () => {
   const { slug } = useParams();
-  const reduce = useReducedMotion();
 
   const [article, setArticle] = useState(null);
   const [state, setState] = useState('loading'); // loading | ready | notfound | error
   const [error, setError] = useState(null);
   const [others, setOthers] = useState([]);
+  const [active, setActive] = useState(null);
 
   const load = useCallback(async () => {
     setState('loading');
@@ -97,7 +105,20 @@ const BlogDetailPage = () => {
     return () => { live = false; };
   }, [slug]);
 
+  const blocks = useMemo(() => articleBlocks(article?.content), [article]);
+  const sections = useMemo(() => outline(blocks), [blocks]);
   const related = useMemo(() => relatedTo(article, others, 3), [article, others]);
+
+  // Highlight the section being read in "On this page".
+  useEffect(() => {
+    if (!sections.length || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver((entries) => {
+      const hit = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+      if (hit) setActive(hit.target.id);
+    }, { rootMargin: '-20% 0px -70% 0px' });
+    sections.forEach((s) => { const el = document.getElementById(s.id); if (el) io.observe(el); });
+    return () => io.disconnect();
+  }, [sections]);
 
   useSEO({
     title: article?.title || 'Article',
@@ -116,109 +137,125 @@ const BlogDetailPage = () => {
   }
   if (state === 'notfound' || !article) {
     return (
-      <div className="bg-[#f6f8fb] px-4 py-24">
-        <div className="mx-auto max-w-lg rounded-[32px] bg-white px-8 py-14 text-center ring-1 ring-gray-100">
-          <SearchX className="mx-auto text-gray-300" size={40} aria-hidden="true" />
-          <h1 className="mt-4 text-2xl font-bold text-gray-900">Article not found</h1>
-          <p className="mt-2 text-gray-500">It may have been moved or taken down.</p>
-          <Link to="/blog" className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#004fa2] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#003f82] outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/40 focus-visible:ring-offset-2">
-            <ArrowLeft size={16} aria-hidden="true" /> All articles
+      <section className="bg-white px-4 py-24">
+        <div className="mx-auto max-w-lg text-center">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#004fa2]/10 text-[#004fa2]"><SearchX size={26} aria-hidden="true" /></span>
+          <p className="mt-6 text-sm font-semibold text-[#004fa2]">404</p>
+          <h1 className="mt-2 text-4xl font-semibold tracking-tight text-gray-900">Article not found</h1>
+          <p className="mt-4 text-lg text-gray-600">It may have been moved or taken down.</p>
+          <Link to="/blog" className="mt-8 inline-flex h-12 items-center gap-2 rounded-lg bg-[#004fa2] px-5 text-base font-semibold text-white shadow-[0_1px_2px_rgba(16,24,40,0.05)] hover:bg-[#003f82] outline-none focus-visible:ring-4 focus-visible:ring-[#004fa2]/20">
+            <ArrowLeft size={18} aria-hidden="true" /> Back to the blog
           </Link>
         </div>
-      </div>
+      </section>
     );
   }
 
-  const body = paragraphs(article.content);
-  const tags = visibleTags(article).filter((t) => t !== article.category);
+  const topics = [article.category, ...visibleTags(article).filter((t) => t !== article.category)].filter(Boolean);
   const shareUrl = typeof window !== 'undefined' ? window.location.href : `https://zyratechhub.com/blog/${slug}`;
-  const fade = (delay = 0) => (reduce ? {} : { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.5, delay } });
+  const hasOutline = sections.length >= 2;
 
   return (
-    <div className="min-h-screen bg-[#f6f8fb]">
-      <ReadingProgress targetId="article-body" />
+    <div className="bg-white">
+      {/* Header */}
+      <header className="mx-auto max-w-7xl px-4 pt-10 sm:px-8 sm:pt-14 lg:pt-16">
+        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm font-medium text-gray-500">
+          <Link to="/blog" className="hover:text-gray-900 outline-none focus-visible:underline">Blog</Link>
+          {article.category && (<><ChevronRight size={16} className="text-gray-300" aria-hidden="true" /><span className="text-gray-700">{article.category}</span></>)}
+        </nav>
 
-      <header className="mx-auto max-w-4xl px-4 pt-10 text-center sm:px-6 sm:pt-14">
-        <motion.div {...fade()}>
-          <Link to="/blog" className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-gray-600 ring-1 ring-gray-200 hover:text-[#004fa2] outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/40">
-            <ArrowLeft size={16} aria-hidden="true" /> All articles
-          </Link>
-          {article.category && (
-            <p className="mt-8 text-sm font-semibold uppercase tracking-[0.14em] text-[#004fa2]">{article.category}</p>
+        <div className="mx-auto mt-10 max-w-3xl text-center sm:mt-12">
+          <p className="text-base font-semibold text-[#004fa2]">
+            Published <time dateTime={article.publishedAt || article.createdAt || undefined}>{longDate(article)}</time>
+          </p>
+          <h1 className="mt-3 text-4xl font-semibold leading-[1.2] tracking-tight text-gray-900 sm:text-5xl sm:leading-[1.2]">{article.title}</h1>
+          {article.excerpt && <p className="mt-6 text-lg leading-8 text-gray-600 sm:text-xl">{article.excerpt}</p>}
+          {topics.length > 0 && (
+            <ul className="mt-8 flex flex-wrap justify-center gap-2" aria-label="Topics">
+              {topics.map((t, i) => (
+                <li key={t} className={`rounded-full px-2.5 py-0.5 text-sm font-medium ring-1 ring-inset ${i === 0 ? 'bg-[#004fa2]/5 text-[#004fa2] ring-[#004fa2]/20' : 'bg-gray-50 text-gray-700 ring-gray-200'}`}>{t}</li>
+              ))}
+            </ul>
           )}
-          <h1 className="mt-3 text-3xl font-bold leading-[1.12] tracking-tight text-gray-900 sm:text-4xl lg:text-[52px]">{article.title}</h1>
-          {article.excerpt && <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-gray-600">{article.excerpt}</p>}
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-gray-500">
-            <span className="flex items-center gap-2.5">
-              <img decoding="async" src={article.authorAvatar || FALLBACK} alt="" onError={(e) => { e.currentTarget.src = FALLBACK; }} className="h-10 w-10 rounded-full object-cover ring-2 ring-white" />
-              <span className="font-semibold text-gray-900">{article.authorName}</span>
-            </span>
-            <span aria-hidden="true">·</span>
-            <time dateTime={article.publishedAt || article.createdAt || undefined}>{longDate(article)}</time>
-            <span aria-hidden="true">·</span>
-            <span>{article.readingTime}</span>
-          </div>
-        </motion.div>
+        </div>
       </header>
 
-      <motion.div {...fade(0.1)} className="mx-auto mt-10 max-w-6xl px-4 sm:px-6">
+      {/* Cover */}
+      <div className="mx-auto mt-12 max-w-7xl px-4 sm:mt-16 sm:px-8">
         <img
           decoding="async"
           fetchPriority="high"
           src={article.image || FALLBACK}
           alt=""
           onError={(e) => { e.currentTarget.src = FALLBACK; }}
-          className="aspect-[16/8] w-full rounded-[32px] bg-gray-200 object-cover shadow-[0_24px_60px_rgba(0,36,74,0.15)]"
+          className="h-60 w-full rounded-2xl bg-gray-100 object-cover sm:h-[420px] lg:h-[516px]"
         />
-      </motion.div>
+      </div>
 
-      <article className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-        <div className="grid gap-10 lg:grid-cols-[64px_1fr_64px]">
-          <aside className="hidden lg:block" aria-label="Share this article">
-            <div className="sticky top-28"><ShareButtons url={shareUrl} title={article.title} vertical /></div>
-          </aside>
+      {/* Body */}
+      <article className="mx-auto max-w-7xl px-4 py-12 sm:px-8 sm:py-16 lg:py-20">
+        <div className={`mx-auto ${hasOutline ? 'grid max-w-[1064px] gap-12 lg:grid-cols-[280px_minmax(0,720px)] lg:gap-16' : 'max-w-[720px]'}`}>
+          {hasOutline && (
+            <aside className="hidden lg:block" aria-label="On this page">
+              <div className="sticky top-28">
+                <p className="text-sm font-semibold text-[#004fa2]">On this page</p>
+                <ul className="mt-4 space-y-3 border-l border-gray-200">
+                  {sections.map((s) => (
+                    <li key={s.id}>
+                      <a
+                        href={`#${s.id}`}
+                        aria-current={active === s.id ? 'location' : undefined}
+                        className={`-ml-px block border-l-2 pl-4 text-base font-medium outline-none focus-visible:underline ${active === s.id ? 'border-[#004fa2] text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-800'}`}
+                      >
+                        {s.text}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-10 border-t border-gray-200 pt-6">
+                  <p className="mb-4 text-sm font-semibold text-gray-900">Share this article</p>
+                  <Share url={shareUrl} title={article.title} />
+                </div>
+              </div>
+            </aside>
+          )}
 
-          <div id="article-body" className="mx-auto w-full max-w-[70ch]">
-            <div className="space-y-6 text-[18px] leading-[1.85] text-gray-800">
-              {body.map((p, i) => (
-                <p key={i} className="whitespace-pre-line break-words">{p}</p>
-              ))}
-            </div>
+          <div className="min-w-0">
+            <Body blocks={blocks} />
 
-            {tags.length > 0 && (
-              <ul className="mt-10 flex flex-wrap gap-2" aria-label="Tags">
-                {tags.map((t) => <li key={t} className="rounded-full bg-white px-3 py-1 text-sm text-gray-600 ring-1 ring-gray-200">#{t}</li>)}
-              </ul>
-            )}
-
-            <div className="mt-12 flex flex-col gap-5 rounded-3xl bg-white p-6 ring-1 ring-gray-100 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mt-12 flex flex-col gap-6 border-t border-gray-200 pt-8 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-4">
                 <img decoding="async" src={article.authorAvatar || FALLBACK} alt="" onError={(e) => { e.currentTarget.src = FALLBACK; }} className="h-14 w-14 rounded-full object-cover" />
                 <div>
-                  <p className="text-xs font-medium uppercase tracking-wide text-gray-400">Written by</p>
-                  <p className="font-semibold text-gray-900">{article.authorName}</p>
+                  <p className="text-lg font-semibold text-gray-900">{article.authorName}</p>
+                  <p className="text-base text-gray-600">Zyra Tech Hub · {article.readingTime}</p>
                 </div>
               </div>
-              <div>
-                <p className="mb-2 text-sm font-medium text-gray-700 sm:text-right">Share this article</p>
-                <ShareButtons url={shareUrl} title={article.title} />
-              </div>
+              <Share url={shareUrl} title={article.title} />
             </div>
           </div>
         </div>
-
-        {related.length > 0 && (
-          <section className="mt-20" aria-labelledby="keep-reading">
-            <div className="flex items-end justify-between gap-4">
-              <h2 id="keep-reading" className="text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">Keep reading</h2>
-              <Link to="/blog" className="text-sm font-semibold text-[#004fa2] hover:underline outline-none focus-visible:underline">All articles</Link>
-            </div>
-            <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {related.map((r) => <BlogCard key={r.id} article={r} />)}
-            </div>
-          </section>
-        )}
       </article>
+
+      {/* Latest writings */}
+      {related.length > 0 && (
+        <section className="bg-gray-50 py-16 sm:py-24" aria-labelledby="latest-writings">
+          <div className="mx-auto max-w-7xl px-4 sm:px-8">
+            <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="text-base font-semibold text-[#004fa2]">Zyra Tech Hub blog</p>
+                <h2 id="latest-writings" className="mt-3 text-3xl font-semibold tracking-tight text-gray-900 sm:text-4xl">Latest writings</h2>
+              </div>
+              <Link to="/blog" className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-[#004fa2] px-5 text-base font-semibold text-white shadow-[0_1px_2px_rgba(16,24,40,0.05)] hover:bg-[#003f82] outline-none focus-visible:ring-4 focus-visible:ring-[#004fa2]/20">
+                View all posts <ArrowRight size={18} aria-hidden="true" />
+              </Link>
+            </div>
+            <div className="mt-12 grid gap-x-8 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
+              {related.map((r) => <ArticleCard key={r.id} article={r} />)}
+            </div>
+          </div>
+        </section>
+      )}
 
       <HrContactSection />
       <NewsletterHero />

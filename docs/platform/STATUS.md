@@ -27,7 +27,7 @@ frozen (D-022)** and is still on the older build: backend `main` `0c6e934`, fron
   none of the assignment controls.
 - **Fixes:** CSV export route, 3 frontend services, uploaded-file links on staging (C-045), dashboard revenue leak (C-042).
 - **Admin and payment screens redesigned on staging (C-067…C-072, 2026-12-17/18):** dashboard and navigation, payment
-  receipt, verify and summary screens, admin payment details, the Projects screens (C-072), Administrators, Activity logs, Contact inquiries and Partnerships (C-073), the deposit page (C-074), the Payments list (C-075), the sign-in screens (C-076), Jobs (C-077), the Blog, admin and public (C-079), and Newsletter, Email templates and My profile (C-082).
+  receipt, verify and summary screens, admin payment details, the Projects screens (C-072), Administrators, Activity logs, Contact inquiries and Partnerships (C-073), the deposit page (C-074), the Payments list (C-075), the sign-in screens (C-076), Jobs (C-077), the Blog, admin and public (C-079; article page rebuilt C-081), and Newsletter, Email templates and My profile (C-082).
 - **Docs:** this set, identical in both repos, with generators (API reference, data contract, Postman).
 
 ## Main endpoints (193 in total, all listed in [API-REFERENCE.md](API-REFERENCE.md))
@@ -41,7 +41,7 @@ frozen (D-022)** and is still on the older build: backend `main` `0c6e934`, fron
 | Partnerships | apply, list | `/admin/partnerships` (`partnerships`) |
 | Messages | contact form | `/admin/messages`, `/admin/contact-inquiries` (`messages`) |
 | Content | blog, gallery, FAQ, testimonials, CMS, newsletter | same, plus email templates/addresses and settings (`content`, `blog_articles`, `gallery`, `settings`) |
-| Staff | — | `/admin/users` (super admin), `/admin/logs` incl. per-record history (super admin) |
+| Staff | — | `/admin/users` (super admin) incl. KYC review (C-078), `/admin/logs` incl. per-record history (super admin) |
 
 ## Broken or incomplete
 - ❌ Impact admin and `/impact` data source (Q-001, C-021)

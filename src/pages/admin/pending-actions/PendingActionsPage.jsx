@@ -40,7 +40,7 @@ const PendingActionsPage = () => {
   const categoryRoutes = {
     'Projects': '/admin/project-requests',
     'Applications': '/admin/jobs',
-    'KYC': '/admin/users',
+    'KYC': '/admin/users?kyc=pending',
     'Payments': '/admin/payments',
     'Contact Form': '/admin/contact-inquiries',
     'Training': '/admin/training-applications',
