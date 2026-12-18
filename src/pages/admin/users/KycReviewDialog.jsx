@@ -155,13 +155,13 @@ const KycReviewDialog = ({ admin, onClose, onDone }) => {
         <div className="flex flex-col-reverse gap-2 border-t border-gray-100 p-5 sm:flex-row sm:justify-end">
           {mode === 'reject' ? (
             <>
-              <Button onClick={() => { setMode(null); setReasonError(''); }} disabled={busy}>Back</Button>
-              <Button variant="danger" icon={X} loading={busy} disabled={busy} onClick={() => decide('rejected')}>Reject ID</Button>
+              <Button key="back" onClick={() => { setMode(null); setReasonError(''); }} disabled={busy}>Back</Button>
+              <Button key="confirm-reject" variant="danger" icon={X} loading={busy} disabled={busy} onClick={() => decide('rejected')}>Reject ID</Button>
             </>
           ) : (
             <>
-              {data.kycStatus !== 'rejected' && <Button variant="danger" icon={X} onClick={() => setMode('reject')} disabled={busy}>Reject</Button>}
-              {data.kycStatus !== 'verified' && <Button variant="primary" icon={Check} loading={busy} onClick={() => decide('verified')} disabled={busy || !doc.link}>Approve ID</Button>}
+              {data.kycStatus !== 'rejected' && <Button key="reject" variant="danger" icon={X} onClick={() => setMode('reject')} disabled={busy}>Reject</Button>}
+              {data.kycStatus !== 'verified' && <Button key="approve" variant="primary" icon={Check} loading={busy} onClick={() => decide('verified')} disabled={busy || !doc.link}>Approve ID</Button>}
             </>
           )}
         </div>
