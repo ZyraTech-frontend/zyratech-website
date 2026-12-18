@@ -14,6 +14,7 @@ import { validatePhoneNumber, getPhoneInputAttributes } from '../../../utils/pho
 import paymentService from '../../../services/paymentService';
 import LoadingSpinner from '../../../components/admin/shared/LoadingSpinner'
 import NewsletterHero from '../../../components/pages/home/NewsletterHero';
+import { paymentCallbackUrl } from '../../../utils/paymentCallback';
 
 const TrainingPaymentPage = () => {
   console.log('💳 PAYMENT PAGE LOADED');
@@ -108,10 +109,8 @@ const TrainingPaymentPage = () => {
       const totalAmount = Math.round((courseAmount + processingFee) * 100) / 100;
       
       // Get the current app URL from environment
-      const appUrl = import.meta.env.VITE_APP_URL || window.location.origin;
-      const callbackUrl = `${appUrl}/payment/verify`;
-      
-      console.log('💳 Payment initialization - App URL:', appUrl);
+      // Back to the site the payer is on (C-068); the build address is not one of our allowed sites.
+      const callbackUrl = paymentCallbackUrl();
       console.log('💳 Payment initialization - Callback URL:', callbackUrl);
       
       const paymentData = {
