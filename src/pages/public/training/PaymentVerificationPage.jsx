@@ -4,6 +4,7 @@ import { CheckCircle, XCircle, Loader, AlertCircle } from 'lucide-react';
 import TrainingLayout from '../../../components/TrainingLayout';
 import paymentService from '../../../services/paymentService';
 import useSEO from '../../../hooks/useSEO';
+import { isProjectPaymentResult } from '../../../utils/paymentCallback';
 
 const PaymentVerificationPage = () => {
   const [searchParams] = useSearchParams();
@@ -40,13 +41,10 @@ const PaymentVerificationPage = () => {
       const paymentRef = reference || sessionStorage.getItem('payment_reference');
       
       // Check if this is a project payment or training payment
-      const isProjectPayment = sessionStorage.getItem('payment_project_id');
-      const isCoursePayment = sessionStorage.getItem('payment_course_id');
+      const storedProjectId = sessionStorage.getItem('payment_project_id');
       
       // Verify payment with backend
       const response = await paymentService.verifyPayment(paymentRef);
-      
-      console.log('ðŸ’³ Payment verification response:', response);
       
       // Check for success in multiple possible formats
       const isSuccess = 
@@ -57,9 +55,14 @@ const PaymentVerificationPage = () => {
         response.success === true;
       
       if (isSuccess) {
+        const details = response.data || response;
+        // C-068: decide by the payment itself, not by a note that may be missing in this browser.
+        const isProjectPayment = isProjectPaymentResult(details, storedProjectId);
         setStatus('success');
-        setMessage('Payment successful! Your enrollment has been confirmed.');
-        setPaymentDetails(response.data || response);
+        setMessage(isProjectPayment
+          ? 'Payment successful! Your project deposit has been confirmed.'
+          : 'Payment successful! Your enrollment has been confirmed.');
+        setPaymentDetails(details);
         
         // Clear stored reference
         sessionStorage.removeItem('payment_reference');
@@ -68,8 +71,6 @@ const PaymentVerificationPage = () => {
         
         // Redirect to appropriate success page based on payment type
         setTimeout(() => {
-          const details = response.data || response;
-          
           if (isProjectPayment) {
             // Redirect to project payment success - PASS ALL PAYMENT DETAILS
             navigate('/projects/payment-success', {

@@ -10,6 +10,7 @@ import useSEO from '../../../hooks/useSEO';
 import { validatePhoneNumber, getPhoneInputAttributes } from '../../../utils/phoneValidation';
 import paymentService from '../../../services/paymentService';
 import LoadingSpinner from '../../../components/admin/shared/LoadingSpinner';
+import { paymentCallbackUrl } from '../../../utils/paymentCallback';
 
 const ProjectPaymentPage = () => {
   const { projectRequestId } = useParams();
@@ -87,10 +88,8 @@ const ProjectPaymentPage = () => {
     setIsProcessing(true);
 
     try {
-      const appUrl = import.meta.env.VITE_APP_URL || window.location.origin;
-      const callbackUrl = `${appUrl}/payment/verify`;
-      
-      console.log('?? Payment initialization - App URL:', appUrl);
+      // Back to the site the payer is on (C-068); the build address is not one of our allowed sites.
+      const callbackUrl = paymentCallbackUrl();
       console.log('?? Payment initialization - Callback URL:', callbackUrl);
       
       const projectCost = parseFloat(budgetRange) || 0;
