@@ -27,7 +27,7 @@ frozen (D-022)** and is still on the older build: backend `main` `0c6e934`, fron
   none of the assignment controls.
 - **Fixes:** CSV export route, 3 frontend services, uploaded-file links on staging (C-045), dashboard revenue leak (C-042).
 - **Admin and payment screens redesigned on staging (C-067…C-072, 2026-12-17/18):** dashboard and navigation, payment
-  receipt, verify and summary screens, admin payment details, and the Projects screens (requests list, request details, projects).
+  receipt, verify and summary screens, admin payment details, the Projects screens (C-072), and Administrators, Activity logs, Contact inquiries and Partnerships (C-073).
 - **Docs:** this set, identical in both repos, with generators (API reference, data contract, Postman).
 
 ## Main endpoints (193 in total, all listed in [API-REFERENCE.md](API-REFERENCE.md))

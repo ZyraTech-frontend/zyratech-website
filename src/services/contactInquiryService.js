@@ -100,6 +100,15 @@ export const contactInquiryService = {
   },
 
   /**
+   * Set an inquiry's status (admin): new | read | replied
+   * PATCH /admin/contact-inquiries/:id
+   */
+  setStatus: async (id, status) => {
+    const response = await api.patch('/admin/contact-inquiries/' + id, { status });
+    return response.data?.data || response.data;
+  },
+
+  /**
    * Delete inquiry (admin)
    * DELETE /admin/contact-inquiries/:id
    * @param {string} id - Inquiry ID
