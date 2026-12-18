@@ -8,6 +8,7 @@ import {
 import TrainingLayout from '../../../components/TrainingLayout';
 import useSEO from '../../../hooks/useSEO'
 import NewsletterHero from '../../../components/pages/home/NewsletterHero';
+import { formatPaidAmount } from '../../../utils/paymentCallback';
 
 const TrainingPaymentSuccessPage = () => {
   const navigate = useNavigate();
@@ -19,14 +20,16 @@ const TrainingPaymentSuccessPage = () => {
     url: '/training/payment-success'
   });
 
+  const state = location.state || {};
   const {
     courseTitle = 'Training Program',
-    amount = 'GHS 0',
     paymentMethod = 'Card',
-    transactionId = 'TXN-XXXXXX',
     applicantName = 'Learner',
     applicantEmail = ''
-  } = location.state || {};
+  } = state;
+  // Real reference and amount from the payment (no placeholder IDs).
+  const transactionId = state.reference || state.transactionId || 'Sent in your receipt email';
+  const amount = formatPaidAmount(state.amount) || 'See your receipt email';
 
   const nextSteps = [
     {
