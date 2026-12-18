@@ -54,9 +54,9 @@ screen is decided by the backend permission key (see `02-users-roles.md`); the f
 | A06 | `/admin/users/new` | AdministratorFormPage | `pages/admin/users/AdministratorFormPage.jsx` | — (Redux slices / children) | Super admin only |
 | A07 | `/admin/users/edit/:id` | AdministratorFormPage | `pages/admin/users/AdministratorFormPage.jsx` | — (Redux slices / children) | Super admin only |
 | A08 | `/admin/analytics` | AnalyticsPage | `pages/admin/AnalyticsPage.jsx` | jobsService |  |
-| A09 | `/admin/tracking/user-journeys` | UserJourneysPage | `pages/admin/tracking/UserJourneysPage.jsx` | — (Redux slices / children) | **Mock data only** (no API) — Q-009 |
-| A10 | `/admin/tracking/abandoned-forms` | AbandonedFormsPage | `pages/admin/tracking/AbandonedFormsPage.jsx` | — (Redux slices / children) | **Mock data only** (no API) — Q-009 |
-| A11 | `/admin/tracking/website-analytics` | WebsiteAnalyticsPage | `pages/admin/tracking/WebsiteAnalyticsPage.jsx` | — (Redux slices / children) | **Mock data only** (no API) — Q-009 |
+| A09 | `/admin/tracking/user-journeys` | UserJourneysPage | `pages/admin/tracking/UserJourneysPage.jsx` | `utils/sampleInsights.js` | **Sample data only** (no API) — Q-009, C-087 redesign, banner says so |
+| A10 | `/admin/tracking/abandoned-forms` | AbandonedFormsPage | `pages/admin/tracking/AbandonedFormsPage.jsx` | `utils/sampleInsights.js` | **Sample data only** (no API) — Q-009, C-087 redesign, banner says so |
+| A11 | `/admin/tracking/website-analytics` | WebsiteAnalyticsPage | `pages/admin/tracking/WebsiteAnalyticsPage.jsx` | `utils/sampleInsights.js` | **Sample data only** (no API) — Q-009, C-087 redesign, banner says so |
 | A12 | `/admin/settings` | SettingsPage | `pages/admin/settings/SettingsPage.jsx` | api | Paystack keys stored encrypted (D-007) |
 | A13 | `/admin/settings/email/smtp` | SmtpConfigPage | `pages/admin/settings/email/SmtpConfigPage.jsx` | emailService | Values stored encrypted (D-007) |
 | A14 | `/admin/settings/email/addresses` | EmailAddressesPage | `pages/admin/settings/email/EmailAddressesPage.jsx` | emailService |  |
@@ -126,7 +126,7 @@ screen is decided by the backend permission key (see `02-users-roles.md`); the f
 | A78 | `/admin/newsletter/templates` | NewsletterTemplatesPage | `pages/admin/newsletter/NewsletterTemplatesPage.jsx` | emailService | Rebuilt C-082: real `marketing` email templates. Permission `settings` |
 | A79 | `/admin/activity-logs` | ActivityLogsPage | `pages/admin/activity-logs/ActivityLogsPage.jsx` | activityLogService | Super admin only (`GET /admin/logs`). Redesigned C-073: timeline by day |
 | A80 | `/admin/activity-logs/:logId` | ActivityLogDetailPage | `pages/admin/activity-logs/ActivityLogDetailPage.jsx` | activityLogService | Super admin only. Redesigned C-073 |
-| A81 | `/admin/reports` | ReportsPage | `pages/admin/reports/ReportsPage.jsx` | — (Redux slices / children) | **Mock data only** (no API) — Q-009 |
+| A81 | `/admin/reports` | ReportsPage | `pages/admin/reports/ReportsPage.jsx` | analyticsService | Real figures from `/admin/analytics/overview` (C-024); redesigned C-087 |
 
 ## Screen counts
 
