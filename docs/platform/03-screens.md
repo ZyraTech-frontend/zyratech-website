@@ -92,10 +92,10 @@ screen is decided by the backend permission key (see `02-users-roles.md`); the f
 | A44 | `/admin/jobs/edit/:id` | JobFormPage | `pages/admin/jobs/JobFormPage.jsx` | jobsService |  |
 | A45 | `/admin/jobs/:id` | JobDetailsPage | `pages/admin/jobs/JobDetailsPage.jsx` | jobsService | Redesigned C-077 |
 | A46 | `/admin/jobs/applications/:id` | JobApplicationDetailsPage | `pages/admin/jobs/JobApplicationDetailsPage.jsx` | jobsService | "Hire" saved as `approved` (fixed 2026-12-12, D-011); redesigned C-077 |
-| A47 | `/admin/blog` | BlogManagementPage | `pages/admin/blog/BlogManagementPage.jsx` | blogService |  |
+| A47 | `/admin/blog` | BlogManagementPage | `pages/admin/blog/BlogManagementPage.jsx` | blogService | Redesigned C-079 |
 | A48 | `/admin/blog/new` | BlogFormPage | `pages/admin/blog/BlogFormPage.jsx` | blogService |  |
 | A49 | `/admin/blog/edit/:id` | BlogFormPage | `pages/admin/blog/BlogFormPage.jsx` | blogService |  |
-| A50 | `/admin/blog/:id` | BlogDetailsPage | `pages/admin/blog/BlogDetailsPage.jsx` | blogService |  |
+| A50 | `/admin/blog/:id` | BlogDetailsPage | `pages/admin/blog/BlogDetailsPage.jsx` | blogService | Redesigned C-079 |
 | A51 | `/admin/gallery` | GalleryManagementPage | `pages/admin/gallery/GalleryManagementPage.jsx` | galleryService |  |
 | A52 | `/admin/gallery/new` | AlbumFormPage | `pages/admin/gallery/AlbumFormPage.jsx` | galleryService |  |
 | A53 | `/admin/gallery/edit/:id` | AlbumFormPage | `pages/admin/gallery/AlbumFormPage.jsx` | galleryService |  |
