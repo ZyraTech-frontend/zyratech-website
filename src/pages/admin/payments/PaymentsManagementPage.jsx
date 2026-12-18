@@ -1,563 +1,358 @@
 /**
- * Payments Management Page (Admin)
- * Matches backend API specification exactly
+ * Payments (admin) - C-075 redesign in the dashboard style.
+ * Totals come from the API (GET /admin/analytics/dashboard and a count per status), not from the
+ * rows on screen. Same list, export, receipt and refund calls as before; the refund reason is now
+ * asked in a dialog instead of the browser's prompt().
+ * Five states: loading (delayed skeleton), empty, error (Try again), populated, offline (global banner).
  */
-
-import React, { useState, useMemo, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
-import { openConfirmDialog, addNotification } from '../../../store/slices/uiSlice';
+import { Download, Eye, Receipt, RefreshCcw, RotateCcw } from 'lucide-react';
+import { addNotification } from '../../../store/slices/uiSlice';
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import { useAuth } from '../../../hooks/useAuth';
 import { canAccessFeature, isSuperAdmin, checkPermissionAndShowError } from '../../../utils/permissionHelper';
 import paymentService from '../../../services/paymentService';
+import dashboardService from '../../../services/dashboardService';
+import { DataState, SkeletonTable } from '../../../components/states';
 import {
-    CreditCard,
-    Search,
-    Eye,
-    Download,
-    ChevronLeft,
-    ChevronRight,
-    X,
-    DollarSign,
-    CheckCircle,
-    XCircle,
-    Clock,
-    RefreshCcw,
-    Receipt,
-    Ban,
-    Book,
-    Briefcase
-} from 'lucide-react';
+  ActionsMenu, Avatar, Button, Dialog, PageHeader, Pager, Pill, SearchInput, Tabs, Toolbar,
+} from '../../../components/admin/ui/AdminKit';
+import { formatGHS, splitMoney } from '../../../utils/dashboardOverview';
 
-import { DelayedSkeleton, ErrorState, SkeletonTable } from '../../../components/states';
-// Payment status configuration - NO GRADIENTS
-const STATUS_CONFIG = {
-    completed: {
-        label: 'Completed',
-        color: 'bg-green-100 text-green-700 border border-green-200',
-        icon: CheckCircle,
-        dotColor: 'bg-green-500'
-    },
-    pending: {
-        label: 'Pending',
-        color: 'bg-amber-100 text-amber-700 border border-amber-200',
-        icon: Clock,
-        dotColor: 'bg-amber-500'
-    },
-    failed: {
-        label: 'Failed',
-        color: 'bg-red-100 text-red-700 border border-red-200',
-        icon: XCircle,
-        dotColor: 'bg-red-500'
-    },
-    refunded: {
-        label: 'Refunded',
-        color: 'bg-purple-100 text-purple-700 border border-purple-200',
-        icon: RefreshCcw,
-        dotColor: 'bg-purple-500'
-    }
+const PER_PAGE = 20;
+const STATUS = {
+  completed: { label: 'Paid', pill: 'bg-emerald-50 text-emerald-700', dot: 'bg-emerald-500' },
+  pending: { label: 'Pending', pill: 'bg-amber-50 text-amber-700', dot: 'bg-amber-400' },
+  failed: { label: 'Failed', pill: 'bg-red-50 text-red-600', dot: 'bg-red-500' },
+  refunding: { label: 'Refunding', pill: 'bg-violet-50 text-violet-700', dot: 'bg-violet-500' },
+  refunded: { label: 'Refunded', pill: 'bg-gray-100 text-gray-600', dot: 'bg-gray-400' },
+};
+const METHOD = { mobile_money: 'Mobile Money', card: 'Card', bank: 'Bank transfer', bank_transfer: 'Bank transfer', ussd: 'USSD' };
+const COUNTED = ['completed', 'pending', 'failed', 'refunded'];
+
+const when = (d) => (d ? new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
+const titleOf = (p) => p.courseTitle || p.projectTitle || p.description || 'Payment';
+const kindOf = (p) => (p.paymentType === 'project' || (!p.courseTitle && p.projectTitle) ? 'Project' : 'Course');
+
+const BigMoney = ({ value, failed }) => {
+  if (failed) return <p className="mt-2 text-4xl font-medium tracking-tight">—</p>;
+  const { whole, cents } = splitMoney(value);
+  return (
+    <p className="mt-2 text-4xl font-medium tracking-tight tabular-nums">
+      <span className="mr-1 text-xl text-white/60">GHS</span>{whole}<span className="text-white/50">{cents}</span>
+    </p>
+  );
 };
 
-// Payment method icons
-const PAYMENT_METHODS = {
-    mobile_money: { label: 'Mobile Money', color: 'bg-amber-100 text-amber-700' },
-    card: { label: 'Card', color: 'bg-blue-100 text-blue-700' },
-    bank: { label: 'Bank Transfer', color: 'bg-green-100 text-green-700' }
-};
-
-// Format currency
-const formatCurrency = (amount, currency = 'GHS') => {
-    return `${currency} ${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-};
-
-// Format date
-const formatDate = (dateString) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-    });
-};
-
-// Status badge component
-const StatusBadge = ({ status }) => {
-    const config = STATUS_CONFIG[status] || STATUS_CONFIG.pending;
-    const Icon = config.icon;
-
-    return (
-        <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wide ${config.color}`}>
-            <Icon size={10} />
-            {config.label}
-        </span>
-    );
+/** Ask for the refund reason before calling the same refund endpoint as before. */
+const RefundDialog = ({ payment, saving, onCancel, onConfirm }) => {
+  const [reason, setReason] = useState('');
+  return (
+    <Dialog open={!!payment} onClose={saving ? () => {} : onCancel} labelledBy="refund-title">
+      {payment && (
+        <div className="p-6 sm:p-7">
+          <span className="w-11 h-11 rounded-full bg-violet-50 text-violet-600 flex items-center justify-center"><RotateCcw size={20} aria-hidden="true" /></span>
+          <h2 id="refund-title" className="mt-4 text-lg font-semibold text-gray-900">Refund {formatGHS(payment.amount)}?</h2>
+          <p className="mt-1 text-sm text-gray-500">
+            To {payment.studentName} for {titleOf(payment)}. Paystack sends the money back to the card or wallet they paid with; this can't be undone.
+          </p>
+          <label className="mt-5 block">
+            <span className="text-sm font-medium text-gray-700">Reason</span>
+            <span className="text-xs text-gray-400"> · shown in the payment history</span>
+            <textarea
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              rows={3}
+              maxLength={300}
+              placeholder="e.g. Course cancelled"
+              className="mt-2 w-full resize-none rounded-2xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#004fa2]/40 focus:ring-2 focus:ring-[#004fa2]/15"
+            />
+          </label>
+          <div className="mt-5 flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
+            <Button onClick={onCancel} disabled={saving}>Cancel</Button>
+            <Button variant="danger" icon={RotateCcw} loading={saving} disabled={saving} onClick={() => onConfirm(reason.trim())}>
+              {saving ? 'Refunding…' : 'Refund payment'}
+            </Button>
+          </div>
+        </div>
+      )}
+    </Dialog>
+  );
 };
 
 const PaymentsManagementPage = () => {
-    const dispatch = useDispatch();
-    const navigate = useNavigate();
-    const { userPermissions, userRole } = useAuth();
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const { userPermissions, userRole } = useAuth();
+  const allowed = isSuperAdmin(userRole) || canAccessFeature(userPermissions, userRole, 'transactions');
 
-    // Permission check helper
-    const checkPaymentsPermission = () => {
-        const isSuperAdminUser = isSuperAdmin(userRole);
-        const hasPaymentsPermission = canAccessFeature(userPermissions, userRole, 'transactions');
-        if (!isSuperAdminUser && !hasPaymentsPermission) {
-            checkPermissionAndShowError(userPermissions, userRole, 'transactions', dispatch, 'payments', 'CAO');
-            return false;
-        }
-        return true;
-    };
+  const [rows, setRows] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [status, setStatus] = useState('');
+  const [search, setSearch] = useState('');
+  const [query, setQuery] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [counts, setCounts] = useState({});
+  const [summary, setSummary] = useState(null);
+  const [refunding, setRefunding] = useState(null);
+  const [savingRefund, setSavingRefund] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
-    // State management - matches backend API spec
-    const [payments, setPayments] = useState([]);
-    const [pagination, setPagination] = useState({
-        page: 1,
-        limit: 20,
-        total: 0,
-        totalPages: 0
-    });
-    const [loading, setLoading] = useState(true);
-    const [loadError, setLoadError] = useState(null);
-    const [searchQuery, setSearchQuery] = useState('');
-    const [selectedStatus, setSelectedStatus] = useState('');
-    const [refundingPaymentRef, setRefundingPaymentRef] = useState(null); // Track which payment is being refunded
+  // Wait until typing stops before searching on the server.
+  useEffect(() => {
+    const t = setTimeout(() => { setQuery(search.trim()); setPage(1); }, 350);
+    return () => clearTimeout(t);
+  }, [search]);
 
-    const [selectedPayment, setSelectedPayment] = useState(null);
-    const [showDetailsModal, setShowDetailsModal] = useState(false);
-    // Fetch payments from API
-    const fetchPayments = async () => {
-        setLoadError(null);
-        if (!checkPaymentsPermission()) return;
-        
-        try {
-            setLoading(true);
-            
-            const params = {
-                page: pagination.page,
-                limit: pagination.limit
-            };
-            
-            if (selectedStatus) params.status = selectedStatus;
-            if (searchQuery) params.search = searchQuery;
-            
-            const response = await paymentService.getTransactions(params);
-            
-            if (response.success) {
-                setPayments(response.data.data || []);
-                setPagination(response.data.pagination || {
-                    page: 1,
-                    limit: 20,
-                    total: 0,
-                    totalPages: 0
-                });
-            }
-        } catch (error) {
-            setLoadError(error);
-            console.error('Error fetching payments:', error);
-            dispatch(addNotification({
-                type: 'error',
-                message: error.response?.data?.message || 'Failed to load transactions'
-            }));
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    // Fetch on mount and when filters change
-    useEffect(() => {
-        fetchPayments();
-    }, [pagination.page, selectedStatus, searchQuery]);
-
-    // Statistics calculated from current page data
-    const stats = useMemo(() => {
-        // Defensive: ensure payments is always an array
-        const paymentsList = Array.isArray(payments) ? payments : [];
-        const completed = paymentsList.filter(t => t.status === 'completed');
-        const totalRevenue = completed.reduce((acc, t) => acc + (t.amount || 0), 0);
-        const refunded = paymentsList.filter(t => t.status === 'refunded');
-
-        return {
-            totalTransactions: pagination.total || paymentsList.length,
-            totalRevenue,
-            completedCount: completed.length,
-            pendingCount: paymentsList.filter(t => t.status === 'pending').length,
-            failedCount: paymentsList.filter(t => t.status === 'failed').length,
-            refundedCount: refunded.length,
-            successRate: paymentsList.length > 0 ? Math.round((completed.length / payments.length) * 100) : 0
-        };
-    }, [payments, pagination.total]);
-
-    // Handlers
-    const handleRefund = (payment) => {
-        if (!checkPaymentsPermission()) return;
-        
-        dispatch(openConfirmDialog({
-            title: 'Process Refund',
-            message: `Are you sure you want to refund ${formatCurrency(payment.amount)} to ${payment.studentName}? This will process a real refund through Paystack and may take 2-5 seconds.`,
-            isDangerous: true,
-            onConfirm: async () => {
-                const reason = prompt('Enter refund reason (optional):');
-                if (reason === null) return; // User cancelled
-
-                setRefundingPaymentRef(payment.reference); // Show loading state
-                
-                try {
-                    const response = await paymentService.refundPayment(payment.reference, { 
-                        reason: reason || 'Refund requested by admin' 
-                    });
-                    
-                    // NEW: Check for success/failed status from backend (updated workflow)
-                    if (response.status === 'success') {
-                        dispatch(addNotification({
-                            type: 'success',
-                            message: response.message || 'Refund successful! Customer has been notified.'
-                        }));
-                        fetchPayments(); // Refresh to show refunded status
-                    } else if (response.status === 'failed') {
-                        dispatch(addNotification({
-                            type: 'error',
-                            message: `Refund failed: ${response.error || response.message || 'Unknown error'}`
-                        }));
-                    } else {
-                        // Fallback for unexpected responses
-                        dispatch(addNotification({
-                            type: 'warning',
-                            message: response.message || 'Refund status unknown. Please check transaction details.'
-                        }));
-                        fetchPayments();
-                    }
-                } catch (error) {
-                    dispatch(addNotification({
-                        type: 'error',
-                        message: error.response?.data?.message || 'Failed to process refund. Please try again.'
-                    }));
-                } finally {
-                    setRefundingPaymentRef(null); // Clear loading state
-                }
-            }
-        }));
-    };
-
-    const handleExport = async () => {
-        if (!checkPaymentsPermission()) return;
-        
-        try {
-            dispatch(addNotification({
-                type: 'info',
-                message: 'Exporting transactions...'
-            }));
-
-            const params = {};
-            if (selectedStatus) params.status = selectedStatus;
-            if (searchQuery) params.search = searchQuery;
-
-            await paymentService.exportTransactionsCSV(params);
-            
-            dispatch(addNotification({
-                type: 'success',
-                message: 'Transactions exported successfully'
-            }));
-        } catch (error) {
-            dispatch(addNotification({
-                type: 'error',
-                message: error.response?.data?.message || 'Failed to export transactions'
-            }));
-        }
-    };
-
-    const handleViewDetails = (payment) => {
-        if (!checkPaymentsPermission()) return;
-        navigate(`/admin/payments/${payment.reference}`);
-    };
-
-    const handleDownloadReceipt = async (payment) => {
-        if (!checkPaymentsPermission()) return;
-        
-        try {
-            dispatch(addNotification({
-                type: 'info',
-                message: 'Downloading receipt...'
-            }));
-
-            await paymentService.downloadReceipt(payment.reference);
-            
-            dispatch(addNotification({
-                type: 'success',
-                message: 'Receipt downloaded successfully'
-            }));
-        } catch (error) {
-            dispatch(addNotification({
-                type: 'error',
-                message: error.response?.data?.message || 'Failed to download receipt'
-            }));
-        }
-    };
-
-    const handleSearch = (value) => {
-        setSearchQuery(value);
-        setPagination(prev => ({ ...prev, page: 1 })); // Reset to page 1
-    };
-
-    const handleStatusChange = (status) => {
-        setSelectedStatus(status);
-        setPagination(prev => ({ ...prev, page: 1 })); // Reset to page 1
-    };
-
-    const resetFilters = () => {
-        setSearchQuery('');
-        setSelectedStatus('');
-        setPagination(prev => ({ ...prev, page: 1 }));
-    };
-
-    const goToPage = (page) => {
-        setPagination(prev => ({ ...prev, page }));
-    };
-
-    if (loading && payments.length === 0) {
-        return (
-            <AdminLayout>
-                <DelayedSkeleton><SkeletonTable /></DelayedSkeleton>
-            </AdminLayout>
-        );
+  const loadRows = useCallback(async () => {
+    if (!allowed) { setLoading(false); return; }
+    setLoading(true);
+    setError(null);
+    try {
+      const params = { page, limit: PER_PAGE, ...(status && { status }), ...(query && { search: query }) };
+      const response = await paymentService.getTransactions(params);
+      setRows(response?.data?.data || []);
+      setTotal(response?.data?.pagination?.total ?? 0);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setLoading(false);
     }
+  }, [allowed, page, status, query]);
 
-    if (loadError) {
-        return (
-            <AdminLayout>
-                <ErrorState error={loadError} onRetry={() => fetchPayments()} />
-            </AdminLayout>
-        );
-    }
+  const loadTotals = useCallback(async () => {
+    if (!allowed) return;
+    const [analytics, ...perStatus] = await Promise.all([
+      dashboardService.getAnalyticsDashboard(),
+      paymentService.getTransactions({ page: 1, limit: 1 }).catch(() => null),
+      ...COUNTED.map((s) => paymentService.getTransactions({ page: 1, limit: 1, status: s }).catch(() => null)),
+    ]);
+    const [all, ...rest] = perStatus;
+    const c = { all: all?.data?.pagination?.total };
+    COUNTED.forEach((s, i) => { c[s] = rest[i]?.data?.pagination?.total; });
+    setCounts(c);
+    setSummary(analytics);
+  }, [allowed]);
 
+  useEffect(() => { loadRows(); }, [loadRows]);
+  useEffect(() => { loadTotals(); }, [loadTotals]);
+
+  if (!allowed) {
     return (
-        <AdminLayout>
-            <div className="space-y-3 md:space-y-6 pb-8">
-                {/* Page Header */}
-                <div className="flex flex-col md:flex-row justify-between items-start md:items-center bg-white p-2 md:p-4 rounded-xl border border-gray-100 shadow-sm gap-3">
-                    <div className="flex items-center gap-3">
-                        <div className="bg-blue-50 p-2 rounded-lg shrink-0">
-                            <CreditCard size={18} className="text-blue-600" />
-                        </div>
-                        <div>
-                            <h1 className="text-[11px] md:text-base font-bold text-gray-900 leading-tight">Payments & Transactions</h1>
-                            <p className="text-[10px] text-gray-500">Monitor revenue and manage payment transactions</p>
-                        </div>
-                    </div>
-                    
-                    <button
-                        onClick={handleExport}
-                        className="w-full md:w-auto flex items-center justify-center gap-1.5 px-3 py-1.5 border border-gray-200 text-gray-700 bg-white rounded-lg hover:bg-gray-50 transition-all shadow-sm text-xs font-semibold"
-                    >
-                        <Download size={14} /> Export Report
-                    </button>
-                </div>
-
-                {/* Revenue Overview - NO GRADIENTS */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                    <div className="bg-blue-600 rounded-xl p-3 shadow text-white relative overflow-hidden">
-                        <div className="flex items-center justify-between mb-2">
-                            <div className="bg-white/20 p-1.5 rounded-lg"><DollarSign size={16} /></div>
-                        </div>
-                        <div className="mt-auto">
-                            <p className="text-xl font-black leading-none">{formatCurrency(stats.totalRevenue)}</p>
-                            <p className="text-[10px] text-blue-100 font-medium tracking-wide">Total Revenue</p>
-                        </div>
-                    </div>
-
-                    <div className="bg-white border border-gray-100 rounded-xl p-3 shadow-sm hover:shadow cursor-pointer" onClick={() => handleStatusChange('completed')}>
-                        <div className="flex items-center justify-between mb-1">
-                            <div className="bg-green-50 p-1.5 rounded-lg"><CheckCircle className="text-green-600" size={16} /></div>
-                            <span className="text-[10px] bg-green-50 text-green-700 font-bold px-1.5 py-0.5 rounded">{stats.successRate}%</span>
-                        </div>
-                        <div className="mt-2">
-                            <p className="text-xl font-bold text-gray-900 leading-none">{stats.completedCount}</p>
-                            <p className="text-[10px] text-gray-500 uppercase tracking-wide">Successful</p>
-                        </div>
-                    </div>
-
-                    <div className="bg-white border border-gray-100 rounded-xl p-3 shadow-sm hover:shadow cursor-pointer" onClick={() => handleStatusChange('pending')}>
-                        <div className="bg-amber-50 p-1.5 rounded-lg mb-1"><Clock className="text-amber-600" size={16} /></div>
-                        <div className="mt-2">
-                            <p className="text-xl font-bold text-gray-900 leading-none">{stats.pendingCount}</p>
-                            <p className="text-[10px] text-gray-500 uppercase tracking-wide">Pending</p>
-                        </div>
-                    </div>
-
-                    <div className="bg-white border border-gray-100 rounded-xl p-3 shadow-sm hover:shadow cursor-pointer" onClick={() => handleStatusChange('refunded')}>
-                        <div className="bg-purple-50 p-1.5 rounded-lg mb-1"><RefreshCcw className="text-purple-600" size={16} /></div>
-                        <div className="mt-2">
-                            <p className="text-xl font-bold text-gray-900 leading-none">{stats.refundedCount}</p>
-                            <p className="text-[10px] text-gray-500 uppercase tracking-wide">Refunds</p>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Status Filters */}
-                <div className="flex flex-wrap text-[11px] gap-2">
-                    {[
-                        { label: 'All', id: '', count: pagination.total },
-                        { label: 'Completed', id: 'completed' },
-                        { label: 'Pending', id: 'pending' },
-                        { label: 'Failed', id: 'failed' },
-                        { label: 'Refunded', id: 'refunded' }
-                    ].map(st => (
-                        <button
-                            key={st.id}
-                            onClick={() => handleStatusChange(st.id)}
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border font-semibold transition-all ${selectedStatus === st.id ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
-                        >
-                            {st.label} {st.count !== undefined && <span className={`px-1.5 py-0.5 rounded-md text-[9px] ${selectedStatus === st.id ? 'bg-white/20' : 'bg-gray-100'}`}>{st.count}</span>}
-                        </button>
-                    ))}
-                </div>
-
-                {/* Search */}
-                <div className="flex gap-2">
-                    <div className="flex-1 relative">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={14} />
-                        <input
-                            type="text"
-                            placeholder="Search by reference, name, or email..."
-                            value={searchQuery}
-                            onChange={(e) => handleSearch(e.target.value)}
-                            className="w-full pl-8 pr-3 py-2 text-[11px] bg-white border border-gray-100 shadow-sm rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-none"
-                        />
-                    </div>
-
-                    {(searchQuery || selectedStatus) && (
-                        <button onClick={resetFilters} className="bg-white border border-gray-100 hover:bg-gray-50 text-gray-600 px-4 rounded-xl text-[11px] font-semibold flex items-center gap-1">
-                            <X size={12} /> Reset
-                        </button>
-                    )}
-                </div>
-
-                {/* Transactions List */}
-                <div className="flex flex-col gap-2">
-                    {payments.map((payment) => {
-                        const methodConfig = PAYMENT_METHODS[payment.paymentMethod] || PAYMENT_METHODS.card;
-                        const statusConfig = STATUS_CONFIG[payment.status];
-
-                        return (
-                            <div key={payment.id} className="bg-white rounded-xl shadow-sm border border-gray-100 flex flex-col xl:flex-row xl:items-center p-3 gap-3 hover:border-blue-600 transition-colors relative overflow-hidden">
-                                {/* Status indicator */}
-                                {/* Status indicator removed - no left border */}
-                                
-                                {/* Student Info */}
-                                <div className="flex items-start gap-3 xl:w-1/4 min-w-0 pl-2">
-                                    <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white text-xs font-bold shrink-0">
-                                        {(() => {
-                                            const name = payment.studentName || payment.studentEmail || "User";
-                                            const parts = name.trim().split(" ").filter(n => n);
-                                            if (parts.length >= 2) return (parts[0][0] + parts[parts.length-1][0]).toUpperCase();
-                                            return parts[0] ? parts[0].substring(0, 2).toUpperCase() : "U";
-                                        })()}
-                                    </div>
-                                    <div className="min-w-0">
-                                        <p className="font-semibold text-gray-900 text-xs truncate">{payment.studentName}</p>
-                                        <p className="text-[9px] text-gray-500 truncate">{payment.studentEmail}</p>
-                                        <p className="font-mono text-[9px] font-bold text-gray-400 mt-0.5">{payment.reference}</p>
-                                    </div>
-                                </div>
-                                
-                                {/* Course/Project Info */}
-                                <div className="xl:w-1/3 py-1 xl:py-0 border-y xl:border-y-0 border-gray-50">
-                                    <p className="text-xs font-medium text-gray-800 line-clamp-1 mb-1">
-                                        {payment.courseTitle || payment.projectTitle || 'N/A'}
-                                    </p>
-                                    <div className="flex items-center gap-1.5 flex-wrap">
-                                        {payment.paymentType === 'training' ? (
-                                            <span className="text-[10px] bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded font-medium">Training</span>
-                                        ) : (
-                                            <span className="text-[10px] bg-purple-50 text-purple-700 px-1.5 py-0.5 rounded font-medium">Project</span>
-                                        )}
-                                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${methodConfig.color}`}>{methodConfig.label}</span>
-                                        <span className="text-[10px] text-gray-400">{formatDate(payment.createdAt)}</span>
-                                    </div>
-                                </div>
-
-                                {/* Amount and Status */}
-                                <div className="flex items-center justify-between xl:justify-end gap-4 xl:w-1/3">
-                                    <div className="text-left xl:text-right">
-                                        <p className={`text-sm font-black ${payment.status === 'refunded' ? 'text-purple-600' : payment.status === 'completed' ? 'text-green-600' : payment.status === 'failed' ? 'text-red-500' : 'text-gray-900'}`}>
-                                            {payment.status === 'refunded' && '-'}
-                                            {formatCurrency(payment.amount, payment.currency)}
-                                        </p>
-                                        <div className="mt-0.5">
-                                            <StatusBadge status={payment.status} />
-                                        </div>
-                                    </div>
-                                    
-                                    {/* Actions */}
-                                    <div className="flex items-center gap-0.5 border-l border-gray-100 pl-2">
-                                        <button onClick={() => handleViewDetails(payment)} className="p-1.5 hover:bg-blue-50 rounded-lg text-gray-400 hover:text-blue-600 transition-colors">
-                                            <Eye size={14} />
-                                        </button>
-                                        {payment.status === 'completed' && (
-                                            <button 
-                                                onClick={() => handleRefund(payment)} 
-                                                className="p-1.5 hover:bg-purple-50 rounded-lg text-gray-400 hover:text-purple-600 transition-colors"
-                                            >
-                                                <RefreshCcw size={14} />
-                                            </button>
-                                        )}
-                                        <button onClick={() => handleDownloadReceipt(payment)} className="p-1.5 hover:bg-gray-100 rounded-lg text-gray-400 hover:text-gray-900 transition-colors">
-                                            <Receipt size={14} />
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        );
-                    })}
-
-                    {/* Empty State */}
-                    {payments.length === 0 && !loading && (
-                        <div className="bg-white rounded-xl p-8 text-center border border-gray-100 shadow-sm">
-                            <CreditCard className="mx-auto text-gray-300 mb-2" size={24} />
-                            <h3 className="text-sm font-bold text-gray-900 mb-1">No transactions found</h3>
-                            <button onClick={resetFilters} className="text-[11px] text-blue-600 hover:underline font-semibold mt-2">Clear filters</button>
-                        </div>
-                    )}
-                </div>
-
-                {/* Pagination */}
-                {pagination.totalPages > 1 && (
-                    <div className="flex flex-col sm:flex-row items-center justify-between bg-white rounded-xl p-3 shadow-sm border border-gray-100 gap-3">
-                        <p className="text-[10px] text-gray-500 uppercase tracking-widest font-semibold">
-                            Showing <span className="text-gray-900">{((pagination.page - 1) * pagination.limit) + 1}</span> to{' '}
-                            <span className="text-gray-900">{Math.min(pagination.page * pagination.limit, pagination.total)}</span> of{' '}
-                            <span className="text-gray-900">{pagination.total}</span>
-                        </p>
-                        <div className="flex items-center gap-1">
-                            <button
-                                onClick={() => goToPage(pagination.page - 1)}
-                                disabled={pagination.page === 1}
-                                className="p-1 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                            >
-                                <ChevronLeft size={16} />
-                            </button>
-                            <div className="flex items-center gap-1 px-2">
-                                <span className="text-xs font-bold text-gray-900">{pagination.page}</span>
-                                <span className="text-xs text-gray-400">/</span>
-                                <span className="text-xs text-gray-500">{pagination.totalPages}</span>
-                            </div>
-                            <button
-                                onClick={() => goToPage(pagination.page + 1)}
-                                disabled={pagination.page === pagination.totalPages}
-                                className="p-1 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                            >
-                                <ChevronRight size={16} />
-                            </button>
-                        </div>
-                    </div>
-                )}
-            </div>
-        </AdminLayout>
+      <AdminLayout>
+        <div className="bg-white rounded-3xl px-6 py-14 text-center max-w-xl">
+          <p className="font-medium text-gray-900">No access to payments</p>
+          <p className="text-sm text-gray-500 mt-1">Ask a super admin to give you the Payments permission.</p>
+        </div>
+      </AdminLayout>
     );
+  }
+
+  const guard = () => {
+    if (allowed) return true;
+    checkPermissionAndShowError(userPermissions, userRole, 'transactions', dispatch, 'payments', 'CAO');
+    return false;
+  };
+
+  const exportCsv = async () => {
+    if (!guard()) return;
+    setExporting(true);
+    try {
+      await paymentService.exportTransactionsCSV({ ...(status && { status }), ...(query && { search: query }) });
+      dispatch(addNotification({ type: 'success', message: 'Payments exported' }));
+    } catch (err) {
+      dispatch(addNotification({ type: 'error', message: err.response?.data?.message || "Couldn't export the payments" }));
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const receipt = async (p) => {
+    if (!guard()) return;
+    try {
+      await paymentService.downloadReceipt(p.reference);
+      dispatch(addNotification({ type: 'success', message: 'Receipt downloaded' }));
+    } catch (err) {
+      dispatch(addNotification({ type: 'error', message: err.response?.data?.message || "Couldn't download the receipt" }));
+    }
+  };
+
+  const refund = async (reason) => {
+    const p = refunding;
+    setSavingRefund(true);
+    try {
+      const response = await paymentService.refundPayment(p.reference, { reason: reason || 'Refund requested by admin' });
+      if (response.status === 'success') {
+        dispatch(addNotification({ type: 'success', message: response.message || 'Refund sent. The customer has been told.' }));
+      } else if (response.status === 'failed') {
+        dispatch(addNotification({ type: 'error', message: `Refund failed: ${response.error || response.message || 'unknown error'}` }));
+      } else {
+        dispatch(addNotification({ type: 'warning', message: response.message || 'Refund status unknown. Check the payment details.' }));
+      }
+      setRefunding(null);
+      loadRows();
+      loadTotals();
+    } catch (err) {
+      dispatch(addNotification({ type: 'error', message: err.response?.data?.message || "Couldn't refund the payment. Please try again." }));
+    } finally {
+      setSavingRefund(false);
+    }
+  };
+
+  const menu = (p) => [
+    { label: 'Open payment', icon: Eye, onClick: () => navigate(`/admin/payments/${p.reference}`) },
+    ['completed', 'refunding', 'refunded'].includes(p.status) && { label: 'Download receipt', icon: Receipt, onClick: () => receipt(p) },
+    p.status === 'completed' && { label: 'Refund', icon: RotateCcw, danger: true, onClick: () => guard() && setRefunding(p) },
+  ];
+
+  const pick = (s) => { setStatus(s); setPage(1); };
+  const bySource = summary?.revenueBySource || {};
+  const successRate = counts.all ? Math.round(((counts.completed || 0) / counts.all) * 100) : null;
+  const filtersOn = status || query;
+
+  return (
+    <AdminLayout>
+      <PageHeader
+        title="Payments"
+        subtitle="Course and project payments made through Paystack."
+        actions={<Button icon={Download} loading={exporting} onClick={exportCsv}>Export CSV</Button>}
+      />
+
+      <div className="max-w-[1480px] space-y-5 pb-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
+          <section className="rounded-3xl bg-[#004fa2] p-5 text-white xl:col-span-2">
+            <p className="text-sm text-white/70">Total received</p>
+            <BigMoney value={summary?.totalRevenue || 0} failed={!summary || summary.failed} />
+            <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-xs text-white/70">
+              {summary && !summary.failed ? (
+                <>
+                  <span>Courses {formatGHS(bySource.training || 0)}</span>
+                  <span>Projects {formatGHS(bySource.projects || 0)}</span>
+                </>
+              ) : <span>{summary ? "Couldn't load the totals" : 'Loading totals…'}</span>}
+            </div>
+          </section>
+          <button type="button" onClick={() => pick(status === 'completed' ? '' : 'completed')} aria-pressed={status === 'completed'}
+            className={`rounded-3xl bg-white p-5 text-left shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:shadow-[0_8px_24px_rgba(16,24,40,0.08)] outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/30 ${status === 'completed' ? 'ring-2 ring-[#004fa2]/40' : ''}`}>
+            <p className="text-sm text-gray-500">Paid</p>
+            <p className="mt-2 text-4xl font-medium tabular-nums text-gray-900">{counts.completed ?? '—'}</p>
+            <p className="mt-1 text-xs text-gray-400">{successRate !== null ? `${successRate}% of all payments` : ' '}</p>
+          </button>
+          <button type="button" onClick={() => pick(status === 'pending' ? '' : 'pending')} aria-pressed={status === 'pending'}
+            className={`rounded-3xl bg-white p-5 text-left shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:shadow-[0_8px_24px_rgba(16,24,40,0.08)] outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/30 ${status === 'pending' ? 'ring-2 ring-[#004fa2]/40' : ''}`}>
+            <p className="text-sm text-gray-500">Not finished</p>
+            <p className="mt-2 text-4xl font-medium tabular-nums text-gray-900">{counts.pending ?? '—'}</p>
+            <p className="mt-1 text-xs text-gray-400">Started but not paid · {counts.failed ?? '—'} failed · {counts.refunded ?? '—'} refunded</p>
+          </button>
+        </div>
+
+        <Toolbar>
+          <Tabs
+            label="Filter by status"
+            value={status}
+            onChange={pick}
+            items={[
+              { value: '', label: 'All', count: counts.all },
+              { value: 'completed', label: 'Paid', count: counts.completed },
+              { value: 'pending', label: 'Pending', count: counts.pending },
+              { value: 'failed', label: 'Failed', count: counts.failed },
+              { value: 'refunded', label: 'Refunded', count: counts.refunded },
+            ]}
+          />
+          <div className="flex flex-1 flex-wrap items-center gap-2 xl:justify-end">
+            <SearchInput value={search} onChange={setSearch} placeholder="Search reference, name or email…" />
+            {filtersOn && <Button variant="ghost" className="px-3" onClick={() => { setSearch(''); setQuery(''); pick(''); }}>Clear</Button>}
+            <Button icon={RefreshCcw} onClick={() => { loadRows(); loadTotals(); }} className="px-3"><span className="sr-only">Refresh</span></Button>
+          </div>
+        </Toolbar>
+
+        <DataState
+          loading={loading && rows.length === 0}
+          error={error}
+          isEmpty={!loading && rows.length === 0}
+          onRetry={loadRows}
+          skeleton={<SkeletonTable />}
+          empty={filtersOn
+            ? { message: 'No payments match these filters.', actionLabel: 'Clear filters', onAction: () => { setSearch(''); setQuery(''); pick(''); } }
+            : { message: 'No payments yet. Course and project payments will appear here.' }}
+        >
+          <section className={`bg-white rounded-3xl shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden transition-opacity ${loading ? 'opacity-60' : ''}`} aria-busy={loading}>
+            <div className="hidden lg:block overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs text-gray-400">
+                    <th className="px-5 py-3 font-medium">Payer</th>
+                    <th className="px-5 py-3 font-medium">For</th>
+                    <th className="px-5 py-3 font-medium">Method</th>
+                    <th className="px-5 py-3 font-medium">Date</th>
+                    <th className="px-5 py-3 font-medium text-right">Amount</th>
+                    <th className="px-5 py-3 font-medium">Status</th>
+                    <th className="px-5 py-3"><span className="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((p) => (
+                    <tr key={p.reference} className="border-t border-gray-100 hover:bg-gray-50/70">
+                      <td className="px-5 py-3.5">
+                        <Link to={`/admin/payments/${p.reference}`} className="flex items-center gap-3 min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/30 rounded-xl">
+                          <Avatar name={p.studentName} />
+                          <span className="min-w-0">
+                            <span className="block font-medium text-gray-900 truncate max-w-[220px]">{p.studentName || 'Unknown'}</span>
+                            <span className="block text-xs text-gray-500 truncate max-w-[220px]">{p.studentEmail}</span>
+                          </span>
+                        </Link>
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <p className="text-gray-900 truncate max-w-[280px]">{titleOf(p)}</p>
+                        <p className="text-xs text-gray-500">{kindOf(p)} · <span className="font-mono">{p.reference}</span></p>
+                      </td>
+                      <td className="px-5 py-3.5 text-gray-600">{METHOD[p.paymentMethod] || '—'}</td>
+                      <td className="px-5 py-3.5 text-gray-600 whitespace-nowrap">{when(p.paidAt || p.createdAt)}</td>
+                      <td className={`px-5 py-3.5 text-right tabular-nums font-medium whitespace-nowrap ${p.status === 'refunded' ? 'text-gray-400 line-through' : p.status === 'failed' ? 'text-gray-400' : 'text-gray-900'}`}>
+                        {formatGHS(p.amount)}
+                      </td>
+                      <td className="px-5 py-3.5"><Pill config={STATUS[p.status] || STATUS.pending} /></td>
+                      <td className="px-5 py-3.5"><div className="flex justify-end"><ActionsMenu items={menu(p)} label={`Actions for ${p.reference}`} /></div></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <ul className="lg:hidden divide-y divide-gray-100">
+              {rows.map((p) => (
+                <li key={p.reference} className="flex items-start gap-3 p-4">
+                  <Avatar name={p.studentName} />
+                  <Link to={`/admin/payments/${p.reference}`} className="min-w-0 flex-1">
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="font-medium text-gray-900 truncate">{p.studentName || 'Unknown'}</span>
+                      <span className={`shrink-0 tabular-nums font-medium ${p.status === 'refunded' ? 'text-gray-400 line-through' : 'text-gray-900'}`}>{formatGHS(p.amount)}</span>
+                    </span>
+                    <span className="block text-xs text-gray-500 truncate">{titleOf(p)}</span>
+                    <span className="mt-2 flex flex-wrap items-center gap-2">
+                      <Pill config={STATUS[p.status] || STATUS.pending} />
+                      <span className="text-xs text-gray-400">{when(p.paidAt || p.createdAt)}</span>
+                    </span>
+                  </Link>
+                  <ActionsMenu items={menu(p)} label={`Actions for ${p.reference}`} />
+                </li>
+              ))}
+            </ul>
+
+            <div className="border-t border-gray-100 px-5 py-4">
+              <Pager page={page} total={total} perPage={PER_PAGE} onPage={setPage} />
+            </div>
+          </section>
+        </DataState>
+      </div>
+
+      <RefundDialog payment={refunding} saving={savingRefund} onCancel={() => setRefunding(null)} onConfirm={refund} />
+    </AdminLayout>
+  );
 };
 
 export default PaymentsManagementPage;
-
