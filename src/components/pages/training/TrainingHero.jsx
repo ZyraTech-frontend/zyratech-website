@@ -14,7 +14,7 @@ const TrainingHero = () => {
           className="h-full w-full object-cover brightness-110"
           loading="eager"
           fetchPriority="high"
-          style={{ objectPosition: 'center' }}
+          style={{ objectPosition: 'center 55%' }}
         />
         {/* Consistent Gradient from left to dark */}
         <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-transparent"></div>

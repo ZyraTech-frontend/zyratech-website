@@ -81,11 +81,11 @@ screen is decided by the backend permission key (see `02-users-roles.md`); the f
 | A33 | `/admin/content/partnership/story/edit/:id` | PartnershipStoryFormPage | `pages/admin/content/PartnershipStoryFormPage.jsx` | contentService |  |
 | A34 | `/admin/content/work-with-us` | WorkWithUsManagementPage | `pages/admin/content/WorkWithUsManagementPage.jsx` | api, contentService |  |
 | A35 | `/admin/content/quality-assurance` | QAManagementPage | `pages/admin/content/QAManagementPage.jsx` | contentService | **Save fails** — `updateQA` sends PUT `/admin/content/items` with no id. Q-002 |
-| A36 | `/admin/training` | TrainingCoursesPage | `pages/admin/training/TrainingCoursesPage.jsx` | — (Redux slices / children) |  |
+| A36 | `/admin/training` | TrainingCoursesPage | `pages/admin/training/TrainingCoursesPage.jsx` | Redux slices, trainingApplicationService | C-085: stats, status tabs, cover cards with applications to review |
 | A37 | `/admin/training/new` | CourseFormPage | `pages/admin/training/CourseFormPage.jsx` | api, trainingService |  |
 | A38 | `/admin/training/edit/:id` | CourseFormPage | `pages/admin/training/CourseFormPage.jsx` | api, trainingService |  |
 | A39 | `/admin/training/view/:id` | CourseDetailsPage | `pages/admin/training/CourseDetailsPage.jsx` | trainingService |  |
-| A40 | `/admin/course-applications` | CourseApplicationsPage | `pages/admin/training/CourseApplicationsPage.jsx` | api, trainingApplicationService |  |
+| A40 | `/admin/course-applications` | CourseApplicationsPage | `pages/admin/training/CourseApplicationsPage.jsx` | api, trainingApplicationService | C-085: stats for all applications, filters, Approve / Reject from the row menu |
 | A41 | `/admin/training/applications/:id` | ApplicationDetailsPage | `pages/admin/training/ApplicationDetailsPage.jsx` | api, trainingApplicationService |  |
 | A42 | `/admin/jobs` | JobsManagementPage | `pages/admin/jobs/JobsManagementPage.jsx` | jobsService | Redesigned C-077 |
 | A43 | `/admin/jobs/new` | JobFormPage | `pages/admin/jobs/JobFormPage.jsx` | jobsService |  |
