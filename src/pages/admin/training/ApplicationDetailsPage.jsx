@@ -598,7 +598,7 @@ const ApplicationDetailsPage = () => {
                         )}
                     </div>
                 </div>
-              <AssignmentCard kind="course" recordId={id} />
+              <div className="mt-6"><AssignmentCard kind="course" recordId={id} /></div>
               <ActivityPanel entity="TrainingApplication" entityId={id} />
             </div>
             

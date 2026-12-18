@@ -87,11 +87,11 @@ screen is decided by the backend permission key (see `02-users-roles.md`); the f
 | A39 | `/admin/training/view/:id` | CourseDetailsPage | `pages/admin/training/CourseDetailsPage.jsx` | trainingService |  |
 | A40 | `/admin/course-applications` | CourseApplicationsPage | `pages/admin/training/CourseApplicationsPage.jsx` | api, trainingApplicationService |  |
 | A41 | `/admin/training/applications/:id` | ApplicationDetailsPage | `pages/admin/training/ApplicationDetailsPage.jsx` | api, trainingApplicationService |  |
-| A42 | `/admin/jobs` | JobsManagementPage | `pages/admin/jobs/JobsManagementPage.jsx` | jobsService |  |
+| A42 | `/admin/jobs` | JobsManagementPage | `pages/admin/jobs/JobsManagementPage.jsx` | jobsService | Redesigned C-077 |
 | A43 | `/admin/jobs/new` | JobFormPage | `pages/admin/jobs/JobFormPage.jsx` | jobsService |  |
 | A44 | `/admin/jobs/edit/:id` | JobFormPage | `pages/admin/jobs/JobFormPage.jsx` | jobsService |  |
-| A45 | `/admin/jobs/:id` | JobDetailsPage | `pages/admin/jobs/JobDetailsPage.jsx` | jobsService |  |
-| A46 | `/admin/jobs/applications/:id` | JobApplicationDetailsPage | `pages/admin/jobs/JobApplicationDetailsPage.jsx` | jobsService | "Hire" saved as `approved` (fixed 2026-12-12, D-011) |
+| A45 | `/admin/jobs/:id` | JobDetailsPage | `pages/admin/jobs/JobDetailsPage.jsx` | jobsService | Redesigned C-077 |
+| A46 | `/admin/jobs/applications/:id` | JobApplicationDetailsPage | `pages/admin/jobs/JobApplicationDetailsPage.jsx` | jobsService | "Hire" saved as `approved` (fixed 2026-12-12, D-011); redesigned C-077 |
 | A47 | `/admin/blog` | BlogManagementPage | `pages/admin/blog/BlogManagementPage.jsx` | blogService |  |
 | A48 | `/admin/blog/new` | BlogFormPage | `pages/admin/blog/BlogFormPage.jsx` | blogService |  |
 | A49 | `/admin/blog/edit/:id` | BlogFormPage | `pages/admin/blog/BlogFormPage.jsx` | blogService |  |
