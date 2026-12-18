@@ -28,6 +28,7 @@ frozen (D-022)** and is still on the older build: backend `main` `0c6e934`, fron
 - **Fixes:** CSV export route, 3 frontend services, uploaded-file links on staging (C-045), dashboard revenue leak (C-042).
 - **Admin and payment screens redesigned on staging (C-067…C-072, 2026-12-17/18):** dashboard and navigation, payment
   receipt, verify and summary screens, admin payment details, the Projects screens (C-072), Administrators, Activity logs, Contact inquiries and Partnerships (C-073), the deposit page (C-074), the Payments list (C-075), the sign-in screens (C-076), Jobs (C-077), the Blog, admin and public (C-079; article page rebuilt C-081), Newsletter, Email templates and My profile (C-082), and Training courses and Course applications (C-085), the home hero photo crop (C-084), and the Insights screens (C-087).
+- **GA4 funnel (C-089, 2026-12-18):** website sends consent-gated sign-up funnel events; API has a read-only super-admin GA4 route. Waiting for DIDY to set `GA_SERVICE_ACCOUNT_JSON` on staging before the screens use it.
 - **Docs:** this set, identical in both repos, with generators (API reference, data contract, Postman).
 
 ## Main endpoints (193 in total, all listed in [API-REFERENCE.md](API-REFERENCE.md))
