@@ -1,7 +1,7 @@
 /**
  * Course payment - receipt page (C-068 redesign).
  */
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CalendarDays, MailCheck, UsersRound } from 'lucide-react';
 import TrainingLayout from '../../../components/TrainingLayout';
@@ -11,6 +11,7 @@ import PaymentReceipt from '../../../components/payments/PaymentReceipt';
 import PaymentStatus from '../../../components/payments/PaymentStatus';
 import usePaymentResult from '../../../hooks/usePaymentResult';
 import { formatPaidAmount } from '../../../utils/paymentCallback';
+import { FUNNEL_EVENTS, trackFunnel } from '../../../utils/funnelEvents';
 
 const pretty = (s) => String(s || '').replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 const fmtDate = (d) => (d ? new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : null);
@@ -26,6 +27,18 @@ const TrainingPaymentSuccessPage = () => {
   });
 
   const courseTitle = state.courseTitle || 'Training course';
+
+  // GA4 funnel (C-089): one 'payment_success' per receipt, only when the receipt really loaded
+  const receiptKey = state.reference || state.transactionId || '';
+  useEffect(() => {
+    if (loading || error || missing || !receiptKey) return;
+    try {
+      const k = `zt_paid_${receiptKey}`;
+      if (sessionStorage.getItem(k)) return;
+      sessionStorage.setItem(k, '1');
+    } catch { /* storage unavailable: send anyway */ }
+    trackFunnel(FUNNEL_EVENTS.paid, { course_title: courseTitle });
+  }, [loading, error, missing, receiptKey, courseTitle]);
   const applicantName = state.applicantName || '';
   const reference = state.reference || state.transactionId || null;
   const fee = Number(state.processingFee);
