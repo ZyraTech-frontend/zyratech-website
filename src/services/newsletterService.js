@@ -15,49 +15,52 @@ const newsletterService = {
    * @returns {Promise<Object>} Subscription response
    */
   subscribe: async (email, name = '') => {
-    try {
-      const response = await api.post('/newsletter/subscribe', {
-        email,
-        ...(name && { name })
-      });
-      return response.data;
-    } catch (error) {
-      console.error('Error subscribing to newsletter:', error);
-      throw error;
-    }
+    const response = await api.post('/newsletter/subscribe', {
+      email,
+      ...(name && { name })
+    });
+    return response.data;
   },
 
   /**
-   * Get all newsletter subscribers (admin only)
-   * GET /api/admin/newsletter/?page=1&limit=10
-   * 
-   * @param {number} page - Page number (default: 1)
-   * @param {number} limit - Items per page (default: 10)
-   * @param {string} status - Filter by status: "subscribed" or "unsubscribed" (optional)
-   * @param {string} search - Search by email or name (optional)
-   * @returns {Promise<Object>} Subscribers data with pagination
+   * One page of subscribers (admin). GET /api/admin/newsletter?page&limit&status&search
+   * status: "subscribed" | "unsubscribed". Returns { data, pagination }.
    */
-  getSubscribers: async (page = 1, limit = 10, status = null, search = null) => {
-    try {
-      console.log('[Newsletter] Fetching subscribers:', { page, limit, status, search });
-      
-      const params = { page, limit };
-      if (status) params.status = status;
-      if (search) params.search = search;
-      
-      const response = await api.get('/admin/newsletter/', { params });
-      console.log('[Newsletter] Subscribers response:', response.data);
-      
-      // Backend returns data in response.data structure
-      return response.data;
-    } catch (error) {
-      console.error('[Newsletter] Error fetching subscribers:', {
-        status: error.response?.status,
-        message: error.message,
-        data: error.response?.data
-      });
-      throw error;
+  getSubscribers: async (page = 1, limit = 100, status = null, search = null) => {
+    const params = { page, limit };
+    if (status) params.status = status;
+    if (search) params.search = search;
+    const response = await api.get('/admin/newsletter/', { params });
+    const payload = response.data?.data;
+    return {
+      data: Array.isArray(payload) ? payload : (payload?.data || []),
+      pagination: payload?.pagination || null,
+    };
+  },
+
+  /** Every subscriber (pages of 100, up to 2,000) so the counts cover everyone (C-082). */
+  getAllSubscribers: async () => {
+    const all = [];
+    for (let page = 1; page <= 20; page += 1) {
+      const { data, pagination } = await newsletterService.getSubscribers(page, 100);
+      all.push(...data);
+      const pages = pagination?.totalPages || pagination?.pages || 1;
+      if (page >= pages || data.length < 100) break;
     }
+    return all;
+  },
+
+  /** PATCH /api/admin/newsletter/:id/status — "subscribed" | "unsubscribed". */
+  setStatus: async (id, status) => {
+    const response = await api.patch(`/admin/newsletter/${id}/status`, { status });
+    return response.data?.data || response.data;
+  },
+
+  /** Sent newsletters. GET /api/admin/newsletter/campaigns */
+  getCampaigns: async (page = 1, limit = 100) => {
+    const response = await api.get('/admin/newsletter/campaigns', { params: { page, limit } });
+    const payload = response.data?.data;
+    return Array.isArray(payload) ? payload : (payload?.data || []);
   },
 
   /**
@@ -69,48 +72,21 @@ const newsletterService = {
    * @returns {Promise<Object>} Unsubscribe response
    */
   unsubscribe: async (email, token) => {
-    try {
-      // token comes from the signed link in our emails (C-050)
-      const response = await api.post('/newsletter/unsubscribe', {
-        email,
-        token
-      });
-      return response.data;
-    } catch (error) {
-      console.error('Error unsubscribing from newsletter:', error);
-      throw error;
-    }
+    // token comes from the signed link in our emails (C-050)
+    const response = await api.post('/newsletter/unsubscribe', {
+      email,
+      token
+    });
+    return response.data;
   },
 
   /**
-   * Send newsletter campaign to subscribers (admin only)
-   * POST /api/admin/newsletter/send
-   * 
-   * @param {string} subject - Newsletter subject line
-   * @param {string} content - Newsletter content (HTML allowed)
-   * @param {string} recipientGroup - Recipient group: "all", "subscribed", "active" (default: "all")
-   * @returns {Promise<Object>} Send response with sent count
+   * Send a newsletter to everyone subscribed. POST /api/admin/newsletter/send
+   * The API sends in the background and returns { id, subject, totalRecipients, status }.
    */
-  sendNewsletter: async (subject, content, recipientGroup = 'all') => {
-    try {
-      console.log('[Newsletter] Sending campaign:', { subject, recipientGroup });
-      
-      const response = await api.post('/admin/newsletter/send', {
-        subject,
-        content,
-        recipientGroup
-      });
-      
-      console.log('[Newsletter] Send response:', response.data);
-      return response.data;
-    } catch (error) {
-      console.error('[Newsletter] Error sending newsletter:', {
-        status: error.response?.status,
-        message: error.message,
-        data: error.response?.data
-      });
-      throw error;
-    }
+  sendNewsletter: async (subject, content, plainTextContent) => {
+    const response = await api.post('/admin/newsletter/send', { subject, content, plainTextContent });
+    return response.data?.data || response.data;
   },
 };
 
