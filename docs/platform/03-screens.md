@@ -14,7 +14,7 @@ and smoke tests. Add new screens at the end of each table; never renumber.
 
 | ID | Route | Page component | File | Services | Notes |
 | --- | --- | --- | --- | --- | --- |
-| W01 | `/` | HomePage | `pages/public/home/index.jsx` | contentService, emailNotificationService, heroService, newsletterService, testimonialsService |  |
+| W01 | `/` | HomePage | `pages/public/home/index.jsx` | contentService, emailNotificationService, heroService, newsletterService, testimonialsService | Hero slides keep their chosen point in view (C-084) |
 | W02 | `/faq` | FaqPage | `App.jsx` | OurServices, add, edit, education, manufacturing, open, projectShowcase, software |  |
 | W03 | `/impact` | ImpactPage | `pages/public/impact/index.jsx` | contentService, emailNotificationService, newsletterService | Reads CMS `/content/items/impact`, not `GET /impact`. Q-001 |
 | W04 | `/partner` | PartnershipPage | `pages/public/partnership/index.jsx` | emailNotificationService, newsletterService, partnersService |  |
@@ -62,8 +62,8 @@ screen is decided by the backend permission key (see `02-users-roles.md`); the f
 | A14 | `/admin/settings/email/addresses` | EmailAddressesPage | `pages/admin/settings/email/EmailAddressesPage.jsx` | emailService |  |
 | A15 | `/admin/settings/email/templates` | EmailTemplatesPage | `pages/admin/settings/email/EmailTemplatesPage.jsx` | emailService |  |
 | A16 | `/admin/content/hero` | HeroSlidesManagementPage | `pages/admin/content/HeroSlidesManagementPage.jsx` | heroService |  |
-| A17 | `/admin/content/hero/add` | HeroSlideFormPage | `pages/admin/content/HeroSlideFormPage.jsx` | contentService, heroService |  |
-| A18 | `/admin/content/hero/edit/:id` | HeroSlideFormPage | `pages/admin/content/HeroSlideFormPage.jsx` | contentService, heroService |  |
+| A17 | `/admin/content/hero/add` | HeroSlideFormPage | `pages/admin/content/HeroSlideFormPage.jsx` | contentService, heroService | "Keep in view" picker (C-084) |
+| A18 | `/admin/content/hero/edit/:id` | HeroSlideFormPage | `pages/admin/content/HeroSlideFormPage.jsx` | contentService, heroService | "Keep in view" picker (C-084) |
 | A19 | `/admin/content/services` | ServicesManagementPage | `pages/admin/content/ServicesManagementPage.jsx` | add, contentService, edit |  |
 | A20 | `/admin/content/services/add` | ServiceFormPage | `pages/admin/content/ServiceFormPage.jsx` | contentService |  |
 | A21 | `/admin/content/services/edit/:id` | ServiceFormPage | `pages/admin/content/ServiceFormPage.jsx` | contentService |  |
