@@ -27,7 +27,8 @@ API, set `AUTH_COOKIE_SAMESITE=none` on that API (cross-site cookies need it).
 - New admins are created by a super admin (`POST /admin/users`) with status `pending_password`; they set a password through the
   reset link. `POST /auth/forgot-password` → email link valid **1 hour** → `POST /auth/reset-password`.
 - `POST /auth/change-password` while logged in. bcrypt hashing (`BCRYPT_ROUNDS`).
-- KYC: `POST /auth/submit-kyc` (status `not_submitted` → `pending` → `verified`/`rejected`). A super admin reviews it on
+- KYC: `POST /auth/submit-kyc` with the front and back of a Ghana Card or driver's licence, or a passport photo page
+  (status `not_submitted` → `pending` → `verified`/`rejected`). A super admin reviews it on
   Administrators → Review ID (`GET`/`PUT /admin/users/:userId/kyc`); nobody reviews their own ID; a rejection needs a
   reason, and a new upload sets the status back to `pending` and clears the old reason (Q-012, C-078).
 - 2FA: `POST /auth/2fa/generate` (QR) → `/2fa/enable` (confirm code) → `/2fa/disable`.

@@ -10,7 +10,7 @@ const admin = { id: 'u2', name: 'Ama Test', email: 'ama.test@example.com' };
 const pending = {
   userId: 'u2',
   kycStatus: 'pending',
-  document: { type: 'national_id', label: 'National ID (Ghana Card)', link: 'https://files.example.com/id.pdf?sig=1', linkExpiresInSeconds: 900 },
+  document: { type: 'national_id', label: 'National ID (Ghana Card)', twoSided: true, front: 'https://files.example.com/front.pdf?sig=1', back: 'https://files.example.com/back.pdf?sig=2', linkExpiresInSeconds: 900 },
   reviewNotes: null,
   submittedAt: '2026-12-10T10:00:00.000Z',
   updatedAt: '2026-12-10T10:00:00.000Z',
@@ -26,12 +26,21 @@ const setup = () => {
 describe('KycReviewDialog (Q-012)', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('shows the uploaded document with a link that opens it', async () => {
+  it('shows the front and the back of the card', async () => {
     userService.getKyc.mockResolvedValue(pending);
     setup();
-    expect(await screen.findByText('National ID (Ghana Card)', { selector: 'p' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: /Open document/ }).getAttribute('href')).toBe(pending.document.link);
+    expect(await screen.findByRole('link', { name: /Open front/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Open front/ }).getAttribute('href')).toBe(pending.document.front);
+    expect(screen.getByRole('link', { name: /Open back/ }).getAttribute('href')).toBe(pending.document.back);
     expect(userService.getKyc).toHaveBeenCalledWith('u2');
+  });
+
+  it('an old upload with only the front cannot be approved', async () => {
+    userService.getKyc.mockResolvedValue({ ...pending, document: { ...pending.document, back: null } });
+    setup();
+    expect(await screen.findByText(/Only the front was sent/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Approve ID/ }).disabled).toBe(true);
+    expect(screen.getByText('Not uploaded')).toBeTruthy();
   });
 
   it('approves the ID', async () => {

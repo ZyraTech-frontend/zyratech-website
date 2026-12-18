@@ -10,6 +10,38 @@ import { Button, Dialog, Field } from '../../../components/admin/ui/AdminKit';
 const dateText = (d) => (d ? new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Unknown');
 const isPdf = (link) => { try { return /\.pdf$/i.test(new URL(link).pathname); } catch { return false; } };
 
+/** One side of the ID: image preview (opens full size) or an Open button for PDFs. */
+const SideView = ({ title, link, alt }) => {
+  const [failed, setFailed] = useState(false);
+  return (
+    <figure className="rounded-3xl bg-gray-50 p-3">
+      <figcaption className="mb-2 flex items-center justify-between px-1 text-xs font-medium text-gray-500">
+        <span>{title}</span>
+        {link && (
+          <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[#004fa2] hover:underline outline-none focus-visible:underline">
+            Full size <ExternalLink size={12} aria-hidden="true" />
+          </a>
+        )}
+      </figcaption>
+      {!link ? (
+        <div className="flex aspect-[1.586/1] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-gray-200 text-center text-sm text-gray-400">
+          <FileText size={24} aria-hidden="true" />
+          <span className="mt-1">Not uploaded</span>
+        </div>
+      ) : isPdf(link) || failed ? (
+        <a href={link} target="_blank" rel="noopener noreferrer" className="flex aspect-[1.586/1] flex-col items-center justify-center rounded-2xl bg-white text-center outline-none ring-1 ring-gray-100 hover:ring-[#004fa2]/30 focus-visible:ring-2 focus-visible:ring-[#004fa2]/40">
+          <FileText size={26} className="text-[#004fa2]" aria-hidden="true" />
+          <span className="mt-2 text-sm font-medium text-gray-900">Open {title.toLowerCase()}</span>
+        </a>
+      ) : (
+        <a href={link} target="_blank" rel="noopener noreferrer" className="block rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/40" aria-label={`Open the ${title.toLowerCase()} full size`}>
+          <img src={link} alt={alt} onError={() => setFailed(true)} className="aspect-[1.586/1] w-full rounded-2xl bg-white object-contain" />
+        </a>
+      )}
+    </figure>
+  );
+};
+
 const STATUS_NOTE = {
   pending: { tone: 'bg-amber-50 text-amber-800', icon: ShieldAlert, text: 'Waiting for a decision.' },
   verified: { tone: 'bg-emerald-50 text-emerald-800', icon: ShieldCheck, text: 'This ID has been verified.' },
@@ -23,11 +55,9 @@ const KycReviewDialog = ({ admin, onClose, onDone }) => {
   const [reasonError, setReasonError] = useState('');
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState('');
-  const [imgFailed, setImgFailed] = useState(false);
 
   const load = useCallback(async () => {
     setState({ loading: true, error: null, data: null });
-    setImgFailed(false);
     try {
       const data = await userService.getKyc(admin.id);
       setState({ loading: false, error: null, data });
@@ -59,6 +89,7 @@ const KycReviewDialog = ({ admin, onClose, onDone }) => {
   const data = state.data;
   const doc = data?.document;
   const note = data && STATUS_NOTE[data.kycStatus];
+  const missingBack = !!(doc && doc.twoSided && !doc.back);
 
   return (
     <Dialog open onClose={onClose} labelledBy="kyc-review-title" size="lg">
@@ -90,35 +121,24 @@ const KycReviewDialog = ({ admin, onClose, onDone }) => {
         )}
 
         {doc && (
-          <div className="mt-6 grid gap-5 sm:grid-cols-[1.4fr_1fr]">
-            <div className="rounded-3xl bg-gray-50 p-3">
-              {!doc.link ? (
-                <div className="flex h-72 flex-col items-center justify-center text-center text-sm text-gray-500">
-                  <FileText size={32} className="text-gray-300" aria-hidden="true" />
-                  <p className="mt-2">The file couldn't be opened.</p>
-                  <Button className="mt-3" icon={RefreshCw} onClick={load}>Try again</Button>
-                </div>
-              ) : isPdf(doc.link) || imgFailed ? (
-                <div className="flex h-72 flex-col items-center justify-center text-center">
-                  <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-[#004fa2]"><FileText size={26} aria-hidden="true" /></span>
-                  <p className="mt-3 text-sm font-medium text-gray-900">{doc.label}</p>
-                  <a href={doc.link} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#004fa2] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#003f82] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/90">
-                    <ExternalLink size={15} aria-hidden="true" /> Open document
-                  </a>
-                </div>
-              ) : (
-                <a href={doc.link} target="_blank" rel="noopener noreferrer" className="block rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/30" aria-label={`Open ${doc.label} in a new tab`}>
-                  <img src={doc.link} alt={`${doc.label} uploaded by ${admin.name}`} onError={() => setImgFailed(true)} className="max-h-[420px] w-full rounded-2xl bg-white object-contain" />
-                </a>
-              )}
-              <p className="mt-2 px-1 text-xs text-gray-400">The link works for 15 minutes. Reopen this window if it stops.</p>
+          <div className="mt-6 space-y-5">
+            <div className={`grid gap-3 ${doc.twoSided || doc.back ? 'sm:grid-cols-2' : ''}`}>
+              <SideView title={doc.twoSided ? 'Front' : 'Photo page'} link={doc.front} alt={`Front of the ${doc.label} uploaded by ${admin.name}`} />
+              {(doc.twoSided || doc.back) && <SideView title="Back" link={doc.back} alt={`Back of the ${doc.label} uploaded by ${admin.name}`} />}
             </div>
+            {missingBack && (
+              <p className="flex gap-2.5 rounded-2xl bg-amber-50 p-4 text-sm text-amber-800">
+                <ShieldAlert size={18} className="shrink-0" aria-hidden="true" />
+                Only the front was sent (this was uploaded before both sides were asked for). Reject it and ask for both sides.
+              </p>
+            )}
+            <p className="px-1 text-xs text-gray-400">The links work for 15 minutes. Reopen this window if they stop.</p>
 
-            <div className="space-y-5">
+            <div className="grid gap-5 sm:grid-cols-2">
               <Field icon={IdCard} label="Document">{doc.label}</Field>
               <Field icon={CalendarDays} label="Uploaded">{dateText(data.updatedAt || data.submittedAt)}</Field>
               {note && (
-                <p className={`flex gap-2.5 rounded-2xl p-4 text-sm ${note.tone}`}>
+                <p className={`sm:col-span-2 flex gap-2.5 rounded-2xl p-4 text-sm ${note.tone}`}>
                   <note.icon size={18} className="shrink-0" aria-hidden="true" />
                   <span>
                     {note.text}
@@ -128,7 +148,7 @@ const KycReviewDialog = ({ admin, onClose, onDone }) => {
               )}
 
               {mode === 'reject' && (
-                <div>
+                <div className="sm:col-span-2">
                   <label htmlFor="kyc-reason" className="text-sm font-medium text-gray-900">Why are you rejecting it?</label>
                   <textarea
                     id="kyc-reason"
@@ -161,7 +181,7 @@ const KycReviewDialog = ({ admin, onClose, onDone }) => {
           ) : (
             <>
               {data.kycStatus !== 'rejected' && <Button key="reject" variant="danger" icon={X} onClick={() => setMode('reject')} disabled={busy}>Reject</Button>}
-              {data.kycStatus !== 'verified' && <Button key="approve" variant="primary" icon={Check} loading={busy} onClick={() => decide('verified')} disabled={busy || !doc.link}>Approve ID</Button>}
+              {data.kycStatus !== 'verified' && <Button key="approve" variant="primary" icon={Check} loading={busy} onClick={() => decide('verified')} disabled={busy || !doc.front || missingBack} title={missingBack ? 'Both sides are needed before approving' : undefined}>Approve ID</Button>}
             </>
           )}
         </div>
