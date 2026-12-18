@@ -1,295 +1,301 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, CreditCard, User, Mail, Calendar, Receipt, CheckCircle, XCircle, Clock, RefreshCcw, BookOpen, Briefcase } from 'lucide-react';
+/**
+ * Admin payment details (C-070 redesign, same look as the admin dashboard).
+ * Five states: loading (delayed skeleton), error (Try again), not found, populated, offline (global banner).
+ */
+import React, { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
+import {
+  ArrowLeft, BookOpen, Briefcase, Check, CheckCircle2, Clock, Copy, CreditCard, Mail, Receipt, RefreshCcw,
+  SearchX, XCircle,
+} from 'lucide-react';
 import { addNotification } from '../../../store/slices/uiSlice';
 import paymentService from '../../../services/paymentService';
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
-
 import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
 import ActivityPanel from '../../../components/admin/common/ActivityPanel';
-const STATUS_CONFIG = {
-  completed: { label: 'Completed', color: 'bg-green-100 text-green-700 border border-green-200', icon: CheckCircle },
-  pending: { label: 'Pending', color: 'bg-amber-100 text-amber-700 border border-amber-200', icon: Clock },
-  failed: { label: 'Failed', color: 'bg-red-100 text-red-700 border border-red-200', icon: XCircle },
-  refunded: { label: 'Refunded', color: 'bg-purple-100 text-purple-700 border border-purple-200', icon: RefreshCcw }
-};
+import { BRAND, Card, CardHeader } from '../../../components/admin/dashboard/overview/OverviewCards';
+import { splitMoney } from '../../../utils/dashboardOverview';
 
-const PAYMENT_METHODS = {
-  mobile_money: { label: 'Mobile Money', color: 'bg-amber-100 text-amber-700' },
-  card: { label: 'Card', color: 'bg-blue-100 text-blue-700' },
-  bank: { label: 'Bank Transfer', color: 'bg-green-100 text-green-700' }
+const STATUS = {
+  completed: { label: 'Completed', icon: CheckCircle2, pill: 'bg-emerald-50 text-emerald-700', dot: 'bg-emerald-500' },
+  pending: { label: 'Pending', icon: Clock, pill: 'bg-amber-50 text-amber-700', dot: 'bg-amber-400' },
+  failed: { label: 'Failed', icon: XCircle, pill: 'bg-red-50 text-red-600', dot: 'bg-red-500' },
+  refunding: { label: 'Refund in progress', icon: RefreshCcw, pill: 'bg-violet-50 text-violet-700', dot: 'bg-violet-500' },
+  refunded: { label: 'Refunded', icon: RefreshCcw, pill: 'bg-gray-100 text-gray-700', dot: 'bg-gray-400' },
 };
+const METHOD = { mobile_money: 'Mobile Money', card: 'Card', bank: 'Bank transfer', bank_transfer: 'Bank transfer', ussd: 'USSD' };
 
-const formatCurrency = (amount, currency = 'GHS') => {
-  return `${currency} ${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const money = (v) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? `GHS ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : null;
 };
+const when = (d) => (d ? new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : null);
+const pretty = (s) => String(s || '').replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
-const formatDate = (dateString) => {
-  const date = new Date(dateString);
-  return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-};
-
-const StatusBadge = ({ status }) => {
-  const config = STATUS_CONFIG[status] || STATUS_CONFIG.pending;
-  const Icon = config.icon;
+const CopyButton = ({ value, label }) => {
+  const [done, setDone] = useState(false);
   return (
-    <span className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wide ${config.color}`}>
-      <Icon size={14} />
-      {config.label}
-    </span>
+    <button
+      type="button"
+      onClick={async () => { try { await navigator.clipboard.writeText(value); setDone(true); setTimeout(() => setDone(false), 1800); } catch { /* blocked */ } }}
+      className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 py-1.5 text-xs text-gray-600 hover:text-[#004fa2] hover:border-[#004fa2]/30 transition-colors"
+      aria-label={label}
+    >
+      {done ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+      {done ? 'Copied' : 'Copy'}
+    </button>
   );
 };
 
+const Row = ({ label, value, note, strong, tone }) => (
+  <div className={`flex items-center justify-between gap-4 ${strong ? 'rounded-2xl bg-[#004fa2]/[0.05] px-4 py-3 -mx-4' : 'py-1'}`}>
+    <dt className={`text-sm ${strong ? 'font-semibold text-gray-900' : 'text-gray-500'}`}>
+      {label}{note && <span className="block text-[11px] text-gray-400 font-normal">{note}</span>}
+    </dt>
+    <dd className={`text-sm tabular-nums text-right ${strong ? 'text-base font-semibold text-[#004fa2]' : tone === 'due' ? 'font-semibold text-amber-600' : 'font-medium text-gray-900'}`}>{value}</dd>
+  </div>
+);
+
 const PaymentDetailsPage = () => {
   const { reference } = useParams();
-  const navigate = useNavigate();
   const dispatch = useDispatch();
   const [payment, setPayment] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
+  const [downloading, setDownloading] = useState(false);
 
-  useEffect(() => {
-    fetchPaymentDetails();
-  }, [reference]);
-
-  const fetchPaymentDetails = async () => {
+  const load = async () => {
     setLoadError(null);
     setLoading(true);
     try {
       const response = await paymentService.getTransactionDetails(reference);
-      if (response.success) {
-        setPayment(response.data);
-      }
+      setPayment(response?.success ? response.data : null);
     } catch (error) {
+      // Stay on the page with the error and Try again (no automatic redirect).
       setLoadError(error);
-      console.error('Failed to fetch payment:', error);
-      dispatch(addNotification({
-        message: 'Failed to load payment details',
-        type: 'error'
-      }));
-      setTimeout(() => navigate('/admin/payments'), 2000);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleDownloadReceipt = async () => {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, [reference]);
+
+  const downloadReceipt = async () => {
+    setDownloading(true);
     try {
-      dispatch(addNotification({ type: 'info', message: 'Downloading receipt...' }));
       await paymentService.downloadReceipt(reference);
-      dispatch(addNotification({ type: 'success', message: 'Receipt downloaded successfully' }));
+      dispatch(addNotification({ type: 'success', message: 'Receipt downloaded' }));
     } catch (error) {
-      dispatch(addNotification({ type: 'error', message: error.message || 'Failed to download receipt' }));
+      dispatch(addNotification({ type: 'error', message: error.message || "Couldn't download the receipt" }));
+    } finally {
+      setDownloading(false);
     }
   };
 
+  const back = (
+    <Link to="/admin/payments" className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm text-gray-700 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:text-[#004fa2] transition-colors">
+      <ArrowLeft size={15} aria-hidden="true" /> All payments
+    </Link>
+  );
+
   if (loading) {
-      return (
-          <AdminLayout>
-              <DelayedSkeleton><SkeletonDetail /></DelayedSkeleton>
-          </AdminLayout>
-      );
+    return <AdminLayout><div className="max-w-[1200px] mx-auto space-y-5">{back}<DelayedSkeleton><SkeletonDetail /></DelayedSkeleton></div></AdminLayout>;
   }
-
   if (loadError) {
-      return (
-          <AdminLayout>
-              <ErrorState error={loadError} onRetry={() => fetchPaymentDetails()} />
-          </AdminLayout>
-      );
+    return <AdminLayout><div className="max-w-[1200px] mx-auto space-y-5">{back}<div className="bg-white rounded-3xl"><ErrorState error={loadError} onRetry={load} /></div></div></AdminLayout>;
   }
-
   if (!payment) {
     return (
       <AdminLayout>
-        <div className="text-center py-12">
-          <p className="text-gray-600">Transaction not found</p>
+        <div className="max-w-[1200px] mx-auto space-y-5">
+          {back}
+          <div className="bg-white rounded-3xl px-6 py-14 text-center">
+            <SearchX className="mx-auto text-gray-300" size={36} aria-hidden="true" />
+            <p className="mt-3 font-medium text-gray-900">Payment not found</p>
+            <p className="text-sm text-gray-500 mt-1">No payment has the reference {reference}.</p>
+          </div>
         </div>
       </AdminLayout>
     );
   }
 
+  const isCourse = payment.paymentType === 'training';
+  const isPaid = ['completed', 'refunding', 'refunded'].includes(payment.status);
+  const totalLabel = isPaid ? 'Total paid' : 'Amount to pay';
+  const status = STATUS[payment.status] || STATUS.pending;
+  const StatusIcon = status.icon;
+  const { whole, cents } = splitMoney(payment.amount);
+  const fee = Number(payment.processingFee);
+  const hasFee = Number.isFinite(fee) && fee > 0;
+  const name = payment.studentName || 'Unknown';
+  const initials = name.split(' ').map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
+
+  const timeline = [
+    { label: 'Payment started', at: payment.createdAt, done: true },
+    { label: payment.status === 'failed' ? 'Payment failed' : 'Paid', at: payment.paidAt, done: !!payment.paidAt || payment.status === 'failed', tone: payment.status === 'failed' ? 'red' : 'green' },
+    ...(['refunding', 'refunded'].includes(payment.status)
+      ? [{ label: payment.status === 'refunded' ? 'Refunded' : 'Refund sent to Paystack', at: payment.refundedAt, done: true, tone: 'violet' }]
+      : []),
+  ];
+
   return (
     <AdminLayout>
-      <div className="max-w-5xl mx-auto space-y-6 pb-8">
-        <button onClick={() => navigate('/admin/payments')} className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors">
-          <ArrowLeft size={20} />
-          <span className="font-medium">Back to Payments</span>
-        </button>
-
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-          <div className="flex items-start justify-between mb-6">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900 mb-2">Transaction Details</h1>
-              <p className="text-sm text-gray-500 font-mono">{payment.reference}</p>
-            </div>
-            <StatusBadge status={payment.status} />
-          </div>
-
-          <div className="bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl p-8 text-white mb-6">
-            <div className="flex items-center gap-2 mb-3">
-              <CreditCard size={24} />
-              <span className="text-sm font-medium opacity-90">Transaction Amount</span>
-            </div>
-            <p className="text-4xl font-black">{formatCurrency(payment.amount, payment.currency)}</p>
-            {payment.status === 'refunded' && <p className="text-sm mt-2 opacity-90">This payment has been refunded</p>}
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-            <div>
-              <div className="flex items-center gap-2 mb-4">
-                <User size={20} className="text-blue-600" />
-                <h2 className="text-lg font-bold text-gray-900">{payment.paymentType === 'training' ? 'Student' : 'Client'} Information</h2>
-              </div>
-              <div className="space-y-3">
-                <div>
-                  <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">Full Name</p>
-                  <p className="text-sm font-semibold text-gray-900">{payment.studentName}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">Email Address</p>
-                  <div className="flex items-center gap-2">
-                    <Mail size={14} className="text-gray-400" />
-                    <p className="text-sm font-semibold text-gray-900">{payment.studentEmail}</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <div className="flex items-center gap-2 mb-4">
-                {payment.paymentType === 'training' ? <BookOpen size={20} className="text-blue-600" /> : <Briefcase size={20} className="text-purple-600" />}
-                <h2 className="text-lg font-bold text-gray-900">{payment.paymentType === 'training' ? 'Course' : 'Project'} Details</h2>
-              </div>
-              <div className="space-y-3">
-                <div>
-                  <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">Title</p>
-                  <p className="text-sm font-semibold text-gray-900">{payment.courseTitle || payment.projectTitle || 'N/A'}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">Type</p>
-                  <span className={`inline-block text-xs px-3 py-1 rounded-full font-semibold ${payment.paymentType === 'training' ? 'bg-blue-50 text-blue-700' : 'bg-purple-50 text-purple-700'}`}>
-                    {payment.paymentType === 'training' ? 'Training Course' : 'Project'}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="border-t border-gray-100 pt-6">
-            <div className="flex items-center gap-2 mb-4">
-              <CreditCard size={20} className="text-blue-600" />
-              <h2 className="text-lg font-bold text-gray-900">Payment Information</h2>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div>
-                <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">Payment Method</p>
-                <span className={`inline-block text-xs px-3 py-1 rounded-full font-semibold ${PAYMENT_METHODS[payment.paymentMethod]?.color || 'bg-gray-100 text-gray-700'}`}>
-                  {PAYMENT_METHODS[payment.paymentMethod]?.label || payment.paymentMethod}
-                </span>
-              </div>
-              <div>
-                <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">Transaction Date</p>
-                <div className="flex items-center gap-2">
-                  <Calendar size={14} className="text-gray-400" />
-                  <p className="text-sm font-semibold text-gray-900">{formatDate(payment.createdAt)}</p>
-                </div>
-              </div>
-              {payment.paidAt && (
-                <div>
-                  <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">Paid At</p>
-                  <div className="flex items-center gap-2">
-                    <Calendar size={14} className="text-gray-400" />
-                    <p className="text-sm font-semibold text-gray-900">{formatDate(payment.paidAt)}</p>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Refund Information Section */}
-          {(payment.status === 'refunded' || payment.status === 'refunding') && (
-            <div className="border-t border-gray-100 pt-6 mt-6">
-              <div className="bg-gradient-to-br from-purple-50 to-pink-50 rounded-xl p-6 border border-purple-100">
-                <div className="flex items-start justify-between mb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="bg-purple-100 p-3 rounded-lg">
-                      <RefreshCcw size={24} className={`text-purple-600 ${payment.status === 'refunding' ? 'animate-spin' : ''}`} />
-                    </div>
-                    <div>
-                      <h3 className="text-lg font-bold text-gray-900">Refund Information</h3>
-                      <p className="text-sm text-gray-600">
-                        {payment.status === 'refunding' ? 'Refund is being processed by Paystack' : 'This transaction has been refunded'}
-                      </p>
-                    </div>
-                  </div>
-                  {payment.status === 'refunding' ? (
-                    <span className="inline-flex items-center gap-2 px-3 py-1.5 bg-yellow-100 text-yellow-700 rounded-full text-xs font-semibold">
-                      <Clock size={14} />
-                      PROCESSING
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-2 px-3 py-1.5 bg-green-100 text-green-700 rounded-full text-xs font-semibold">
-                      <CheckCircle size={14} />
-                      COMPLETED
-                    </span>
-                  )}
-                </div>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-                  <div className="bg-white rounded-lg p-4 border border-purple-100">
-                    <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">Refund Amount</p>
-                    <p className="text-2xl font-bold text-purple-600">{formatCurrency(payment.amount, payment.currency)}</p>
-                  </div>
-                  
-                  <div className="bg-white rounded-lg p-4 border border-purple-100">
-                    <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">Refund Status</p>
-                    <p className="text-lg font-bold text-gray-900">
-                      {payment.status === 'refunding' ? 'Processing by Paystack' : 'Refunded to Customer'}
-                    </p>
-                  </div>
-                  
-                  {payment.refundReason && (
-                    <div className="bg-white rounded-lg p-4 border border-purple-100 md:col-span-2">
-                      <p className="text-xs text-gray-500 uppercase tracking-wide mb-2">Refund Reason</p>
-                      <p className="text-sm text-gray-900">{payment.refundReason}</p>
-                    </div>
-                  )}
-                  
-                  {payment.refundedAt && payment.status === 'refunded' && (
-                    <div className="bg-white rounded-lg p-4 border border-green-100 md:col-span-2">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Calendar size={16} className="text-green-600" />
-                        <p className="text-xs text-gray-500 uppercase tracking-wide">Refund Completed At</p>
-                      </div>
-                      <p className="text-lg font-bold text-green-600">{formatDate(payment.refundedAt)}</p>
-                      <p className="text-xs text-gray-500 mt-1">Funds were returned to the customer's account by Paystack</p>
-                    </div>
-                  )}
-                  
-                  {payment.status === 'refunding' && (
-                    <div className="bg-white rounded-lg p-4 border border-yellow-100 md:col-span-2">
-                      <div className="flex items-center gap-2">
-                        <Clock size={16} className="text-yellow-600" />
-                        <p className="text-sm text-yellow-700 font-medium">
-                          Refund request sent to Paystack. Processing typically takes 5-10 business days.
-                        </p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div className="flex items-center gap-3 mt-6">
-            <button onClick={handleDownloadReceipt} className="flex-1 flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors font-semibold shadow-sm">
-              <Receipt size={20} />
-              Download Receipt
-            </button>
+      <div className="max-w-[1200px] mx-auto space-y-5 pb-10">
+        {/* Top row */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          {back}
+          <div className="flex flex-wrap items-center gap-2">
+            <CopyButton value={payment.reference} label="Copy payment reference" />
+            {isPaid && <button
+              type="button"
+              onClick={downloadReceipt}
+              disabled={downloading}
+              className="inline-flex items-center gap-2 rounded-full bg-[#004fa2] hover:bg-[#003d7a] text-white px-4 py-2 text-sm font-medium transition-colors disabled:opacity-60"
+            >
+              <Receipt size={15} aria-hidden="true" /> {downloading ? 'Downloading…' : 'Download receipt'}
+            </button>}
           </div>
         </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Left */}
+          <div className="lg:col-span-8 space-y-5">
+            {/* Amount */}
+            <section className="relative overflow-hidden rounded-3xl text-white p-6 sm:p-8" style={{ background: BRAND }}>
+              <div className="absolute -right-16 -top-24 w-72 h-72 rounded-full bg-white/[0.07]" aria-hidden="true" />
+              <div className="absolute right-40 -bottom-28 w-56 h-56 rounded-full bg-white/[0.05]" aria-hidden="true" />
+              <div className="relative flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+                <div>
+                  <p className="text-sm text-white/70">{isCourse ? 'Course payment' : 'Project payment'}</p>
+                  <p className="mt-2 tabular-nums tracking-tight text-[40px] sm:text-[48px] leading-none font-semibold">
+                    <span className="text-lg font-medium text-white/70 align-[0.9em] mr-1.5">{payment.currency || 'GHS'}</span>
+                    {whole}<span className="text-white/50">{cents}</span>
+                  </p>
+                  <p className="mt-3 font-mono text-xs text-white/70 break-all">{payment.reference}</p>
+                </div>
+                <span className={`self-start inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${status.pill}`}>
+                  <StatusIcon size={14} aria-hidden="true" /> {status.label}
+                </span>
+              </div>
+              <div className="relative mt-6 grid grid-cols-2 sm:grid-cols-3 gap-3 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
+                {[
+                  { k: 'Method', v: METHOD[payment.paymentMethod] || pretty(payment.paymentMethod) || 'Not recorded' },
+                  { k: 'Started', v: when(payment.createdAt) },
+                  { k: 'Paid', v: when(payment.paidAt) || 'Not yet' },
+                ].map((x) => (
+                  <div key={x.k} className="rounded-2xl bg-white/10 ring-1 ring-white/15 px-4 py-3">
+                    <p className="text-[11px] text-white/65">{x.k}</p>
+                    <p className="text-sm font-medium mt-0.5">{x.v}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* Breakdown */}
+            <Card>
+              <CardHeader title="Money breakdown" subtitle={isCourse ? (isPaid ? 'What the student paid' : 'What the student is paying') : 'Deposit on the project budget'} icon={CreditCard} />
+              <dl className="space-y-2.5">
+                {isCourse ? (
+                  <>
+                    {hasFee && <Row label="Course fee" value={money(Number(payment.amount) - fee)} />}
+                    {hasFee && <Row label="Processing fee" note="1.5% + GHS 0.50" value={money(fee)} />}
+                    <Row label={totalLabel} value={money(payment.amount)} strong />
+                  </>
+                ) : (
+                  <>
+                    {money(payment.depositAmount) && <Row label="Deposit" note="60% of the project budget" value={money(payment.depositAmount)} />}
+                    {hasFee && <Row label="Processing fee" note="1.5% + GHS 0.50" value={money(fee)} />}
+                    <Row label={totalLabel} value={money(payment.amount)} strong />
+                    {money(payment.balanceDue) && <Row label="Balance due later" note="40% of the project budget" value={money(payment.balanceDue)} tone="due" />}
+                  </>
+                )}
+              </dl>
+            </Card>
+
+            {/* Timeline */}
+            <Card>
+              <CardHeader title="Timeline" subtitle="What happened to this payment" icon={Clock} />
+              <ol className="space-y-4">
+                {timeline.map((t, i) => (
+                  <li key={t.label} className="relative flex gap-4">
+                    {i < timeline.length - 1 && <span className="absolute left-[11px] top-7 bottom-[-12px] w-px bg-gray-200" aria-hidden="true" />}
+                    <span className={`mt-0.5 w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${t.done ? (t.tone === 'red' ? 'bg-red-500' : t.tone === 'violet' ? 'bg-violet-500' : t.tone === 'green' ? 'bg-emerald-500' : 'bg-[#004fa2]') : 'bg-gray-200'}`}>
+                      {t.done ? <Check size={13} className="text-white" aria-hidden="true" /> : <span className="w-2 h-2 rounded-full bg-white" />}
+                    </span>
+                    <div>
+                      <p className={`text-sm font-medium ${t.done ? 'text-gray-900' : 'text-gray-400'}`}>{t.label}</p>
+                      <p className="text-xs text-gray-400">{when(t.at) || (t.done ? 'Time not recorded' : 'Waiting')}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              {payment.status === 'refunding' && (
+                <p className="mt-5 rounded-2xl bg-violet-50 text-violet-700 text-sm px-4 py-3">Paystack usually takes 5–10 business days to complete a refund.</p>
+              )}
+              {payment.refundReason && (
+                <p className="mt-3 text-sm text-gray-600"><span className="text-gray-400">Refund reason: </span>{payment.refundReason}</p>
+              )}
+            </Card>
+          </div>
+
+          {/* Right */}
+          <div className="lg:col-span-4 space-y-5">
+            <Card>
+              <CardHeader title={isCourse ? 'Student' : 'Client'} subtitle="Who paid" />
+              <div className="flex items-center gap-3">
+                <span className="w-12 h-12 rounded-full bg-[#004fa2] text-white font-semibold flex items-center justify-center shrink-0">{initials || '?'}</span>
+                <div className="min-w-0">
+                  <p className="font-medium text-gray-900 truncate">{name}</p>
+                  {payment.studentEmail && <p className="text-xs text-gray-500 truncate">{payment.studentEmail}</p>}
+                </div>
+              </div>
+              {payment.studentEmail && (
+                <div className="mt-4 flex gap-2">
+                  <a href={`mailto:${payment.studentEmail}?subject=${encodeURIComponent(`Your payment ${payment.reference}`)}`} className="flex-1 inline-flex items-center justify-center gap-2 rounded-full border border-gray-200 px-3 py-2 text-sm text-gray-700 hover:text-[#004fa2] hover:border-[#004fa2]/30 transition-colors">
+                    <Mail size={15} aria-hidden="true" /> Email
+                  </a>
+                  <CopyButton value={payment.studentEmail} label="Copy email address" />
+                </div>
+              )}
+            </Card>
+
+            <Card>
+              <CardHeader title={isCourse ? 'Course' : 'Project'} subtitle="What this payment is for" />
+              <div className="flex items-center gap-3">
+                <span className="w-12 h-12 rounded-2xl bg-[#004fa2]/[0.07] text-[#004fa2] flex items-center justify-center shrink-0">
+                  {isCourse ? <BookOpen size={20} aria-hidden="true" /> : <Briefcase size={20} aria-hidden="true" />}
+                </span>
+                <div className="min-w-0">
+                  <p className="font-medium text-gray-900">{payment.courseTitle || payment.projectTitle || 'Not recorded'}</p>
+                  <p className="text-xs text-gray-500">{isCourse ? 'Training course' : 'Project request'}</p>
+                </div>
+              </div>
+              <Link
+                to={isCourse ? '/admin/course-applications' : '/admin/project-requests'}
+                className="mt-4 inline-flex w-full items-center justify-center rounded-full border border-gray-200 px-3 py-2 text-sm text-gray-700 hover:text-[#004fa2] hover:border-[#004fa2]/30 transition-colors"
+              >
+                {isCourse ? 'Open course applications' : 'Open project requests'}
+              </Link>
+            </Card>
+
+            <Card>
+              <CardHeader title="Status" subtitle="As recorded by the system" />
+              <p className="flex items-center gap-2 text-sm text-gray-800">
+                <span className={`w-2.5 h-2.5 rounded-full ${status.dot}`} aria-hidden="true" /> {status.label}
+              </p>
+              <p className="text-xs text-gray-500 mt-2 leading-relaxed">
+                {payment.status === 'completed' && 'Confirmed with Paystack.'}
+                {payment.status === 'pending' && 'Started but not confirmed by Paystack yet. It completes when the payer finishes or Paystack confirms it.'}
+                {payment.status === 'failed' && 'Paystack did not take the money.'}
+                {payment.status === 'refunding' && 'A refund was sent to Paystack and is in progress.'}
+                {payment.status === 'refunded' && 'The money was returned to the payer.'}
+              </p>
+            </Card>
+          </div>
+        </div>
+
         <ActivityPanel entity="Payment" entityId={reference} />
       </div>
     </AdminLayout>
