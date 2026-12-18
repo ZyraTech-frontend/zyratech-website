@@ -56,8 +56,8 @@ const PaymentStatus = ({ tone = 'loading', title, message, reference, steps, act
             <div className={`mt-8 grid gap-3 ${actions.length > 1 ? 'sm:grid-cols-2' : ''}`}>
               {actions.map((a) => {
                 const cls = a.primary
-                  ? 'inline-flex items-center justify-center gap-2 rounded-full bg-[#004fa2] hover:bg-[#003d7a] text-white px-5 py-3 text-sm font-semibold transition-colors'
-                  : 'inline-flex items-center justify-center rounded-full border border-gray-200 hover:bg-gray-50 text-gray-800 px-5 py-3 text-sm font-semibold transition-colors';
+                  ? 'inline-flex items-center justify-center gap-2 rounded-full bg-[#004fa2] hover:bg-[#003d7a] text-white px-5 py-3 text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/90'
+                  : 'inline-flex items-center justify-center rounded-full border border-gray-200 hover:bg-gray-50 text-gray-800 px-5 py-3 text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/30';
                 const body = <>{a.label}{a.primary && <ArrowRight size={15} aria-hidden="true" />}</>;
                 return a.to
                   ? <Link key={a.label} to={a.to} className={cls}>{body}</Link>

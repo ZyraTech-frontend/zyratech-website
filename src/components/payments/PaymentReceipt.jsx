@@ -33,7 +33,7 @@ const CopyReference = ({ value }) => {
     <button
       type="button"
       onClick={copy}
-      className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 px-2.5 py-1 text-xs text-gray-600 hover:border-[#004fa2]/30 hover:text-[#004fa2] transition-colors"
+      className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 px-2.5 py-1 text-xs text-gray-600 hover:border-[#004fa2]/30 hover:text-[#004fa2] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/30"
       aria-label="Copy payment reference"
     >
       {copied ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
@@ -161,12 +161,12 @@ const PaymentReceipt = ({ kicker, payerName, amount, reference, details = [], br
 
             <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-3">
               {primary && (
-                <Btn action={primary} className="inline-flex items-center justify-center gap-2 rounded-full bg-[#004fa2] hover:bg-[#003d7a] text-white px-6 py-3.5 text-sm font-semibold transition-colors">
+                <Btn action={primary} className="inline-flex items-center justify-center gap-2 rounded-full bg-[#004fa2] hover:bg-[#003d7a] text-white px-6 py-3.5 text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/90">
                   {primary.label} <ArrowRight size={16} aria-hidden="true" />
                 </Btn>
               )}
               {secondary && (
-                <Btn action={secondary} className="inline-flex items-center justify-center rounded-full border border-gray-200 hover:bg-gray-50 text-gray-800 px-6 py-3.5 text-sm font-semibold transition-colors">
+                <Btn action={secondary} className="inline-flex items-center justify-center rounded-full border border-gray-200 hover:bg-gray-50 text-gray-800 px-6 py-3.5 text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/30">
                   {secondary.label}
                 </Btn>
               )}

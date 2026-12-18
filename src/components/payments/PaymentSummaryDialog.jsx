@@ -38,7 +38,7 @@ const PaymentSummaryDialog = ({ open, projectTitle, budget, deposit, fee, total,
         {/* Top: what and how much */}
         <div className="relative bg-[#004fa2] text-white px-6 sm:px-8 pt-7 pb-8 overflow-hidden">
           <div className="absolute -right-14 -top-16 w-48 h-48 rounded-full bg-white/[0.07]" aria-hidden="true" />
-          <button type="button" onClick={onEdit} className="absolute right-4 top-4 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center" aria-label="Close and edit details">
+          <button type="button" onClick={onEdit} className="absolute right-4 top-4 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-white/90" aria-label="Close and edit details">
             <X size={17} aria-hidden="true" />
           </button>
           <p className="relative text-xs font-medium text-white/70 uppercase tracking-[0.08em]">Review your payment</p>
@@ -72,7 +72,7 @@ const PaymentSummaryDialog = ({ open, projectTitle, budget, deposit, fee, total,
           </p>
 
           <div className="mt-6 grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-3">
-            <button type="button" onClick={onEdit} disabled={leaving} className="order-2 sm:order-1 rounded-full border border-gray-200 hover:bg-gray-50 px-5 py-3 text-sm font-semibold text-gray-800 transition-colors disabled:opacity-50">
+            <button type="button" onClick={onEdit} disabled={leaving} className="order-2 sm:order-1 rounded-full border border-gray-200 hover:bg-gray-50 px-5 py-3 text-sm font-semibold text-gray-800 transition-colors disabled:opacity-50 outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/30">
               Edit details
             </button>
             <button
@@ -80,7 +80,7 @@ const PaymentSummaryDialog = ({ open, projectTitle, budget, deposit, fee, total,
               type="button"
               onClick={pay}
               disabled={leaving}
-              className="order-1 sm:order-2 inline-flex items-center justify-center gap-2 rounded-full bg-[#004fa2] hover:bg-[#003d7a] text-white px-5 py-3 text-sm font-semibold transition-colors disabled:opacity-80"
+              className="order-1 sm:order-2 inline-flex items-center justify-center gap-2 rounded-full bg-[#004fa2] hover:bg-[#003d7a] text-white px-5 py-3 text-sm font-semibold transition-colors disabled:opacity-80 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/90"
             >
               {leaving
                 ? <><Loader2 size={16} className="animate-spin" aria-hidden="true" /> Opening Paystack…</>
