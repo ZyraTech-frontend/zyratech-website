@@ -49,7 +49,7 @@ screen is decided by the backend permission key (see `02-users-roles.md`); the f
 | A01 | `/admin/login` | LoginPage | `pages/admin/LoginPage.jsx` | authService, emailNotificationService |  |
 | A02 | `/admin/reset-password` | ResetPasswordPage | `pages/admin/ResetPasswordPage.jsx` | authService |  |
 | A03 | `/admin/dashboard` | AdminPage | `pages/admin/DashboardPage.jsx` | dashboardService (one overview for every admin; parts follow permissions, C-067) |  |
-| A04 | `/admin/profile` | AdminProfilePage | `pages/admin/profile/AdminProfilePage.jsx` | activityLogService, authService |  |
+| A04 | `/admin/profile` | AdminProfilePage | `pages/admin/profile/AdminProfilePage.jsx` | activityLogService, authService | Redesigned C-082: details, password, real signed-in devices |
 | A05 | `/admin/users` | UsersPage | `pages/admin/users/UsersPage.jsx` | — (Redux slices / children) | Super admin only. Redesigned C-073; KYC is a status only (Q-012) |
 | A06 | `/admin/users/new` | AdministratorFormPage | `pages/admin/users/AdministratorFormPage.jsx` | — (Redux slices / children) | Super admin only |
 | A07 | `/admin/users/edit/:id` | AdministratorFormPage | `pages/admin/users/AdministratorFormPage.jsx` | — (Redux slices / children) | Super admin only |
@@ -122,8 +122,8 @@ screen is decided by the backend permission key (see `02-users-roles.md`); the f
 | A74 | `/admin/contact-inquiries` | ContactInquiriesPage | `pages/admin/contact-inquiries/ContactInquiriesPage.jsx` | contactInquiryService | Redesigned C-073; permission `messages` |
 | A75 | `/admin/contact-inquiries/:id` | ContactInquiryDetailsPage | `pages/admin/contact-inquiries/ContactInquiryDetailsPage.jsx` | contactInquiryService | Redesigned C-073; mark read/new, reply, delete |
 | A76 | `/admin/pending-actions` | PendingActionsPage | `pages/admin/pending-actions/PendingActionsPage.jsx` | dashboardService |  |
-| A77 | `/admin/newsletter` | NewsletterManagementPage | `pages/admin/newsletter/NewsletterManagementPage.jsx` | newsletterService |  |
-| A78 | `/admin/newsletter/templates` | NewsletterTemplatesPage | `pages/admin/newsletter/NewsletterTemplatesPage.jsx` | — (Redux slices / children) |  |
+| A77 | `/admin/newsletter` | NewsletterManagementPage | `pages/admin/newsletter/NewsletterManagementPage.jsx` | newsletterService, emailService | Redesigned C-082: subscribers, sent newsletters, write and send. Permission `content` |
+| A78 | `/admin/newsletter/templates` | NewsletterTemplatesPage | `pages/admin/newsletter/NewsletterTemplatesPage.jsx` | emailService | Rebuilt C-082: real `marketing` email templates. Permission `settings` |
 | A79 | `/admin/activity-logs` | ActivityLogsPage | `pages/admin/activity-logs/ActivityLogsPage.jsx` | activityLogService | Super admin only (`GET /admin/logs`). Redesigned C-073: timeline by day |
 | A80 | `/admin/activity-logs/:logId` | ActivityLogDetailPage | `pages/admin/activity-logs/ActivityLogDetailPage.jsx` | activityLogService | Super admin only. Redesigned C-073 |
 | A81 | `/admin/reports` | ReportsPage | `pages/admin/reports/ReportsPage.jsx` | — (Redux slices / children) | **Mock data only** (no API) — Q-009 |
