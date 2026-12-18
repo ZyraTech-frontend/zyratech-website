@@ -42,3 +42,22 @@ describe('blogView', () => {
     expect(matchesSearch(a(1), 'nothing')).toBe(false);
   });
 });
+
+import { articleBlocks, outline } from './blogView';
+
+describe('articleBlocks', () => {
+  it('reads headings, lists, quotes and paragraphs from plain text', () => {
+    const b = articleBlocks('Intro text.\n\n## Why it matters\n\n- One\n- Two\n\n> Build it right.\n\n## Why it matters\n\n1. First\n2. Second\n\n### Small');
+    expect(b.map((x) => x.type)).toEqual(['paragraph', 'heading', 'list', 'quote', 'heading', 'list', 'heading']);
+    expect(b[1]).toEqual({ type: 'heading', level: 2, text: 'Why it matters', id: 'why-it-matters' });
+    expect(b[4].id).toBe('why-it-matters-2');
+    expect(b[2]).toEqual({ type: 'list', ordered: false, items: ['One', 'Two'] });
+    expect(b[5].ordered).toBe(true);
+    expect(b[3].text).toBe('Build it right.');
+    expect(b[6].level).toBe(3);
+    expect(outline(b).map((o) => o.id)).toEqual(['why-it-matters', 'why-it-matters-2']);
+  });
+  it('a paragraph that only starts with # inside text stays a paragraph', () => {
+    expect(articleBlocks('## Title\nmore text')[0].type).toBe('paragraph');
+  });
+});
