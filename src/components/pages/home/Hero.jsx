@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import heroService from '../../../services/heroService';
+import { focusOf, objectPosition } from '../../../utils/heroFocus';
 
 const Hero = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -135,7 +136,8 @@ const Hero = () => {
           decoding="async"
           src={slide.backgroundImage}
           alt={slide.pillar}
-          className="absolute inset-0 w-full h-full object-cover object-center"
+          className="absolute inset-0 w-full h-full object-cover"
+          style={{ objectPosition: objectPosition(focusOf(slide)) }}
           loading="eager"
           onError={(e) => {
             e.target.src = "/images/hero2.webp";
