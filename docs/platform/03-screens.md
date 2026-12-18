@@ -99,12 +99,12 @@ screen is decided by the backend permission key (see `02-users-roles.md`); the f
 | A51 | `/admin/gallery` | GalleryManagementPage | `pages/admin/gallery/GalleryManagementPage.jsx` | galleryService |  |
 | A52 | `/admin/gallery/new` | AlbumFormPage | `pages/admin/gallery/AlbumFormPage.jsx` | galleryService |  |
 | A53 | `/admin/gallery/edit/:id` | AlbumFormPage | `pages/admin/gallery/AlbumFormPage.jsx` | galleryService |  |
-| A54 | `/admin/projects` | ProjectsManagementPage | `pages/admin/projects/ProjectsManagementPage.jsx` | projectsService |  |
+| A54 | `/admin/projects` | ProjectsManagementPage | `pages/admin/projects/ProjectsManagementPage.jsx` | projectsService | Redesigned C-072: real statuses (published/draft/archived) |
 | A55 | `/admin/projects/new` | ProjectFormPage | `pages/admin/projects/ProjectFormPage.jsx` | api, projectsService |  |
 | A56 | `/admin/projects/edit/:id` | ProjectFormPage | `pages/admin/projects/ProjectFormPage.jsx` | api, projectsService |  |
 | A57 | `/admin/projects/:id` | ProjectDetailsPage | `pages/admin/projects/ProjectDetailsPage.jsx` | projectsService |  |
-| A58 | `/admin/project-requests` | ProjectRequestsManagementPage | `pages/admin/projects/ProjectRequestsManagementPage.jsx` | projectRequestService |  |
-| A59 | `/admin/project-requests/:id` | ProjectRequestDetailsPage | `pages/admin/projects/ProjectRequestDetailsPage.jsx` | paymentService, projectRequestService |  |
+| A58 | `/admin/project-requests` | ProjectRequestsManagementPage | `pages/admin/projects/ProjectRequestsManagementPage.jsx` | projectRequestService | Redesigned C-072 |
+| A59 | `/admin/project-requests/:id` | ProjectRequestDetailsPage | `pages/admin/projects/ProjectRequestDetailsPage.jsx` | paymentService, projectRequestService | Redesigned C-072; deposit matched by email + title until the API sends the request id |
 | A60 | `/admin/faq` | FaqManagementPage | `pages/admin/faq/FaqManagementPage.jsx` | faqService |  |
 | A61 | `/admin/faq/new` | FaqFormPage | `pages/admin/faq/FaqFormPage.jsx` | faqService |  |
 | A62 | `/admin/faq/edit/:id` | FaqFormPage | `pages/admin/faq/FaqFormPage.jsx` | faqService |  |

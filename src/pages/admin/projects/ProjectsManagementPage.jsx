@@ -1,643 +1,356 @@
 ﻿/**
- * Projects Management Page (Admin)
- * Professional admin interface for managing portfolio projects
+ * Projects (admin) - portfolio projects shown on the website. C-072 redesign in the dashboard style.
+ * Uses the real statuses from the API (published, draft, archived).
+ * Five states: loading (delayed skeleton), empty, error (Try again), populated, offline (global banner).
  */
-
-import React, { useState, useMemo, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
+import {
+  CalendarDays, ChevronLeft, ChevronRight, Edit3, ExternalLink, Eye, EyeOff, FolderKanban, Globe, LayoutGrid, List, Plus,
+  Star, Trash2, Users,
+} from 'lucide-react';
 import { openConfirmDialog, addNotification } from '../../../store/slices/uiSlice';
 import { useAuth } from '../../../hooks/useAuth';
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
-
+import PageIntro from '../../../components/admin/layout/PageIntro';
 import projectsService from '../../../services/projectsService';
-import { getProjectsByStatus, getCategories, getStatuses } from '../../../data/projectsData';
-import {
-    FolderKanban,
-    Plus,
-    Search,
-    Filter,
-    Edit,
-    Trash2,
-    Eye,
-    Grid,
-    List,
-    ChevronLeft,
-    ChevronRight,
-    X,
-    FileText,
-    Calendar,
-    Tag,
-    ExternalLink,
-    AlertCircle,
-    CheckCircle,
-    Clock,
-    Play,
-    Pause,
-    Archive,
-    TrendingUp,
-    Users,
-    Target,
-    Zap,
-    Globe,
-    Link2,
-    Image,
-    Settings,
-    BarChart3,
-    Layers,
-    Rocket,
-    Award
-} from 'lucide-react';
-
 import { DataState, SkeletonCards } from '../../../components/states';
-// Category colors and labels
-const CATEGORY_CONFIG = {
-    'Transportation': { label: 'Transportation', color: 'bg-blue-100 text-blue-700 border-blue-200', icon: Zap },
-    'Software': { label: 'Software', color: 'bg-purple-100 text-purple-700 border-purple-200', icon: Settings },
-    'Environment': { label: 'Environment', color: 'bg-green-100 text-green-700 border-green-200', icon: Globe },
-    'Agriculture': { label: 'Agriculture', color: 'bg-amber-100 text-amber-700 border-amber-200', icon: Target },
-    'Business Solutions': { label: 'Business Solutions', color: 'bg-cyan-100 text-cyan-700 border-cyan-200', icon: BarChart3 },
-    'Education': { label: 'Education', color: 'bg-pink-100 text-pink-700 border-pink-200', icon: Award },
-    'Healthcare': { label: 'Healthcare', color: 'bg-red-100 text-red-700 border-red-200', icon: Users },
-    'FinTech': { label: 'FinTech', color: 'bg-indigo-100 text-indigo-700 border-indigo-200', icon: TrendingUp }
-};
+import { Card } from '../../../components/admin/dashboard/overview/OverviewCards';
+import {
+  ActionsMenu, ProjectStatusPill, SearchInput, Select, Tabs,
+} from '../../../components/admin/projects/ProjectAdminUI';
+import { categoriesOf, projectStats } from '../../../utils/projectAdmin';
 
-// Status configuration
-const STATUS_CONFIG = {
-    'Active': { label: 'Active', color: 'bg-gradient-to-r from-green-500 to-emerald-500 text-white', icon: Play },
-    'In Progress': { label: 'In Progress', color: 'bg-gradient-to-r from-amber-500 to-orange-500 text-white', icon: Clock },
-    'Completed': { label: 'Completed', color: 'bg-gradient-to-r from-blue-500 to-cyan-500 text-white', icon: CheckCircle },
-    'Paused': { label: 'Paused', color: 'bg-gray-100 text-gray-600 border border-gray-200', icon: Pause },
-    'Archived': { label: 'Archived', color: 'bg-gray-400 text-white', icon: Archive }
-};
+const PER_PAGE = 12;
+const NO_ACCESS = 'You need the Software projects permission';
 
+const startText = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : null);
 
+const Cover = ({ project, className = '' }) => (
+  <div className={`relative overflow-hidden bg-gray-100 ${className}`}>
+    {project.image ? (
+      <img src={project.image} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+    ) : (
+      <div className="flex h-full w-full items-center justify-center text-gray-300"><FolderKanban size={28} aria-hidden="true" /></div>
+    )}
+  </div>
+);
 
-// Status badge component
-const StatusBadge = ({ status }) => {
-    const config = STATUS_CONFIG[status] || STATUS_CONFIG['Active'];
-    const Icon = config.icon;
-
-    return (
-        <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide ${config.color}`}>
-            <Icon size={10} />
-            {status}
-        </span>
-    );
-};
-
-// Progress bar component
-const ProgressBar = ({ progress }) => {
-    let colorClass = 'bg-blue-500';
-    if (progress >= 90) colorClass = 'bg-green-500';
-    else if (progress >= 70) colorClass = 'bg-blue-500';
-    else if (progress >= 40) colorClass = 'bg-amber-500';
-    else colorClass = 'bg-red-500';
-
-    return (
-        <div className="w-full bg-gray-200 rounded-full h-1.5">
-            <div
-                className={`h-1.5 rounded-full transition-all duration-500 ${colorClass}`}
-                style={{ width: `${progress}%` }}
-            />
-        </div>
-    );
+const Progress = ({ value }) => {
+  const has = value !== null && value !== undefined && Number.isFinite(Number(value));
+  return (
+    <div>
+      <div className="flex items-center justify-between text-xs">
+        <span className="text-gray-500">Progress</span>
+        <span className="tabular-nums font-medium text-gray-900">{has ? `${value}%` : 'Not set'}</span>
+      </div>
+      <div className="mt-1.5 h-1.5 rounded-full bg-gray-100 overflow-hidden" aria-hidden="true">
+        {has && <div className="h-full rounded-full bg-[#004fa2]" style={{ width: `${Math.min(100, Math.max(0, value))}%` }} />}
+      </div>
+    </div>
+  );
 };
 
 const ProjectsManagementPage = () => {
-    const dispatch = useDispatch();
-    const { userPermissions, userRole } = useAuth();
-    const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const { userPermissions, userRole } = useAuth();
+  const role = String(userRole || '').toLowerCase();
+  const canManage = role === 'super_admin' || role === 'super admin' || (userPermissions?.includes('projects') ?? false);
 
-    // Permission checks
-    const canCreateProject = userRole === 'super_admin' || (userPermissions?.includes('projects') ?? false);
-    const handlePermissionDenied = () => {
-        dispatch(addNotification({
-            type: 'error',
-            title: 'Permission Required',
-            message: 'You do not have permission to create and manage projects.',
-            description: 'Contact Super Admin at admin@zyratechhub.com',
-            duration: 6000
-        }));
-    };
+  const [projects, setProjects] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('all');
+  const [status, setStatus] = useState('all');
+  const [featuredOnly, setFeaturedOnly] = useState(false);
+  const [page, setPage] = useState(1);
+  const [view, setView] = useState('grid');
 
-    const isSuperAdmin = userRole?.toLowerCase() === 'super_admin' || userRole?.toLowerCase() === 'super admin';
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await projectsService.getAdminProjects({ limit: 1000 });
+      setProjects((response.projects || []).map((p) => ({
+        ...p,
+        image: p.coverImageUrl || p.image,
+        team: p.teamSize ?? p.team ?? null,
+        link: p.projectLink || p.link,
+      })));
+    } catch (err) {
+      setError(err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-    // State management
-    const [projects, setProjects] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-    const [reloadKey, setReloadKey] = useState(0);
-    const [searchQuery, setSearchQuery] = useState('');
-    const [selectedCategory, setSelectedCategory] = useState('all');
-    const [selectedStatus, setSelectedStatus] = useState('all');
-    const [currentPage, setCurrentPage] = useState(1);
-    const [viewMode, setViewMode] = useState('grid');
+  useEffect(() => { load(); }, [load]);
 
-    const itemsPerPage = 6;
+  const stats = useMemo(() => projectStats(projects), [projects]);
+  const categories = useMemo(() => categoriesOf(projects), [projects]);
 
-    // Fetch projects from API on component mount
-    useEffect(() => {
-        const fetchProjects = async () => {
-            try {
-                setLoading(true);
-                setError(null);
-                const response = await projectsService.getAdminProjects({ limit: 1000 });
-                
-                // Normalize backend field names for all projects
-                const normalizedProjects = (response.projects || []).map(project => ({
-                    ...project,
-                    // Map backend field names to frontend expectations
-                    image: project.coverImageUrl || project.image,
-                    team: project.teamSize !== undefined ? project.teamSize : (project.team || 0),
-                    link: project.projectLink || project.link,
-                }));
-                
-                setProjects(normalizedProjects);
-            } catch (err) {
-                console.error('Failed to fetch projects:', err);
-                setError(err);
-                dispatch(addNotification({
-                    type: 'error',
-                    message: 'Failed to load projects from server'
-                }));
-            } finally {
-                setLoading(false);
-            }
-        };
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return projects
+      .filter((p) => status === 'all' || p.status === status)
+      .filter((p) => category === 'all' || p.category === category)
+      .filter((p) => !featuredOnly || p.featured)
+      .filter((p) => !q || [p.title, p.description, p.clientName, ...(p.technologies || [])].some((v) => String(v || '').toLowerCase().includes(q)));
+  }, [projects, search, status, category, featuredOnly]);
 
-        fetchProjects();
-    }, [dispatch, reloadKey]);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
+  const current = Math.min(page, totalPages);
+  const rows = filtered.slice((current - 1) * PER_PAGE, current * PER_PAGE);
+  const filtersOn = search || category !== 'all' || status !== 'all' || featuredOnly;
+  const resetFilters = () => { setSearch(''); setCategory('all'); setStatus('all'); setFeaturedOnly(false); setPage(1); };
 
-    // Filter and search projects
-    const filteredProjects = useMemo(() => {
-        let result = [...projects];
+  const denied = () => dispatch(addNotification({ type: 'error', title: 'Permission required', message: 'You do not have permission to manage projects.', duration: 6000 }));
 
-        // Search filter
-        if (searchQuery) {
-            const query = searchQuery.toLowerCase();
-            result = result.filter(project =>
-                project.title.toLowerCase().includes(query) ||
-                project.description.toLowerCase().includes(query) ||
-                project.technologies?.some(t => t.toLowerCase().includes(query))
-            );
-        }
+  const togglePublish = async (project) => {
+    if (!canManage) { denied(); return; }
+    const next = project.status === 'published' ? 'draft' : 'published';
+    try {
+      await projectsService.updateProject(project.id, { status: next });
+      setProjects((prev) => prev.map((p) => (p.id === project.id ? { ...p, status: next } : p)));
+      dispatch(addNotification({ type: 'success', message: next === 'published' ? `"${project.title}" is live on the website` : `"${project.title}" moved to drafts` }));
+    } catch (err) {
+      dispatch(addNotification({ type: 'error', message: `Couldn't update the project: ${err.message}` }));
+    }
+  };
 
-        // Category filter
-        if (selectedCategory !== 'all') {
-            result = result.filter(project => project.category === selectedCategory);
-        }
-
-        // Status filter
-        if (selectedStatus !== 'all') {
-            result = result.filter(project => project.status === selectedStatus);
-        }
-
-        return result;
-    }, [projects, searchQuery, selectedCategory, selectedStatus]);
-
-    // Pagination
-    const totalPages = Math.ceil(filteredProjects.length / itemsPerPage);
-    const paginatedProjects = filteredProjects.slice(
-        (currentPage - 1) * itemsPerPage,
-        currentPage * itemsPerPage
-    );
-
-    // Statistics
-    const stats = useMemo(() => ({
-        total: projects.length,
-        active: projects.filter(p => p.status === 'Active').length,
-        inProgress: projects.filter(p => p.status === 'In Progress').length,
-        completed: projects.filter(p => p.status === 'Completed').length,
-        featured: projects.filter(p => p.featured).length,
-        totalTeam: projects.reduce((acc, p) => acc + (p.team || 0), 0),
-        avgProgress: projects.length > 0 ? Math.round(projects.reduce((acc, p) => acc + (p.progress || 0), 0) / projects.length) : 0
-    }), [projects]);
-
-    // Get unique categories
-    const uniqueCategories = useMemo(() => {
-        return getCategories();
-    }, []);
-
-    // Get unique statuses
-    const uniqueStatuses = useMemo(() => {
-        return getStatuses();
-    }, []);
-
-    // Handlers
-    const handleDelete = (project) => {
-        if (!canCreateProject) {
-            handlePermissionDenied();
-            return;
-        }
-        dispatch(openConfirmDialog({
-            title: 'Delete Project',
-            message: `Are you sure you want to delete "${project.title}"? This action cannot be undone.`,
-            isDangerous: true,
-            onConfirm: async () => {
-                try {
-                    await projectsService.deleteProject(project.id);
-                    setProjects(prev => prev.filter(p => p.id !== project.id));
-                    dispatch(addNotification({
-                        type: 'success',
-                        message: `Project "${project.title}" deleted successfully`
-                    }));
-                } catch (err) {
-                    console.error('Failed to delete project:', err);
-                    dispatch(addNotification({
-                        type: 'error',
-                        message: `Failed to delete project: ${err.message}`
-                    }));
-                }
-            }
-        }));
-    };
-
-    const handleView = (project) => {
-        navigate(`/admin/projects/${project.id}`);
-    };
-
-    const handleEdit = (project) => {
-        if (!canCreateProject) {
-            handlePermissionDenied();
-            return;
-        }
-        navigate(`/admin/projects/edit/${project.id}`);
-    };
-
-    const handleToggleStatus = async (project) => {
-        const newStatus = project.status === 'published' ? 'draft' : 'published';
-        const actionLabel = newStatus === 'published' ? 'publish' : 'unpublish';
-        
+  const remove = (project) => {
+    if (!canManage) { denied(); return; }
+    dispatch(openConfirmDialog({
+      title: 'Delete project',
+      message: `Delete "${project.title}"? It will be removed from the website. This can't be undone.`,
+      isDangerous: true,
+      onConfirm: async () => {
         try {
-            await projectsService.updateProject(project.id, { status: newStatus });
-            
-            // Update local state
-            setProjects(prev => prev.map(p => 
-                p.id === project.id ? { ...p, status: newStatus } : p
-            ));
-            
-            dispatch(addNotification({
-                type: 'success',
-                message: `Project "${project.title}" ${actionLabel}ed successfully!`
-            }));
+          await projectsService.deleteProject(project.id);
+          setProjects((prev) => prev.filter((p) => p.id !== project.id));
+          dispatch(addNotification({ type: 'success', message: 'Project deleted' }));
         } catch (err) {
-            console.error(`Failed to ${actionLabel} project:`, err);
-            dispatch(addNotification({
-                type: 'error',
-                message: `Failed to ${actionLabel} project: ${err.message}`
-            }));
+          dispatch(addNotification({ type: 'error', message: `Couldn't delete the project: ${err.message}` }));
         }
-    };
+      },
+    }));
+  };
 
-    const handleAddNew = () => {
-        if (!canCreateProject) {
-            handlePermissionDenied();
-            return;
-        }
-        navigate('/admin/projects/new');
-    };
+  const menuItems = (p) => [
+    { label: 'View', icon: Eye, onClick: () => navigate(`/admin/projects/${p.id}`) },
+    { label: 'Edit', icon: Edit3, onClick: () => (canManage ? navigate(`/admin/projects/edit/${p.id}`) : denied()), disabled: !canManage, reason: NO_ACCESS },
+    { label: p.status === 'published' ? 'Move to drafts' : 'Publish', icon: p.status === 'published' ? EyeOff : Globe, onClick: () => togglePublish(p), disabled: !canManage, reason: NO_ACCESS },
+    p.link && { label: 'Open live link', icon: ExternalLink, onClick: () => window.open(p.link, '_blank', 'noopener,noreferrer') },
+    { label: 'Delete', icon: Trash2, danger: true, onClick: () => remove(p), disabled: !canManage, reason: NO_ACCESS },
+  ];
 
-    const resetFilters = () => {
-        setSearchQuery('');
-        setSelectedCategory('all');
-        setSelectedStatus('all');
-        setCurrentPage(1);
-    };
+  const summary = [
+    { label: 'Projects', value: stats.total, sub: categories.length ? `${categories.length} categories` : null },
+    { label: 'Live on the website', value: stats.published, sub: stats.total ? `${Math.round((stats.published / stats.total) * 100)}% of all` : null },
+    { label: 'Drafts', value: stats.draft, sub: stats.archived ? `${stats.archived} archived` : 'Not visible yet' },
+    { label: 'Featured', value: stats.featured, sub: 'Shown on the home page' },
+  ];
 
-    return (
-        <AdminLayout>
-            <div className="space-y-3 md:space-y-6 pb-8">
+  return (
+    <AdminLayout>
+      <PageIntro>
+        <div className="max-w-[1480px] flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pt-1 pb-6">
+          <div>
+            <h1 className="text-[32px] sm:text-[40px] leading-[1.1] font-medium text-gray-900 tracking-[-0.02em]">Projects</h1>
+            <p className="mt-2 text-sm text-gray-500">Portfolio projects and case studies shown on the website.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => (canManage ? navigate('/admin/projects/new') : denied())}
+            title={!canManage ? NO_ACCESS : undefined}
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-[#004fa2] px-5 py-3 text-sm font-medium text-white hover:bg-[#003f82] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/90 transition-colors"
+          >
+            <Plus size={16} aria-hidden="true" /> Add project
+          </button>
+        </div>
+      </PageIntro>
 
+      <div className="max-w-[1480px] space-y-5 pb-8">
+        {!loading && !error && projects.length > 0 && (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+            {summary.map((s, i) => (
+              <section key={s.label} className={`rounded-3xl p-5 ${i === 0 ? 'bg-[#004fa2] text-white' : 'bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]'}`}>
+                <p className={`text-sm ${i === 0 ? 'text-white/70' : 'text-gray-500'}`}>{s.label}</p>
+                <p className={`mt-2 text-4xl font-medium tabular-nums tracking-tight ${i === 0 ? '' : 'text-gray-900'}`}>{s.value}</p>
+                {s.sub && <p className={`mt-1 text-xs ${i === 0 ? 'text-white/60' : 'text-gray-400'}`}>{s.sub}</p>}
+              </section>
+            ))}
+          </div>
+        )}
 
-                {/* Page Header */}
-                {/* Page Header & Actions */}
-                <div className="flex flex-col md:flex-row justify-between items-start md:items-center bg-white p-2 md:p-4 rounded-xl border border-gray-100 shadow-sm gap-3 mb-4">
-                    <div className="flex items-center gap-3">
-                        <div className="bg-blue-50 p-2 rounded-lg shrink-0">
-                            <FolderKanban size={18} className="text-blue-600" />
-                        </div>
-                        <div>
-                            <h1 className="text-[11px] md:text-base font-bold text-gray-900 leading-tight">Projects Management</h1>
-                            <p className="text-[10px] text-gray-500">Manage portfolio projects and case studies</p>
-                        </div>
-                    </div>
-                    
-                    <button
-                        onClick={() => { if (!canCreateProject) { handlePermissionDenied(); return; } handleAddNew(); }}
-                        className="w-full md:w-auto flex items-center justify-center gap-1.5 px-3 py-1.5 bg-[#004fa2] text-white rounded-lg hover:bg-blue-800 transition-all shadow-sm text-xs font-semibold"
-                    >
-                        <Plus size={14} /> Add Project
-                    </button>
-                </div>
-
-                {/* Statistics Cards */}
-                {/* Statistics Cards */}
-                <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-2 md:gap-3 mb-4">
-                    {[
-                        { title: 'Total', count: stats.total, icon: FolderKanban, color: 'text-blue-600', bg: 'bg-blue-50', onClick: () => { setSelectedStatus('all'); setCurrentPage(1); } },
-                        { title: 'Active', count: stats.active, icon: Play, color: 'text-green-600', bg: 'bg-green-50', onClick: () => { setSelectedStatus('Active'); setCurrentPage(1); } },
-                        { title: 'Progress', count: stats.inProgress, icon: Clock, color: 'text-amber-600', bg: 'bg-amber-50', onClick: () => { setSelectedStatus('In Progress'); setCurrentPage(1); } },
-                        { title: 'Done', count: stats.completed, icon: CheckCircle, color: 'text-cyan-600', bg: 'bg-cyan-50', onClick: () => { setSelectedStatus('Completed'); setCurrentPage(1); } },
-                        { title: 'Featured', count: stats.featured, icon: Rocket, color: 'text-purple-600', bg: 'bg-purple-50', onClick: () => {} },
-                        { title: 'Team', count: stats.totalTeam, icon: Users, color: 'text-pink-600', bg: 'bg-pink-50', onClick: () => {} },
-                        { title: 'Avg', count: `${stats.avgProgress}%`, icon: TrendingUp, color: 'text-indigo-600', bg: 'bg-indigo-50', onClick: () => {} }
-                    ].map((stat, i) => (
-                        <div key={i} onClick={stat.onClick} className="bg-white border border-gray-100 rounded-xl p-2 md:p-2.5 flex flex-col md:flex-row items-center md:items-start justify-center md:justify-start gap-1 md:gap-2 shadow-sm hover:border-[#004fa2] transition-colors cursor-pointer text-center md:text-left group">
-                            <div className={`w-6 h-6 md:w-7 md:h-7 rounded-md shrink-0 flex items-center justify-center ${stat.bg}`}>
-                                <stat.icon className={stat.color} size={14} />
-                            </div>
-                            <div className="min-w-0">
-                                <p className="text-[9px] md:text-[10px] text-gray-500 font-medium uppercase tracking-wide truncate group-hover:text-[#004fa2] transition-colors">{stat.title}</p>
-                                <p className="text-xs md:text-sm font-bold text-gray-900 leading-none mt-0.5 md:mt-0">{stat.count}</p>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-
-                {/* Filters and Search */}
-                <div className="grid grid-cols-2 md:grid-cols-12 gap-2 mb-4">
-                    <div className="col-span-2 md:col-span-5 relative">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={14} />
-                        <input
-                            type="text"
-                            placeholder="Search projects..."
-                            value={searchQuery}
-                            onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
-                            className="w-full pl-8 pr-3 py-2 text-[11px] bg-white border border-gray-100 shadow-sm rounded-xl focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] outline-none transition-all"
-                        />
-                    </div>
-
-                    <div className="col-span-1 md:col-span-3 relative">
-                        <Filter size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                        <select
-                            value={selectedCategory}
-                            onChange={(e) => { setSelectedCategory(e.target.value); setCurrentPage(1); }}
-                            className="w-full pl-8 pr-3 py-2 text-[11px] bg-white border border-gray-100 shadow-sm rounded-xl focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] outline-none appearance-none transition-all"
-                        >
-                            <option value="all">All Categories</option>
-                            {uniqueCategories.map(cat => (
-                                <option key={cat} value={cat}>{cat}</option>
-                            ))}
-                        </select>
-                    </div>
-
-                    <div className="col-span-1 md:col-span-3 relative">
-                        <select
-                            value={selectedStatus}
-                            onChange={(e) => { setSelectedStatus(e.target.value); setCurrentPage(1); }}
-                            className="w-full px-3 py-2 text-[11px] bg-white border border-gray-100 shadow-sm rounded-xl focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] outline-none appearance-none transition-all"
-                        >
-                            <option value="all">All Status</option>
-                            {uniqueStatuses.map(status => (
-                                <option key={status} value={status}>{status}</option>
-                            ))}
-                        </select>
-                    </div>
-
-                    <div className="col-span-2 md:col-span-1 flex items-center justify-end gap-1">
-                        <div className="flex bg-white border border-gray-100 rounded-xl p-0.5 shadow-sm h-[34px]">
-                            <button onClick={() => setViewMode('grid')} className={`p-1.5 rounded-lg transition-all flex items-center justify-center ${viewMode === 'grid' ? 'bg-[#004fa2] text-white' : 'text-gray-400 hover:text-gray-600'}`}>
-                                <Grid size={14} />
-                            </button>
-                            <button onClick={() => setViewMode('list')} className={`p-1.5 rounded-lg transition-all flex items-center justify-center ${viewMode === 'list' ? 'bg-[#004fa2] text-white' : 'text-gray-400 hover:text-gray-600'}`}>
-                                <List size={14} />
-                            </button>
-                        </div>
-                        {(searchQuery || selectedCategory !== 'all' || selectedStatus !== 'all') && (
-                            <button onClick={resetFilters} className="bg-white border border-gray-100 hover:bg-gray-50 text-gray-600 h-[34px] w-[34px] rounded-xl transition-colors shadow-sm flex items-center justify-center shrink-0">
-                                <X size={14} />
-                            </button>
-                        )}
-                    </div>
-                </div>
-
-                {/* Projects Grid/List */}
-                <DataState
-                    loading={loading}
-                    error={error}
-                    isEmpty={filteredProjects.length === 0}
-                    onRetry={() => setReloadKey((n) => n + 1)}
-                    skeleton={<SkeletonCards count={8} columns="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" withImage />}
-                    empty={projects.length > 0 ? { message: 'No projects match these filters.', actionLabel: 'Reset filters', onAction: resetFilters } : { message: 'No projects yet.', actionLabel: 'Add project', onAction: () => (canCreateProject ? handleAddNew() : handlePermissionDenied()) }}
-                >
-                {viewMode === 'grid' ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-                        {paginatedProjects.map((project) => (
-                            <div key={project.id} className="bg-white rounded-xl shadow-sm border border-gray-100 flex flex-col hover:border-[#004fa2] transition-colors group p-2">
-                                <div className="relative w-full aspect-video bg-gray-100 rounded-lg overflow-hidden mb-2 shrink-0">
-                                    <img decoding="async" src={project.image} alt={project.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
-                                    <div className="absolute top-1 left-1 flex flex-col gap-1 items-start">
-                                        <span className={`px-1.5 py-[1px] rounded text-[8px] font-bold uppercase backdrop-blur-sm shadow-sm ${CATEGORY_CONFIG[project.category]?.color || 'bg-white/90 text-gray-800'}`}>
-                                            {project.category}
-                                        </span>
-                                        {project.featured && (
-                                            <span className="flex items-center gap-0.5 bg-amber-500/90 text-white w-fit px-1.5 py-[1px] rounded text-[8px] font-bold backdrop-blur-sm shadow-sm">
-                                                <Rocket size={8} /> Featured
-                                            </span>
-                                        )}
-                                    </div>
-                                    <div className="absolute bottom-1 right-1">
-                                        <button 
-                                            onClick={() => handleToggleStatus(project)}
-                                            title={`Click to ${project.status === 'published' ? 'unpublish' : 'publish'}`}
-                                            className="hover:opacity-80 transition-opacity cursor-pointer"
-                                        >
-                                            <StatusBadge status={project.status} />
-                                        </button>
-                                    </div>
-                                </div>
-                                
-                                <div className="px-1 flex flex-col flex-1">
-                                    <h3 className="text-xs font-bold text-gray-900 group-hover:text-[#004fa2] transition-colors line-clamp-1">{project.title}</h3>
-                                    <p className="text-[10px] text-gray-500 mt-1 line-clamp-2 h-[30px] leading-snug">{project.description}</p>
-                                    
-                                    <div className="flex flex-wrap gap-1 mt-2 h-[18px] overflow-hidden">
-                                        {project.technologies?.slice(0, 3).map((tech, idx) => (
-                                            <span key={idx} className="text-[8px] bg-gray-100 text-gray-600 px-1.5 py-[1px] rounded uppercase font-semibold">
-                                                {tech}
-                                            </span>
-                                        ))}
-                                    </div>
-
-                                    <div className="mt-3 pt-2 border-t border-gray-50 flex flex-col text-[9px] text-gray-500 gap-1.5 pb-1">
-                                        <div className="flex items-center justify-between font-semibold">
-                                            <span className="text-gray-400">Progress</span>
-                                            <span className={project.progress > 80 ? 'text-green-600' : 'text-blue-600'}>{project.progress}%</span>
-                                        </div>
-                                        <ProgressBar progress={project.progress} />
-                                        
-                                        <div className="flex items-center justify-between mt-1 pt-1">
-                                            <span className="flex items-center gap-0.5"><Users size={10}/> {project.team} members</span>
-                                            <span className="flex items-center gap-0.5"><Calendar size={10}/> {new Date(project.startDate).toLocaleDateString(undefined, {month:'short', year:'2-digit'})}</span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="mt-auto flex items-center justify-between pt-2 border-t border-gray-50 px-1">
-                                    <div className="flex items-center gap-1">
-                                        <button onClick={() => handleView(project)} className="p-1 hover:bg-gray-100 rounded text-gray-400 hover:text-[#004fa2]"><Eye size={12}/></button>
-                                        <button onClick={() => { if (!canCreateProject) { handlePermissionDenied(); return; } handleEdit(project); }} className="p-1 hover:bg-gray-100 rounded text-gray-400 hover:text-green-600"><Edit size={12}/></button>
-                                        <button onClick={() => { if (!canCreateProject) { handlePermissionDenied(); return; } handleDelete(project); }} className="p-1 hover:bg-red-50 rounded text-gray-400 hover:text-red-600"><Trash2 size={12}/></button>
-                                    </div>
-                                    <a href={project.link || '#'} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-[9px] font-bold text-[#004fa2] hover:underline uppercase bg-blue-50 px-1.5 py-0.5 rounded">
-                                        Preview <ExternalLink size={10} />
-                                    </a>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                ) : (
-                    /* List View */
-                    <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-                        <div className="overflow-x-auto">
-                        <table className="w-full min-w-[800px]">
-                            <thead className="bg-gray-50 border-b border-gray-100">
-                                <tr>
-                                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Project</th>
-                                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Category</th>
-                                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Status</th>
-                                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Progress</th>
-                                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Team</th>
-                                    <th className="px-6 py-3 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-gray-100">
-                                {paginatedProjects.map((project) => (
-                                    <tr key={project.id} className="hover:bg-gray-50 transition-colors">
-                                        <td className="px-6 py-4">
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-16 h-12 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
-                                                    <img decoding="async"
-                                                        src={project.image}
-                                                        alt={project.title}
-                                                        className="w-full h-full object-cover"
-                                                        loading="lazy"
-                                                    />
-                                                </div>
-                                                <div>
-                                                    <div className="flex items-center gap-2">
-                                                        <p className="font-semibold text-gray-900">{project.title}</p>
-                                                        {project.featured && (
-                                                            <Rocket size={12} className="text-amber-500" />
-                                                        )}
-                                                    </div>
-                                                    <p className="text-xs text-gray-500 line-clamp-1 max-w-[200px]">
-                                                        {project.technologies?.slice(0, 3).join(', ')}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <span className={`px-2.5 py-1 rounded-lg text-xs font-medium border ${CATEGORY_CONFIG[project.category]?.color}`}>
-                                                {project.category}
-                                            </span>
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <button 
-                                                onClick={() => handleToggleStatus(project)}
-                                                title={`Click to ${project.status === 'published' ? 'unpublish' : 'publish'}`}
-                                                className="hover:opacity-80 transition-opacity"
-                                            >
-                                                <StatusBadge status={project.status} />
-                                            </button>
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <div className="w-24">
-                                                <div className="flex items-center justify-between mb-1">
-                                                    <span className="text-xs font-semibold text-gray-900">{project.progress}%</span>
-                                                </div>
-                                                <ProgressBar progress={project.progress} />
-                                            </div>
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <div className="flex items-center gap-1.5 text-sm text-gray-600">
-                                                <Users size={14} className="text-gray-400" />
-                                                {project.team}
-                                            </div>
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <div className="flex items-center justify-end gap-1">
-                                                <button
-                                                    onClick={() => handleView(project)}
-                                                    className="p-2 text-gray-400 hover:text-[#004fa2] hover:bg-blue-50 rounded-lg transition-colors"
-                                                    title="View Project"
-                                                >
-                                                    <Eye size={16} />
-                                                </button>
-                                                <button
-                                                    onClick={() => { if (!canCreateProject) { handlePermissionDenied(); return; } handleEdit(project); }}
-                                                    className="p-2 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors"
-                                                    title="Edit Project"
-                                                >
-                                                    <Edit size={16} />
-                                                </button>
-                                                <button
-                                                    onClick={() => { if (!canCreateProject) { handlePermissionDenied(); return; } handleDelete(project); }}
-                                                    className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                                                    title="Delete Project"
-                                                >
-                                                    <Trash2 size={16} />
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                        </div>
-                    </div>
-                )}
-                </DataState>
-
-
-                {/* Pagination */}
-                {totalPages > 1 && (
-                    <div className="flex items-center justify-between bg-white rounded-xl p-4 shadow-sm border border-gray-100">
-                        <p className="text-sm text-gray-500">
-                            Showing <span className="font-semibold text-gray-900">{(currentPage - 1) * itemsPerPage + 1}</span> to{' '}
-                            <span className="font-semibold text-gray-900">{Math.min(currentPage * itemsPerPage, filteredProjects.length)}</span> of{' '}
-                            <span className="font-semibold text-gray-900">{filteredProjects.length}</span> projects
-                        </p>
-                        <div className="flex items-center gap-2">
-                            <button
-                                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                                disabled={currentPage === 1}
-                                className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                            >
-                                <ChevronLeft size={18} />
-                            </button>
-                            <div className="flex items-center gap-1">
-                                {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
-                                    <button
-                                        key={page}
-                                        onClick={() => setCurrentPage(page)}
-                                        className={`min-w-[36px] h-9 px-3 rounded-lg text-sm font-medium transition-all ${currentPage === page
-                                            ? 'bg-[#004fa2] text-white shadow-md'
-                                            : 'text-gray-600 hover:bg-gray-100'
-                                            }`}
-                                    >
-                                        {page}
-                                    </button>
-                                ))}
-                            </div>
-                            <button
-                                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                                disabled={currentPage === totalPages}
-                                className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                            >
-                                <ChevronRight size={18} />
-                            </button>
-                        </div>
-                    </div>
-                )}
+        <Card className="!p-0">
+          <div className="flex flex-col xl:flex-row xl:items-center gap-3 p-5">
+            <Tabs
+              label="Filter by status"
+              value={status}
+              onChange={(v) => { setStatus(v); setPage(1); }}
+              items={[
+                { value: 'all', label: 'All', count: stats.total },
+                { value: 'published', label: 'Published', count: stats.published },
+                { value: 'draft', label: 'Drafts', count: stats.draft },
+                ...(stats.archived ? [{ value: 'archived', label: 'Archived', count: stats.archived }] : []),
+              ]}
+            />
+            <div className="flex flex-1 flex-wrap items-center gap-2 xl:justify-end">
+              <SearchInput value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder="Search title, client, technology…" />
+              <Select
+                label="Category"
+                value={category}
+                onChange={(v) => { setCategory(v); setPage(1); }}
+                options={[{ value: 'all', label: 'All categories' }, ...categories.map((c) => ({ value: c, label: c }))]}
+              />
+              <button
+                type="button"
+                aria-pressed={featuredOnly}
+                onClick={() => { setFeaturedOnly((f) => !f); setPage(1); }}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/30 transition-colors ${
+                  featuredOnly ? 'border-[#004fa2]/30 bg-[#004fa2]/5 text-[#004fa2]' : 'border-gray-200 text-gray-700 hover:bg-gray-50'
+                }`}
+              >
+                <Star size={15} className={featuredOnly ? 'fill-current' : ''} aria-hidden="true" /> Featured
+              </button>
+              <div className="inline-flex rounded-full bg-gray-100 p-1" role="group" aria-label="Layout">
+                {[['grid', LayoutGrid, 'Grid view'], ['list', List, 'List view']].map(([key, Icon, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-label={label}
+                    aria-pressed={view === key}
+                    onClick={() => setView(key)}
+                    className={`w-9 h-9 rounded-full flex items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/30 ${view === key ? 'bg-white text-gray-900 shadow-[0_1px_2px_rgba(16,24,40,0.08)]' : 'text-gray-500 hover:text-gray-800'}`}
+                  >
+                    <Icon size={16} aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
+              {filtersOn && (
+                <button type="button" onClick={resetFilters} className="rounded-full px-3 py-2.5 text-sm text-[#004fa2] hover:bg-[#004fa2]/5 outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/30">Clear</button>
+              )}
             </div>
-        </AdminLayout>
-    );
+          </div>
+        </Card>
+
+        <DataState
+          loading={loading}
+          error={error}
+          isEmpty={rows.length === 0}
+          onRetry={load}
+          skeleton={<SkeletonCards count={8} columns="sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4" withImage />}
+          empty={projects.length > 0
+            ? { message: 'No projects match these filters.', actionLabel: 'Clear filters', onAction: resetFilters }
+            : { message: 'No projects yet.', actionLabel: 'Add project', onAction: () => (canManage ? navigate('/admin/projects/new') : denied()) }}
+        >
+          {view === 'grid' ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5">
+              {rows.map((p) => (
+                <article key={p.id} className="group flex flex-col rounded-3xl bg-white p-2.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:shadow-[0_8px_24px_rgba(16,24,40,0.08)] transition-shadow">
+                  <div className="relative">
+                    <Cover project={p} className="aspect-[16/10] rounded-[20px]" />
+                    <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+                      {p.category && <span className="rounded-full bg-white/90 px-2.5 py-1 text-xs font-medium text-gray-800 backdrop-blur">{p.category}</span>}
+                      {p.featured && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-xs font-medium text-[#004fa2] backdrop-blur">
+                          <Star size={12} className="fill-current" aria-hidden="true" /> Featured
+                        </span>
+                      )}
+                    </div>
+                    <ProjectStatusPill status={p.status} className="absolute right-3 top-3 bg-white/90 backdrop-blur" />
+                  </div>
+
+                  <div className="flex flex-1 flex-col px-2.5 pb-1.5 pt-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <Link to={`/admin/projects/${p.id}`} className="font-medium text-gray-900 leading-snug line-clamp-2 hover:text-[#004fa2] outline-none focus-visible:underline">
+                        {p.title}
+                      </Link>
+                      <div className="-mr-1.5 -mt-1.5"><ActionsMenu items={menuItems(p)} label={`Actions for ${p.title}`} /></div>
+                    </div>
+                    {p.clientName && <p className="text-xs text-gray-400 mt-0.5">For {p.clientName}</p>}
+                    <p className="mt-2 text-sm text-gray-500 line-clamp-2">{p.description || 'No description yet.'}</p>
+
+                    {p.technologies?.length > 0 && (
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {p.technologies.slice(0, 3).map((t) => (
+                          <span key={t} className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs text-gray-600">{t}</span>
+                        ))}
+                        {p.technologies.length > 3 && <span className="rounded-full px-1.5 py-0.5 text-xs text-gray-400">+{p.technologies.length - 3}</span>}
+                      </div>
+                    )}
+
+                    <div className="mt-auto pt-4 space-y-3">
+                      <Progress value={p.progress} />
+                      <div className="flex items-center justify-between text-xs text-gray-500">
+                        <span className="inline-flex items-center gap-1.5"><Users size={13} aria-hidden="true" />{p.team != null ? `${p.team} ${p.team === 1 ? 'member' : 'members'}` : 'Team not set'}</span>
+                        {startText(p.startDate) && <span className="inline-flex items-center gap-1.5"><CalendarDays size={13} aria-hidden="true" />{startText(p.startDate)}</span>}
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <Card className="!p-0 overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[820px] text-sm">
+                  <thead>
+                    <tr className="text-left text-xs text-gray-400">
+                      <th className="px-5 py-3 font-medium">Project</th>
+                      <th className="px-5 py-3 font-medium">Category</th>
+                      <th className="px-5 py-3 font-medium">Status</th>
+                      <th className="px-5 py-3 font-medium w-44">Progress</th>
+                      <th className="px-5 py-3 font-medium">Team</th>
+                      <th className="px-5 py-3"><span className="sr-only">Actions</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((p) => (
+                      <tr key={p.id} className="group border-t border-gray-100 hover:bg-gray-50/70">
+                        <td className="px-5 py-3">
+                          <div className="flex items-center gap-3">
+                            <Cover project={p} className="w-16 h-11 shrink-0 rounded-xl" />
+                            <div className="min-w-0">
+                              <Link to={`/admin/projects/${p.id}`} className="flex items-center gap-1.5 font-medium text-gray-900 hover:text-[#004fa2] outline-none focus-visible:underline">
+                                <span className="truncate max-w-[300px]">{p.title}</span>
+                                {p.featured && <Star size={13} className="shrink-0 fill-current text-[#004fa2]" aria-label="Featured" />}
+                              </Link>
+                              <p className="text-xs text-gray-500 truncate max-w-[300px]">{p.technologies?.slice(0, 3).join(' · ') || '—'}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-5 py-3 text-gray-600">{p.category || '—'}</td>
+                        <td className="px-5 py-3"><ProjectStatusPill status={p.status} /></td>
+                        <td className="px-5 py-3"><Progress value={p.progress} /></td>
+                        <td className="px-5 py-3 text-gray-600">{p.team ?? '—'}</td>
+                        <td className="px-5 py-3"><div className="flex justify-end"><ActionsMenu items={menuItems(p)} label={`Actions for ${p.title}`} /></div></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          )}
+
+          {totalPages > 1 && (
+            <div className="mt-5 flex items-center justify-between gap-3 text-sm">
+              <p className="text-gray-500">{(current - 1) * PER_PAGE + 1}–{Math.min(current * PER_PAGE, filtered.length)} of {filtered.length}</p>
+              <div className="flex items-center gap-1">
+                <button type="button" aria-label="Previous page" disabled={current === 1} onClick={() => setPage(current - 1)} className="w-9 h-9 rounded-full bg-white flex items-center justify-center text-gray-600 disabled:opacity-30 outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/30"><ChevronLeft size={17} aria-hidden="true" /></button>
+                <span className="px-2 text-gray-600 tabular-nums">Page {current} of {totalPages}</span>
+                <button type="button" aria-label="Next page" disabled={current === totalPages} onClick={() => setPage(current + 1)} className="w-9 h-9 rounded-full bg-white flex items-center justify-center text-gray-600 disabled:opacity-30 outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/30"><ChevronRight size={17} aria-hidden="true" /></button>
+              </div>
+            </div>
+          )}
+        </DataState>
+      </div>
+    </AdminLayout>
+  );
 };
 
 export default ProjectsManagementPage;
-
-
-
-

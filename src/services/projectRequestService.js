@@ -100,7 +100,6 @@ const projectRequestService = {
     getAdminProjectRequests: async (params = {}) => {
         try {
             const response = await api.get('/admin/project-requests', { params });
-            console.log('[projectRequestService.getAdminProjectRequests] Full Response:', response.data);
             
             // Backend returns: { success: true, data: { data: [...], pagination: {...} }, message: "..." }
             // Note: Backend has NESTED data structure
@@ -111,8 +110,6 @@ const projectRequestService = {
             const requests = Array.isArray(nestedData?.data) ? nestedData.data : [];
             const pagination = nestedData?.pagination || {};
             
-            console.log('[projectRequestService] Extracted requests:', requests);
-            console.log('[projectRequestService] Pagination:', pagination);
             
             return {
                 requests: requests || [],
