@@ -57,7 +57,7 @@ const ActivityPanel = ({ entity, entityId }) => {
   const decision = entries.find(isDecision) || null; // newest first
 
   return (
-    <section aria-label="Activity" className="bg-white rounded-xl border border-gray-200 p-5">
+    <section aria-label="Activity" className="bg-white rounded-3xl p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
       <div className="flex items-center gap-2 mb-4">
         <History size={18} className="text-gray-500" aria-hidden="true" />
         <h2 className="text-base font-semibold text-gray-900">Activity</h2>
