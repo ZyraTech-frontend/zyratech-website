@@ -72,6 +72,8 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | PUT | `/admin/users/:userId/permissions` | Super admin | `updatePermissions` |
 | PUT | `/admin/users/:userId/activate` | Super admin | `activateUser` |
 | PUT | `/admin/users/:userId/deactivate` | Super admin | `deactivateUser` |
+| GET | `/admin/users/:userId/kyc` | Super admin | `getKyc`: the uploaded ID (`document.link` expires after 15 min), status, review note (Q-012) |
+| PUT | `/admin/users/:userId/kyc` | Super admin, not on yourself | `reviewKyc`: body `{ decision: 'verified' \| 'rejected', reason }`; reason required to reject; 409 if no ID uploaded (Q-012) |
 | DELETE | `/admin/users/:userId` | Super admin | `deleteUser` |
 
 ## Training courses

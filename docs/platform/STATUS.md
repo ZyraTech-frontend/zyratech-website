@@ -41,7 +41,7 @@ frozen (D-022)** and is still on the older build: backend `main` `0c6e934`, fron
 | Partnerships | apply, list | `/admin/partnerships` (`partnerships`) |
 | Messages | contact form | `/admin/messages`, `/admin/contact-inquiries` (`messages`) |
 | Content | blog, gallery, FAQ, testimonials, CMS, newsletter | same, plus email templates/addresses and settings (`content`, `blog_articles`, `gallery`, `settings`) |
-| Staff | — | `/admin/users` (super admin), `/admin/logs` incl. per-record history (super admin) |
+| Staff | — | `/admin/users` (super admin) incl. KYC review (C-078), `/admin/logs` incl. per-record history (super admin) |
 
 ## Broken or incomplete
 - ❌ Impact admin and `/impact` data source (Q-001, C-021)
