@@ -90,7 +90,7 @@ describe('Blog (C-079)', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Article 1' })).toBeTruthy();
     expect(screen.getByText('One.')).toBeTruthy();
     expect(screen.getByText('Two.')).toBeTruthy();
-    const keep = await screen.findByRole('heading', { name: 'Keep reading' });
+    const keep = await screen.findByRole('heading', { name: 'Latest writings' });
     const cards = keep.closest('section').querySelectorAll('h3');
     expect([...cards].map((h) => h.textContent)).toEqual(['Article 3', 'Article 2']);
     unmount();

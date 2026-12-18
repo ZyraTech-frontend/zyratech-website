@@ -84,3 +84,35 @@ export const matchesSearch = (a, q) => {
   if (!s) return true;
   return [a.title, a.excerpt, a.category, a.slug, ...(a.tags || [])].some((v) => String(v || '').toLowerCase().includes(s));
 };
+
+const slugify = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'section';
+
+/**
+ * Article body (plain text) → blocks for the public article page (C-079b).
+ * Supports what an admin can type in a plain text box:
+ *   "## Heading" / "### Subheading", "- item" or "1. item" lists, "> quote", blank line = new paragraph.
+ */
+export const articleBlocks = (text) => {
+  const used = new Map();
+  const idFor = (t) => {
+    const base = slugify(t);
+    const n = used.get(base) || 0;
+    used.set(base, n + 1);
+    return n ? `${base}-${n + 1}` : base;
+  };
+  return paragraphs(text).map((chunk) => {
+    const lines = chunk.split('\n').map((l) => l.trim()).filter(Boolean);
+    const h = /^(#{1,3})\s+(.+)$/.exec(lines[0]);
+    if (h && lines.length === 1) {
+      const level = h[1].length <= 2 ? 2 : 3;
+      return { type: 'heading', level, text: h[2].trim(), id: idFor(h[2]) };
+    }
+    if (lines.every((l) => /^[-*•]\s+/.test(l))) return { type: 'list', ordered: false, items: lines.map((l) => l.replace(/^[-*•]\s+/, '')) };
+    if (lines.every((l) => /^\d+[.)]\s+/.test(l))) return { type: 'list', ordered: true, items: lines.map((l) => l.replace(/^\d+[.)]\s+/, '')) };
+    if (lines.every((l) => /^>\s?/.test(l))) return { type: 'quote', text: lines.map((l) => l.replace(/^>\s?/, '')).join(' ') };
+    return { type: 'paragraph', text: chunk };
+  });
+};
+
+/** Section headings for "On this page". */
+export const outline = (blocks) => (blocks || []).filter((b) => b.type === 'heading' && b.level === 2).map((b) => ({ id: b.id, text: b.text }));
