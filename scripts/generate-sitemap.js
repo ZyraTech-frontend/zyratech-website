@@ -10,7 +10,6 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 // Import data files
-import { articlesData } from '../src/data/articlesData.js';
 import { jobsData } from '../src/data/jobsData.js';
 import { trainingCourses } from '../src/data/trainingCourses.js';
 
@@ -58,15 +57,9 @@ const generateTrainingCourseRoutes = () => {
 };
 
 /**
- * Generate individual blog post routes
+ * Blog articles are not listed: they live in the API, and the old list here was sample articles
+ * that don't exist on the website (C-079). /blog itself is in staticRoutes.
  */
-const generateBlogRoutes = () => {
-  return articlesData.map(article => ({
-    path: `/blog/${article.slug}`,
-    priority: 0.7,
-    changefreq: 'monthly'
-  }));
-};
 
 /**
  * Generate gallery album routes
@@ -124,7 +117,6 @@ const generateSitemap = () => {
   const allRoutes = [
     ...staticRoutes,
     ...generateTrainingCourseRoutes(),
-    ...generateBlogRoutes(),
     ...generateGalleryRoutes(),
     ...generateJobRoutes()
   ];
