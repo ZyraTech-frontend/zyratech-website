@@ -2,7 +2,8 @@
  * Newsletter email templates (admin) - C-082.
  * Real templates from the API (`/admin/email-templates`, category "marketing") replace the old page,
  * which had no templates, a "Coming soon" card and notes for developers. The API checks the
- * `settings` permission on these routes.
+ * `settings` OR `content` permission on these routes (C-083 (1): newsletter is a `content`/Media
+ * responsibility, so Media admins can manage these templates too, not only Software/`settings`).
  * Five states: loading (delayed skeleton), empty, error (Try again), populated, offline (global banner).
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -112,7 +113,7 @@ const NewsletterTemplatesPage = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { userPermissions, userRole } = useAuth();
-  const canManage = userRole === 'super_admin' || (userPermissions || []).includes('settings');
+  const canManage = userRole === 'super_admin' || ['settings', 'content'].some((key) => (userPermissions || []).includes(key));
 
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -181,14 +182,14 @@ const NewsletterTemplatesPage = () => {
       <PageHeader
         title="Email templates"
         subtitle="Starting points for newsletters, so each one doesn't begin from a blank page."
-        actions={<Button variant="primary" icon={Plus} disabled={!canManage} title={!canManage ? 'You need the Settings permission' : undefined} onClick={() => setEditing({})}>New template</Button>}
+        actions={<Button variant="primary" icon={Plus} disabled={!canManage} title={!canManage ? 'You need the Settings or Content permission' : undefined} onClick={() => setEditing({})}>New template</Button>}
       />
 
       <div className="max-w-[1480px] space-y-5 pb-8">
         {denied ? (
           <div className="rounded-3xl bg-white px-6 py-14 text-center">
             <Lock className="mx-auto text-gray-300" size={34} aria-hidden="true" />
-            <p className="mt-3 font-medium text-gray-900">Templates need the Settings permission</p>
+            <p className="mt-3 font-medium text-gray-900">Templates need the Settings or Content permission</p>
             <p className="mx-auto mt-1 max-w-md text-sm text-gray-500">You can still write newsletters from Subscribers. Ask a super admin if you need templates.</p>
             <Button className="mt-5" icon={Send} onClick={() => navigate('/admin/newsletter')}>Go to Subscribers</Button>
           </div>
