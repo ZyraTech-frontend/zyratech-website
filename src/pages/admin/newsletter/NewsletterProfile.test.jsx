@@ -107,7 +107,7 @@ describe('Newsletter (C-082)', () => {
   it('templates page explains the Settings permission instead of failing', async () => {
     svc.tplError = { response: { status: 403 } };
     render(<MemoryRouter><NewsletterTemplatesPage /></MemoryRouter>);
-    expect(await screen.findByText(/Templates need the Settings permission/)).toBeTruthy();
+    expect(await screen.findByText(/Templates need the Settings or Content permission/)).toBeTruthy();
   });
 });
 
