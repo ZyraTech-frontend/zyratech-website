@@ -338,6 +338,7 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | --- | --- | --- | --- |
 | GET | `/admin/analytics/dashboard` | Admin · `transactions` | `getDashboardStats` |
 | GET | `/admin/analytics/overview` | Super admin | `getOverview` |
+| GET | `/admin/analytics/website` | Super admin | `getWebsite` (GA4, read-only, `range` = 7d, 30d or 90d; returns `{ configured: false }` until the secret is set) |
 
 ## Activity logs
 

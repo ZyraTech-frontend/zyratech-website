@@ -13,6 +13,7 @@ import { normalizeImageUrl } from '../../../utils/imageUrl';
 import useSEO from '../../../hooks/useSEO';
 
 import { DelayedSkeleton, ErrorState } from '../../../components/states';
+import { FUNNEL_EVENTS, trackFunnel } from '../../../utils/funnelEvents';
 const CourseDetailPage = () => {
   const { courseId } = useParams();
   const navigate = useNavigate();
@@ -24,6 +25,11 @@ const CourseDetailPage = () => {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
+
+  // GA4 funnel (C-089): one 'view_course' when the course has loaded
+  useEffect(() => {
+    if (course?.title) trackFunnel(FUNNEL_EVENTS.viewCourse, { course_id: courseId, course_title: course.title });
+  }, [courseId, course?.title]);
 
   // Fetch course from live backend API
   useEffect(() => {

@@ -8,6 +8,7 @@ import trainingApplicationService from '../../../services/trainingApplicationSer
 import trainingService from '../../../services/trainingService';
 import { validatePhoneNumber, getPhoneInputAttributes } from '../../../utils/phoneValidation';
 import { Upload, X, FileText, Linkedin, Globe, Loader2 } from 'lucide-react';
+import { FUNNEL_EVENTS, trackFunnel } from '../../../utils/funnelEvents';
 
 const DRAFT_STORAGE_KEY = 'trainingApplicationDraft';
 
@@ -189,6 +190,15 @@ const CourseApplicationForm = () => {
     setStepIndex((prev) => Math.max(prev - 1, 0));
   };
 
+  // GA4 funnel (C-089): started once per course, then each step reached. No personal data is sent.
+  useEffect(() => {
+    trackFunnel(FUNNEL_EVENTS.start, { course_id: courseId, course_title: resolvedCourseTitle });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [courseId]);
+  useEffect(() => {
+    trackFunnel(FUNNEL_EVENTS.step, { course_id: courseId, step_name: steps[stepIndex]?.key, step_number: stepIndex + 1 });
+  }, [courseId, stepIndex, steps]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     // Only the last step may send, and only once per click (C-062).
@@ -232,6 +242,7 @@ const CourseApplicationForm = () => {
       
       // Clear draft on successful submission
       clearDraft();
+      trackFunnel(FUNNEL_EVENTS.submit, { course_id: courseId, course_title: resolvedCourseTitle });
       
       const paymentPath = `/training/payment/${courseId}`;
       const paymentState = {
