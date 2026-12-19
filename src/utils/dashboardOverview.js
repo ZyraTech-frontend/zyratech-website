@@ -153,6 +153,24 @@ export const topBy = (items, labelOf, n = 5) => {
     .slice(0, n);
 };
 
+/**
+ * Same ranking as topBy, but over counts the server already aggregated (C-098 follow-up) instead
+ * of raw rows - e.g. a /trends endpoint's `byCourse`/`byJob` array. `labelOf` reads the label off
+ * each `{ ..., count }` entry; entries sharing a label (e.g. two courses with the same title) are
+ * summed before ranking, matching topBy's behavior on the raw-row version.
+ */
+export const rankByCount = (entries, labelOf, n = 5) => {
+  const counts = new Map();
+  (Array.isArray(entries) ? entries : []).forEach((x) => {
+    const label = labelOf(x);
+    if (label) counts.set(label, (counts.get(label) || 0) + (x?.count || 0));
+  });
+  return [...counts.entries()]
+    .map(([label, count]) => ({ label, count }))
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
+    .slice(0, n);
+};
+
 /** Whole days from today to a date (negative when past), or null. */
 export const daysUntil = (date, now = new Date()) => {
   if (!date) return null;
@@ -181,6 +199,22 @@ export const requestStages = (items) => {
     { key: 'new', label: 'New', count: list.filter((x) => ['pending', 'new'].includes(s(x))).length },
     { key: 'progress', label: 'In progress', count: list.filter((x) => ['reviewing', 'in_review', 'in_progress', 'approved', 'accepted'].includes(s(x))).length },
     { key: 'closed', label: 'Done or closed', count: list.filter((x) => ['completed', 'rejected', 'declined', 'closed', 'cancelled'].includes(s(x))).length },
+  ];
+};
+
+/**
+ * Project requests by stage, from the server's status counts (C-098 follow-up: a /trends
+ * endpoint's `byStatus` array, `[{ status, count }]`) instead of the raw request rows. Same
+ * buckets and status-name mapping as requestStages.
+ */
+export const requestStagesFromCounts = (byStatus) => {
+  const list = Array.isArray(byStatus) ? byStatus : [];
+  const s = (x) => String(x?.status || '').toLowerCase();
+  const sum = (keys) => list.filter((x) => keys.includes(s(x))).reduce((total, x) => total + (x?.count || 0), 0);
+  return [
+    { key: 'new', label: 'New', count: sum(['pending', 'new']) },
+    { key: 'progress', label: 'In progress', count: sum(['reviewing', 'in_review', 'in_progress', 'approved', 'accepted']) },
+    { key: 'closed', label: 'Done or closed', count: sum(['completed', 'rejected', 'declined', 'closed', 'cancelled']) },
   ];
 };
 
