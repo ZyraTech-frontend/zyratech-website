@@ -45,10 +45,10 @@ const AdminLayout = ({ children }) => {
       <div className="flex flex-col h-screen bg-[#f4f6f9] overflow-hidden">
         <div ref={headerRef}><Header onMenuClick={() => setMenuOpen(true)} /></div>
         <div className="flex-1 min-h-0 overflow-auto">
-          <div ref={setIntroEl} className="px-4 md:px-6 lg:pl-[104px] lg:pr-8 empty:hidden" />
+          <div ref={setIntroEl} className="px-4 md:px-6 lg:pl-[120px] lg:pr-8 empty:hidden" />
           <div className="flex items-start">
             <AdminRail height={railHeight} />
-            <main className="flex-1 min-w-0 px-4 pb-8 md:px-6 lg:pl-5 lg:pr-8">
+            <main className="flex-1 min-w-0 px-4 pb-8 md:px-6 lg:pl-9 lg:pr-8">
               {children}
             </main>
           </div>
