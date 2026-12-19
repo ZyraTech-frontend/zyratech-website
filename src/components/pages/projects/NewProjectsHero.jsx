@@ -1,16 +1,38 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import ImageWithSkeleton from '../../common/ImageWithSkeleton';
+import projectsService from '../../../services/projectsService';
+
+// Student success rate and delivery time aren't tracked as a single real metric anywhere yet
+// (Q-011) - these two stay as the fixed marketing figures until there's a real number to show
+// instead of an invented one.
+const FALLBACK_PROJECTS_DELIVERED = 50;
+const FIXED_SUCCESS_PERCENT = 100;
+const FIXED_DELIVERY_WEEKS = '2-8';
 
 const NewProjectsHero = () => {
   const [projects, setProjects] = useState(0);
   const [success, setSuccess] = useState(0);
-  // These figures are fixed here: the /impact/summary address they used to call never existed,
-  // so the page always showed these defaults. TODO(Q-011): manage them in Impact if wanted.
-  const deliveryWeeks = '2-8';
-  const loading = false;
-  const targetProjects = 50;
-  const targetSuccess = 100;
+  const [targetProjects, setTargetProjects] = useState(FALLBACK_PROJECTS_DELIVERED);
+  const deliveryWeeks = FIXED_DELIVERY_WEEKS;
+  const targetSuccess = FIXED_SUCCESS_PERCENT;
+
+  // Q-011: "Projects Delivered" is a real count (published case studies) - a single row is
+  // enough, the total comes from pagination, not from counting what's returned.
+  useEffect(() => {
+    let cancelled = false;
+    projectsService
+      .getAllProjects({ limit: 1 })
+      .then(({ pagination }) => {
+        if (!cancelled && pagination?.total > 0) setTargetProjects(pagination.total);
+      })
+      .catch(() => {
+        // Keep the fallback figure - a visitor should never see a blank hero over this.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Animate metrics
   useEffect(() => {
