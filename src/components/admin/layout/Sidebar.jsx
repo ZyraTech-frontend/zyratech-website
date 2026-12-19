@@ -67,7 +67,7 @@ export const AdminRail = ({ height }) => {
   return (
     <nav
       aria-label="Admin sections"
-      className="hidden lg:flex flex-col justify-between w-[84px] shrink-0 pl-4 pb-4 sticky top-0 self-start"
+      className="hidden lg:flex flex-col justify-between w-[84px] shrink-0 pl-4 pb-4 sticky top-0 self-start z-40"
       style={height ? { height } : undefined}
     >
       <div className="space-y-4">
