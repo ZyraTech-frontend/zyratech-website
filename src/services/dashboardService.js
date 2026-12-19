@@ -7,41 +7,35 @@
 import api from './api';
 
 // Helper: Generate pending actions from various sources
-const getPendingActions = (payments, inquiries, enrollments, users, jobApplications, partnerships, projectRequests, newsletterSubscriptions) => {
+const getPendingActions = (payments, inquiries, enrollments, users, jobApplications, partnerships, projectRequests, newsletterSubscriptions, counts = {}) => {
   const actions = [];
 
-  // Count pending items by category
-  const notSubmittedKycCount = Array.isArray(users) 
-    ? users.length  // All users returned have kycStatus=not_submitted (backend filtered)
+  // Count pending items by category. Users/inquiries/partnerships/newsletter are now fetched as a
+  // small preview page (C-098), so their real counts come from `counts` (the server's
+  // pagination.total for each) when the caller supplies them, not from these arrays' length.
+  const notSubmittedKycCount = counts.notSubmittedKyc ?? (Array.isArray(users) ? users.length : 0);
+
+  const pendingPaymentsCount = Array.isArray(payments)
+    ? payments.filter(p => p.status === 'pending').length
     : 0;
 
-  const pendingPaymentsCount = Array.isArray(payments) 
-    ? payments.filter(p => p.status === 'pending').length 
+  const pendingJobAppsCount = Array.isArray(jobApplications)
+    ? jobApplications.filter(app => app.status === 'pending').length
     : 0;
 
-  const pendingJobAppsCount = Array.isArray(jobApplications) 
-    ? jobApplications.filter(app => app.status === 'pending').length 
+  const pendingInquiriesCount = counts.contactInquiries ?? (Array.isArray(inquiries) ? inquiries.length : 0);
+
+  const pendingEnrollmentsCount = Array.isArray(enrollments)
+    ? enrollments.filter(e => e.status === 'pending').length
     : 0;
 
-  const pendingInquiriesCount = Array.isArray(inquiries) 
-    ? inquiries.length  // Already filtered to status='new' by API (new = unread/pending)
+  const pendingPartnershipsCount = counts.pendingPartnerships ?? (Array.isArray(partnerships) ? partnerships.filter(p => p.status === 'pending').length : 0);
+
+  const pendingProjectRequestsCount = Array.isArray(projectRequests)
+    ? projectRequests.filter(req => req.status === 'pending').length
     : 0;
 
-  const pendingEnrollmentsCount = Array.isArray(enrollments) 
-    ? enrollments.filter(e => e.status === 'pending').length 
-    : 0;
-
-  const pendingPartnershipsCount = Array.isArray(partnerships) 
-    ? partnerships.filter(p => p.status === 'pending').length 
-    : 0;
-
-  const pendingProjectRequestsCount = Array.isArray(projectRequests) 
-    ? projectRequests.filter(req => req.status === 'pending').length 
-    : 0;
-
-  const newsletterSubscriptionsCount = Array.isArray(newsletterSubscriptions) 
-    ? newsletterSubscriptions.length  // All subscriptions are considered "pending" review
-    : 0;
+  const newsletterSubscriptionsCount = counts.newsletterSubscriptions ?? (Array.isArray(newsletterSubscriptions) ? newsletterSubscriptions.length : 0);
 
   // Get most recent timestamp for each category (for sorting)
   const getLatestTimestamp = (items, statusFilter = null) => {
@@ -305,6 +299,14 @@ const getDashboardData = async (access = null) => {
     
     // ? CORRECT: Using direct axios calls to proper endpoints
     // Backend confirmed ALL endpoints return: { success, data: { data: [...], pagination: {...} } }
+    // A handful of these only ever needed a COUNT, not up to 1000 full rows (C-098): the backend
+    // already returns pagination.total on every list call, so a small page gets the same number
+    // at a fraction of the payload. Reserved for the ones where the UI only shows a preview of a
+    // few recent rows plus a total - never a ranking or a monthly trend over the full history
+    // (those - enrollments, job applications, blog articles - still need the full set for now;
+    // see CARRY-FORWARD C-098 for the follow-up that moves them server-side too).
+    const PREVIEW_LIMIT = 20;
+
     const [
       usersRes,
       jobApplicationsRes,
@@ -315,48 +317,57 @@ const getDashboardData = async (access = null) => {
       projectRequestsRes,
       newsletterSubscriptionsRes,
       partnershipsRes,
+      partnershipsPendingRes,
+      partnershipsApprovedRes,
       coursesRes,
       blogRes,
       galleryRes,
       projectsRes
     ] = await Promise.allSettled([
-      // 1. Users (for KYC count) - NOT SUBMITTED (haven't submitted KYC docs yet)
-      gated(access, 'super', () => api.get('/admin/users', { params: { kycStatus: 'not_submitted', limit: 1000 } })),
-      
+      // 1. Users (for KYC count) - NOT SUBMITTED (haven't submitted KYC docs yet). The count comes
+      // from pagination.total below, not from this array's length, so a small page is enough.
+      gated(access, 'super', () => api.get('/admin/users', { params: { kycStatus: 'not_submitted', limit: PREVIEW_LIMIT } })),
+
       // 2. Job Applications (NOT /admin/jobs!) - this is the CORRECT endpoint
       gated(access, 'job_applications', () => api.get('/admin/job-applications', { params: { limit: 1000 } })),
-      
-      // 3. Active Jobs (for "from X active jobs" count)
-      gated(access, 'jobs', () => api.get('/admin/jobs', { params: { status: 'active', limit: 1000 } })),
-      
-      // 4. Contact Inquiries - NEW (backend says: 'pending' doesn't exist, use 'new')
-      gated(access, 'messages', () => api.get('/admin/contact-inquiries', { params: { status: 'new', limit: 1000 } })),
-      
+
+      // 3. Active Jobs (for "from X active jobs" count) - already status-filtered, so
+      // pagination.total is the count; a small page is enough for the "open jobs" preview.
+      gated(access, 'jobs', () => api.get('/admin/jobs', { params: { status: 'active', limit: PREVIEW_LIMIT } })),
+
+      // 4. Contact Inquiries - NEW (backend says: 'pending' doesn't exist, use 'new'). Same as
+      // above: already status-filtered, pagination.total is the count.
+      gated(access, 'messages', () => api.get('/admin/contact-inquiries', { params: { status: 'new', limit: PREVIEW_LIMIT } })),
+
       // 5. Transactions (payments)
       gated(access, 'transactions', () => api.get('/admin/transactions', { params: { limit: 1000 } })),
-      
+
       // 6. Enrollments (training applications)
       gated(access, 'enrollments', () => api.get('/admin/enrollments', { params: { limit: 1000 } })),
-      
+
       // 7. Project Requests
       gated(access, 'projects', () => api.get('/admin/project-requests', { params: { limit: 100 } })),
-      
-      // 8. Newsletter Subscriptions
-      gated(access, 'content', () => api.get('/admin/newsletter/', { params: { limit: 1000 } })),
-      
-      // 9. Partnerships
-      gated(access, 'partnerships', () => api.get('/admin/partnerships', { params: { limit: 1000 } })),
+
+      // 8. Newsletter Subscriptions - count is pagination.total, not the array length.
+      gated(access, 'content', () => api.get('/admin/newsletter/', { params: { limit: PREVIEW_LIMIT } })),
+
+      // 9. Partnerships - preview rows only; the pending/approved breakdown comes from the two
+      // status-filtered probes below (limit:1, we only read their pagination.total).
+      gated(access, 'partnerships', () => api.get('/admin/partnerships', { params: { limit: PREVIEW_LIMIT } })),
+      gated(access, 'partnerships', () => api.get('/admin/partnerships', { params: { status: 'pending', limit: 1 } })),
+      gated(access, 'partnerships', () => api.get('/admin/partnerships', { params: { status: 'approved', limit: 1 } })),
 
       // 10-13. Content counts for the admins who look after them
       gated(access, 'training_courses', () => api.get('/admin/training-courses', { params: { limit: 500 } })),
       gated(access, 'blog_articles', () => api.get('/admin/blog/articles', { params: { limit: 500 } })),
-      gated(access, 'gallery', () => api.get('/admin/gallery/albums', { params: { page: 1, limit: 500 } })),
+      gated(access, 'gallery', () => api.get('/admin/gallery/albums', { params: { page: 1, limit: PREVIEW_LIMIT } })),
       gated(access, 'projects', () => api.get('/admin/projects', { params: { limit: 500 } }))
     ]);
 
     // Every call this admin may make failed (e.g. API down): show the error state, not zeros.
     const settled = [usersRes, jobApplicationsRes, activeJobsRes, contactInquiriesRes, transactionsRes,
-      enrollmentsRes, projectRequestsRes, newsletterSubscriptionsRes, partnershipsRes, coursesRes, blogRes, galleryRes, projectsRes];
+      enrollmentsRes, projectRequestsRes, newsletterSubscriptionsRes, partnershipsRes,
+      partnershipsPendingRes, partnershipsApprovedRes, coursesRes, blogRes, galleryRes, projectsRes];
     const allowed = settled.filter((r) => !(r.status === 'rejected' && r.reason?.message === 'NO_ACCESS'));
     if (allowed.length > 0 && allowed.every((r) => r.status === 'rejected')) {
       const fatal = allowed[0].reason;
@@ -398,6 +409,13 @@ const getDashboardData = async (access = null) => {
     const blog = listOf(blogRes);
     const gallery = listOf(galleryRes);
     const projects = listOf(projectsRes);
+    // Counts for the entities now fetched as a small preview page (C-098) - pagination.total,
+    // never the (now-truncated) array length.
+    const activeJobsTotal = listOf(activeJobsRes).total;
+    const contactInquiriesTotal = listOf(contactInquiriesRes).total;
+    const partnershipsTotal = listOf(partnershipsRes).total;
+    const partnershipsPendingTotal = listOf(partnershipsPendingRes).total;
+    const partnershipsApprovedTotal = listOf(partnershipsApprovedRes).total;
     const isLive = (x) => ['active', 'published'].includes(String(x?.status || '').toLowerCase());
 
     // ? CORRECT: Backend filters KYC server-side - showing NOT SUBMITTED (haven't uploaded docs)
@@ -451,19 +469,19 @@ const getDashboardData = async (access = null) => {
       },
 
       // Jobs & Applications - using CORRECT job-applications endpoint
-      totalJobs: activeJobs.length,
-      activeJobs: activeJobs.length,
+      totalJobs: activeJobsTotal,
+      activeJobs: activeJobsTotal,
       pendingApplications: jobApplications.filter(app => app.status === 'pending').length,
 
       // Inquiries - already filtered to pending on server
-      totalInquiries: contactInquiries.length,
-      unreadInquiries: contactInquiries.length, // Already filtered to pending
+      totalInquiries: contactInquiriesTotal,
+      unreadInquiries: contactInquiriesTotal, // Already filtered to pending
       resolvedInquiries: 0, // Would need separate call for resolved
 
       // Partnerships
-      totalPartnerships: partnerships.length,
-      pendingPartnerships: partnerships.filter(p => p.status === 'pending').length,
-      approvedPartnerships: partnerships.filter(p => p.status === 'approved').length,
+      totalPartnerships: partnershipsTotal,
+      pendingPartnerships: partnershipsPendingTotal,
+      approvedPartnerships: partnershipsApprovedTotal,
 
       // Project requests and newsletter (server totals when the list was cut by the limit)
       totalProjectRequests: projectRequestsData?.data?.pagination?.total ?? projectRequests.length,
@@ -521,7 +539,12 @@ const getDashboardData = async (access = null) => {
       recentActivity: getRecentActivity(transactions, contactInquiries, enrollments, users, {
         jobApplications, projectRequests, partnerships, articles: blog.items
       }),
-      pendingActions: getPendingActions(transactions, contactInquiries, enrollments, users, jobApplications, partnerships, projectRequests, newsletterSubscriptions),
+      pendingActions: getPendingActions(transactions, contactInquiries, enrollments, users, jobApplications, partnerships, projectRequests, newsletterSubscriptions, {
+        notSubmittedKyc,
+        contactInquiries: contactInquiriesTotal,
+        pendingPartnerships: partnershipsPendingTotal,
+        newsletterSubscriptions: newsletterSubscriptionsData?.data?.pagination?.total ?? newsletterSubscriptions.length,
+      }),
       revenueChart: getRevenueChart(transactions),
       recentPayments: transactions,
       // Lists the team dashboards draw from (only what this admin was allowed to load)
