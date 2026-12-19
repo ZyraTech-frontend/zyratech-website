@@ -32,6 +32,7 @@ frozen (D-022)** and is still on the older build: backend `main` `0c6e934`, fron
 - **Website analytics & User journeys wired to GA4 (C-090, 2026-12-19):** both screens call the GA4 route and fall back to the sample banner until `configured:true`. Waiting for DIDY to set `GA_SERVICE_ACCOUNT_JSON` on staging for real numbers to appear.
 - **Application draft consent checkbox (C-092, 2026-12-19):** the course application form now saves an in-progress application to the API (C-091) once the visitor ticks the opt-in consent checkbox. Abandoned forms screen and the recovery email itself are still not built.
 - **Two-factor sign-in made compulsory for every admin, including super admin (C-093, 2026-12-19):** sign-in now forces an admin without 2FA into a setup step (scan a QR code, confirm a 6-digit code) right after password-change and before KYC, with no skip; the API's existing TOTP routes were already built but unused. Known gap: an admin already signed in with a valid token isn't forced into it until their next sign-in.
+- **Projects page "Projects Delivered" is a real count (Q-011, 2026-12-19):** `NewProjectsHero.jsx` now reads the live total from the public Projects API instead of a hardcoded 50 (falls back to 50 on any error). "Student Success" (100%) and "Weeks Delivery" (2-8) stay as fixed marketing figures - no real metric for either exists yet; see Q-011.
 - **Docs:** this set, identical in both repos, with generators (API reference, data contract, Postman).
 
 ## Main endpoints (193 in total, all listed in [API-REFERENCE.md](API-REFERENCE.md))
