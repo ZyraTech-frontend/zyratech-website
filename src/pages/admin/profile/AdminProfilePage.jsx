@@ -421,7 +421,9 @@ const AdminProfilePage = () => {
                     ? { label: 'On', pill: 'bg-emerald-50 text-emerald-700', dot: 'bg-emerald-500' }
                     : { label: 'Off', pill: 'bg-gray-100 text-gray-600', dot: 'bg-gray-400' }} />
                   <p className="text-sm text-gray-500">
-                    {user?.twoFactorEnabled ? 'You enter a code from your authenticator app when you sign in.' : 'Setting it up from this page is coming in a later update.'}
+                    {user?.twoFactorEnabled
+                      ? 'You enter a code from your authenticator app when you sign in.'
+                      : 'Required for every admin account - you\'ll be asked to set it up the next time you sign in.'}
                   </p>
                 </div>
               </Card>
