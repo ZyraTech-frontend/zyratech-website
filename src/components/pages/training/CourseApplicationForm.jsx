@@ -6,6 +6,7 @@ import TrainingBreadcrumb from './TrainingBreadcrumb';
 import useSEO from '../../../hooks/useSEO';
 import trainingApplicationService from '../../../services/trainingApplicationService';
 import trainingService from '../../../services/trainingService';
+import applicationDraftService from '../../../services/applicationDraftService';
 import { validatePhoneNumber, getPhoneInputAttributes } from '../../../utils/phoneValidation';
 import { Upload, X, FileText, Linkedin, Globe, Loader2 } from 'lucide-react';
 import { FUNNEL_EVENTS, trackFunnel } from '../../../utils/funnelEvents';
@@ -88,6 +89,8 @@ const CourseApplicationForm = () => {
   const [formData, setFormData] = useState(initialState.formData);
   const [stepIndex, setStepIndex] = useState(initialState.stepIndex);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
+  // C-091: opt-in, unticked by default, separate from the "I agree to be contacted" box on Review.
+  const [consentToSaveDraft, setConsentToSaveDraft] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const dispatch = useDispatch();
@@ -180,8 +183,23 @@ const CourseApplicationForm = () => {
     return Object.keys(nextErrors).length === 0;
   };
 
+  // C-091: only saved server-side with consent, and only once we have an email to save against.
+  // Best-effort - never blocks moving to the next step, and never shown to the visitor if it fails.
+  const saveDraftToServer = useCallback((stepKey, { consentOverride } = {}) => {
+    const consent = consentOverride ?? consentToSaveDraft;
+    if (!consent || !formData.emailAddress.trim() || !courseId) return;
+    applicationDraftService.saveDraft({
+      courseId,
+      email: formData.emailAddress.trim(),
+      name: formData.fullName.trim() || undefined,
+      step: stepKey,
+      consent: true
+    });
+  }, [consentToSaveDraft, courseId, formData.emailAddress, formData.fullName]);
+
   const goNext = () => {
     if (!validateStep(stepIndex)) return;
+    saveDraftToServer(steps[stepIndex]?.key);
     setStepIndex((prev) => Math.min(prev + 1, steps.length - 1));
   };
 
@@ -438,6 +456,29 @@ const CourseApplicationForm = () => {
                     className="w-full px-4 py-3 text-base border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] transition-all duration-200"
                   />
                   {errors.phoneNumber && <div className="text-sm text-red-600 mt-1">{errors.phoneNumber}</div>}
+                </div>
+
+                <div className="md:col-span-2">
+                  <label className="flex items-start gap-2">
+                    <input
+                      type="checkbox"
+                      checked={consentToSaveDraft}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setConsentToSaveDraft(checked);
+                        if (checked) saveDraftToServer('personal', { consentOverride: true });
+                      }}
+                      className="w-5 h-5 text-[#004fa2] border-gray-300 rounded focus:ring-[#004fa2] mt-0.5"
+                    />
+                    <span className="text-sm text-gray-700">
+                      Save my answers and email me a reminder if I don&apos;t finish, so I can pick up where I left off.
+                    </span>
+                  </label>
+                  <p className="text-xs text-gray-500 mt-1.5 ml-7">
+                    We&apos;ll only use this to remind you about this application. Your saved answers are deleted
+                    automatically after 30 days, and you can ask us to delete them sooner at any time - email{' '}
+                    <a href="mailto:training@zyratechhub.com" className="text-[#004fa2] hover:underline">training@zyratechhub.com</a>.
+                  </p>
                 </div>
               </div>
             )}

@@ -9,6 +9,8 @@ let course;
 vi.mock('../../../services/trainingService', () => ({ default: { getCourse: vi.fn(() => Promise.resolve(course)) } }));
 const submitApplication = vi.fn(() => Promise.resolve({ id: 'a1' }));
 vi.mock('../../../services/trainingApplicationService', () => ({ default: { submitApplication: (...a) => submitApplication(...a) } }));
+const saveDraft = vi.fn(() => Promise.resolve(true));
+vi.mock('../../../services/applicationDraftService', () => ({ default: { saveDraft: (...a) => saveDraft(...a) } }));
 vi.mock('react-redux', () => ({ useDispatch: () => vi.fn() }));
 vi.mock('../../../hooks/useSEO', () => ({ default: () => {} }));
 vi.mock('./TrainingBreadcrumb', () => ({ default: () => <nav /> }));
@@ -29,8 +31,16 @@ const openOnCvStep = (state) => {
 
 const cvLabel = () => screen.getByText(/CV \/ Resume/).parentElement.textContent;
 
+const openOnFirstStep = (state) => render(
+  <MemoryRouter initialEntries={[{ pathname: '/training/course/c1/apply', state }]}>
+    <Routes>
+      <Route path="/training/course/:courseId/apply" element={<CourseApplicationForm />} />
+    </Routes>
+  </MemoryRouter>
+);
+
 describe('Course application form', () => {
-  beforeEach(() => { localStorage.clear(); });
+  beforeEach(() => { localStorage.clear(); saveDraft.mockClear(); });
 
   it('requires a CV for an advanced course opened from a link (no state)', async () => {
     course = { id: 'c1', title: 'Advanced Cloud', category: 'advanced' };
@@ -53,5 +63,31 @@ describe('Course application form', () => {
     await screen.findByText(/Graphic Design/);
     fireEvent.submit(container.querySelector('form'));
     expect(submitApplication).not.toHaveBeenCalled();
+  });
+
+  it('does not save a draft unless the consent checkbox is ticked (C-091)', async () => {
+    course = { id: 'c1', title: 'Graphic Design', category: 'basic' };
+    openOnFirstStep({ courseTitle: 'Graphic Design', category: 'basic' });
+    await screen.findByText(/Graphic Design/);
+
+    fireEvent.change(screen.getByPlaceholderText('name@example.com'), { target: { value: 'yaw.test@example.com' } });
+    fireEvent.click(screen.getByText('Continue'));
+
+    expect(saveDraft).not.toHaveBeenCalled();
+  });
+
+  it('saves a draft with consent once an email is entered (C-091)', async () => {
+    course = { id: 'c1', title: 'Graphic Design', category: 'basic' };
+    openOnFirstStep({ courseTitle: 'Graphic Design', category: 'basic' });
+    await screen.findByText(/Graphic Design/);
+
+    fireEvent.change(screen.getByPlaceholderText('name@example.com'), { target: { value: 'yaw.test@example.com' } });
+    fireEvent.click(screen.getByRole('checkbox'));
+
+    expect(saveDraft).toHaveBeenCalledWith(expect.objectContaining({
+      courseId: 'c1',
+      email: 'yaw.test@example.com',
+      consent: true
+    }));
   });
 });
