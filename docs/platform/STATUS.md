@@ -30,6 +30,7 @@ frozen (D-022)** and is still on the older build: backend `main` `0c6e934`, fron
   receipt, verify and summary screens, admin payment details, the Projects screens (C-072), Administrators, Activity logs, Contact inquiries and Partnerships (C-073), the deposit page (C-074), the Payments list (C-075), the sign-in screens (C-076), Jobs (C-077), the Blog, admin and public (C-079; article page rebuilt C-081), Newsletter, Email templates and My profile (C-082), and Training courses and Course applications (C-085), the home hero photo crop (C-084), and the Insights screens (C-087).
 - **GA4 funnel (C-089, merged into `dev`):** website sends consent-gated sign-up funnel events; API has a read-only super-admin GA4 route.
 - **Website analytics & User journeys wired to GA4 (C-090, 2026-12-19):** both screens call the GA4 route and fall back to the sample banner until `configured:true`. Waiting for DIDY to set `GA_SERVICE_ACCOUNT_JSON` on staging for real numbers to appear.
+- **Application draft consent checkbox (C-092, 2026-12-19):** the course application form now saves an in-progress application to the API (C-091) once the visitor ticks the opt-in consent checkbox. Abandoned forms screen and the recovery email itself are still not built.
 - **Docs:** this set, identical in both repos, with generators (API reference, data contract, Postman).
 
 ## Main endpoints (193 in total, all listed in [API-REFERENCE.md](API-REFERENCE.md))
