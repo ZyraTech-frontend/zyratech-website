@@ -5,17 +5,19 @@
  * 1. Super Admin creates admin → gives temp password
  * 2. Admin logs in with temp password
  * 3. If mustChangePassword → Force Change Password screen
- * 4. After password change → Check KYC status
- * 5. If KYC not submitted → KYC Submission screen
- * 6. If KYC pending → info screen (can proceed)
- * 7. If KYC rejected → re-submit screen
- * 8. Only fully verified → dashboard
+ * 4. If twoFactorEnabled is false → mandatory "Turn on two-factor sign-in" screen (no skip, every
+ *    admin including super_admin - a stolen temp password alone must never be enough)
+ * 5. After that → Check KYC status
+ * 6. If KYC not submitted → KYC Submission screen
+ * 7. If KYC pending → info screen (can proceed)
+ * 8. If KYC rejected → re-submit screen
+ * 9. Only fully verified → dashboard
  */
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { loginUser, changePassword, submitKyc, verify2FACode, clearError } from '../../store/slices/authSlice';
+import { loginUser, changePassword, submitKyc, verify2FACode, generateTwoFactorSetup, enableTwoFactor, clearError } from '../../store/slices/authSlice';
 import authService from '../../services/authService';
 import emailNotificationService from '../../services/emailNotificationService';
 import {
@@ -236,15 +238,72 @@ const TwoFactorView = ({ onBack, onSubmit, code, setCode, loading, error }) => (
   </form>
 );
 
+// ─── Mandatory two-factor setup (every admin, no skip) ───────────────
+const SetupTwoFactorView = ({ setup, onGenerate, onSubmit, code, setCode, loading, error }) => {
+  const askedRef = React.useRef(false);
+  useEffect(() => {
+    if (askedRef.current) return;
+    askedRef.current = true;
+    onGenerate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-5" noValidate>
+      <p className="text-sm text-gray-600">
+        Zyra Tech Hub now requires two-factor sign-in for every admin account. Scan this code with an authenticator
+        app (Google Authenticator, Authy, 1Password, etc.), then enter the 6-digit code it shows.
+      </p>
+
+      {!setup ? (
+        <div className="flex items-center justify-center py-8 text-sm text-gray-500">Preparing your QR code…</div>
+      ) : (
+        <div className="flex flex-col items-center gap-3 rounded-2xl bg-gray-50 p-5 ring-1 ring-gray-200">
+          {setup.qrCode && <img src={setup.qrCode} alt="Scan with your authenticator app" className="h-44 w-44 rounded-lg bg-white p-2 ring-1 ring-gray-200" />}
+          {setup.secret && (
+            <p className="text-center text-xs text-gray-500">
+              Can't scan it? Enter this key manually: <span className="font-mono font-medium text-gray-700 break-all">{setup.secret}</span>
+            </p>
+          )}
+        </div>
+      )}
+
+      <AuthField
+        id="2fa-setup-code"
+        label="6-digit code"
+        inputMode="numeric"
+        value={code}
+        onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+        autoComplete="one-time-code"
+        disabled={loading || !setup}
+        placeholder="000000"
+        hint="From your authenticator app"
+      />
+      {error && <AuthAlert>{error}</AuthAlert>}
+      <AuthButton disabled={code.length !== 6 || !setup} loading={loading} loadingText="Turning it on…">Turn on two-factor sign-in</AuthButton>
+    </form>
+  );
+};
+
 // ═════════════════════════════════════════════════════════════════════
 // ─── MAIN LOGIN PAGE COMPONENT ──────────────────────────────────────
 // ═════════════════════════════════════════════════════════════════════
+// Every admin must have 2FA on and (once past that) complete KYC before reaching the dashboard - in that order:
+// a stolen password alone should never be enough, even to get to the identity-check step. super_admin is not
+// exempt from 2FA (only from KYC, which was already the rule before this).
+const decideNextView = (loggedUser) => {
+  if (loggedUser?.mustChangePassword) return 'change_password';
+  if (!loggedUser?.twoFactorEnabled) return 'setup_2fa';
+  if (loggedUser?.role !== 'super_admin' && (loggedUser?.kycStatus === 'not_submitted' || loggedUser?.kycStatus === 'rejected')) return 'kyc';
+  return 'dashboard';
+};
+
 const LoginPage = () => {
   // ─── All state declarations (hooks MUST come first, before any returns) ───
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
-  const [view, setView] = useState('login'); // 'login' | 'forgot' | 'change_password' | 'kyc' | '2fa'
+  const [view, setView] = useState('login'); // 'login' | 'forgot' | 'change_password' | 'setup_2fa' | 'kyc' | '2fa'
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotSent, setForgotSent] = useState(false);
   const [forgotLoading, setForgotLoading] = useState(false);
@@ -252,6 +311,7 @@ const LoginPage = () => {
   const [twoFactorCode, setTwoFactorCode] = useState('');
   const [twoFactorLoading, setTwoFactorLoading] = useState(false);
   const [twoFactorError, setTwoFactorError] = useState(null);
+  const [setupCode, setSetupCode] = useState('');
   const [loginSuccess, setLoginSuccess] = useState(false);
 
   const dispatch = useDispatch();
@@ -259,7 +319,8 @@ const LoginPage = () => {
   const {
     user, loading, error, isAuthenticated,
     passwordChangeLoading, passwordChangeError,
-    kycLoading, kycError
+    kycLoading, kycError,
+    twoFactorSetup, twoFactorSetupLoading, twoFactorSetupError
   } = useSelector((state) => state.auth);
 
   // ─── Load remembered email (hook MUST be before any conditional returns) ───
@@ -271,16 +332,12 @@ const LoginPage = () => {
     }
   }, []);
 
-  // ─── After login, check if we need password change or KYC ───
+  // ─── After login, check if we need password change, 2FA setup or KYC ───
   useEffect(() => {
     if (isAuthenticated && user && view === 'login') {
-      if (user.mustChangePassword) {
-        setView('change_password');
-      } else if (user.role !== 'super_admin' && (user.kycStatus === 'not_submitted' || user.kycStatus === 'rejected')) {
-        setView('kyc');
-      } else {
-        setLoginSuccess(true);
-      }
+      const next = decideNextView(user);
+      if (next === 'dashboard') setLoginSuccess(true);
+      else setView(next);
     }
   }, [isAuthenticated, user, view]);
 
@@ -310,17 +367,9 @@ const LoginPage = () => {
         setView('2fa');
         return;
       }
-      const loggedUser = result.payload.user;
-
-      // Determine next step based on user status
-      if (loggedUser?.mustChangePassword) {
-        setView('change_password');
-      } else if (loggedUser?.role !== 'super_admin' && (loggedUser?.kycStatus === 'not_submitted' || loggedUser?.kycStatus === 'rejected')) {
-        setView('kyc');
-      } else {
-        // Fully verified or super admin — go to dashboard
-        setLoginSuccess(true);
-      }
+      const next = decideNextView(result.payload.user);
+      if (next === 'dashboard') setLoginSuccess(true);
+      else setView(next);
     }
   };
 
@@ -331,14 +380,9 @@ const LoginPage = () => {
     const result = await dispatch(verify2FACode({ code: twoFactorCode }));
     setTwoFactorLoading(false);
     if (result.payload && !result.error) {
-      const loggedUser = result.payload.user;
-      if (loggedUser?.mustChangePassword) {
-        setView('change_password');
-      } else if (loggedUser?.role !== 'super_admin' && (loggedUser?.kycStatus === 'not_submitted' || loggedUser?.kycStatus === 'rejected')) {
-        setView('kyc');
-      } else {
-        setLoginSuccess(true);
-      }
+      const next = decideNextView(result.payload.user);
+      if (next === 'dashboard') setLoginSuccess(true);
+      else setView(next);
     } else {
       setTwoFactorError(result.payload || 'Invalid verification code.');
     }
@@ -347,13 +391,25 @@ const LoginPage = () => {
   const handlePasswordChange = async ({ currentPassword, newPassword }) => {
     const result = await dispatch(changePassword({ currentPassword, newPassword }));
     if (result.payload && !result.error) {
-      // Password changed — now check KYC
-      const updatedUser = result.payload.user;
-      if (updatedUser?.role !== 'super_admin' && (updatedUser?.kycStatus === 'not_submitted' || updatedUser?.kycStatus === 'rejected')) {
-        setView('kyc');
-      } else {
-        setLoginSuccess(true);
-      }
+      const next = decideNextView(result.payload.user);
+      if (next === 'dashboard') setLoginSuccess(true);
+      else setView(next);
+    }
+  };
+
+  const handleTwoFactorSetupGenerate = () => {
+    dispatch(generateTwoFactorSetup());
+  };
+
+  const handleTwoFactorSetupSubmit = async (e) => {
+    e.preventDefault();
+    const result = await dispatch(enableTwoFactor(setupCode));
+    if (result.payload && !result.error) {
+      const next = decideNextView(result.payload.user);
+      if (next === 'dashboard') setLoginSuccess(true);
+      else setView(next);
+    } else {
+      setSetupCode('');
     }
   };
 
@@ -411,6 +467,7 @@ const LoginPage = () => {
     login: { title: 'Welcome back', subtitle: 'Sign in to the Zyra Tech Hub admin.', icon: LogIn },
     '2fa': { title: 'Check it\'s you', subtitle: 'Enter the 6-digit code from your authenticator app.', icon: ShieldCheck },
     change_password: { title: 'Set your password', subtitle: 'One last step before your first sign-in.', icon: KeyRound },
+    setup_2fa: { title: 'Turn on two-factor sign-in', subtitle: 'Required for every admin account before you can continue.', icon: ShieldCheck },
     kyc: { title: 'Verify your identity', subtitle: 'Send clear photos of your ID (both sides of a card) so the super admin can confirm your account.', icon: IdCard },
     forgot: { title: 'Reset your password', subtitle: "Enter your email and we'll send you a link to set a new password.", icon: KeyRound },
   };
@@ -458,6 +515,17 @@ const LoginPage = () => {
       )}
       {view === 'change_password' && (
         <ChangePasswordView user={user} onSubmit={handlePasswordChange} loading={passwordChangeLoading} error={passwordChangeError} />
+      )}
+      {view === 'setup_2fa' && (
+        <SetupTwoFactorView
+          setup={twoFactorSetup}
+          onGenerate={handleTwoFactorSetupGenerate}
+          onSubmit={handleTwoFactorSetupSubmit}
+          code={setupCode}
+          setCode={setSetupCode}
+          loading={twoFactorSetupLoading}
+          error={twoFactorSetupError}
+        />
       )}
       {view === 'kyc' && (
         <KycView kycStatus={user?.kycStatus} onSubmit={handleKycSubmit} onSkip={handleKycSkip} loading={kycLoading} error={kycError} />

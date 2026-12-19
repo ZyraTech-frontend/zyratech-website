@@ -13,6 +13,8 @@ vi.mock('../../store/slices/authSlice', () => ({
   changePassword: (x) => ({ type: 'changePassword', x }),
   submitKyc: (x) => ({ type: 'submitKyc', x }),
   verify2FACode: (x) => ({ type: '2fa', x }),
+  generateTwoFactorSetup: () => ({ type: 'generateTwoFactorSetup' }),
+  enableTwoFactor: (x) => ({ type: 'enableTwoFactor', x }),
   clearError: () => ({ type: 'clear' }),
 }));
 vi.mock('../../services/authService', () => ({ default: { forgotPassword: vi.fn(), resetPassword: vi.fn() } }));
@@ -36,7 +38,7 @@ describe('Sign-in screens (C-076)', () => {
   });
 
   it('Ghana Card needs the front and the back; they go as "front" and "back"', () => {
-    auth.state = { user: { name: 'Ama Test', role: 'admin', kycStatus: 'not_submitted' }, isAuthenticated: true, loading: false };
+    auth.state = { user: { name: 'Ama Test', role: 'admin', twoFactorEnabled: true, kycStatus: 'not_submitted' }, isAuthenticated: true, loading: false };
     render(<MemoryRouter><LoginPage /></MemoryRouter>);
     expect(screen.getByText('Verify your identity')).toBeTruthy();
     const front = new File(['x'], 'front.jpg', { type: 'image/jpeg' });
@@ -54,7 +56,7 @@ describe('Sign-in screens (C-076)', () => {
   });
 
   it('a passport needs only the photo page', () => {
-    auth.state = { user: { name: 'Ama Test', role: 'admin', kycStatus: 'not_submitted' }, isAuthenticated: true, loading: false };
+    auth.state = { user: { name: 'Ama Test', role: 'admin', twoFactorEnabled: true, kycStatus: 'not_submitted' }, isAuthenticated: true, loading: false };
     render(<MemoryRouter><LoginPage /></MemoryRouter>);
     fireEvent.click(screen.getByLabelText('Passport'));
     expect(screen.queryByLabelText('Back of the card')).toBeNull();

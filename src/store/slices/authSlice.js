@@ -216,6 +216,43 @@ export const verify2FACode = createAsyncThunk(
   }
 );
 
+// ─── Mandatory 2FA setup (forced at login for every admin, D-0??) ────
+export const generateTwoFactorSetup = createAsyncThunk(
+  'auth/generateTwoFactorSetup',
+  async (_, { rejectWithValue }) => {
+    try {
+      const data = await authService.generate2FA();
+      return { secret: data?.secret, qrCode: data?.qrCode };
+    } catch (err) {
+      return rejectWithValue(err.userMessage || err.message || 'Could not start two-factor setup. Please try again.');
+    }
+  }
+);
+
+export const enableTwoFactor = createAsyncThunk(
+  'auth/enableTwoFactor',
+  async (code, { getState, rejectWithValue }) => {
+    try {
+      const result = await authService.enable2FA(code);
+      const { auth } = getState();
+      const updatedUser = { ...auth.user, twoFactorEnabled: true, ...(result?.user || result || {}) };
+      localStorage.setItem('user', JSON.stringify(updatedUser));
+
+      activityLogService.logAction({
+        user: updatedUser,
+        type: 'settings_changed',
+        severity: 'info',
+        description: `${updatedUser.name || updatedUser.email} turned on two-factor sign-in`,
+        details: { settingCategory: 'Two-factor sign-in' }
+      });
+
+      return { user: updatedUser };
+    } catch (err) {
+      return rejectWithValue(err.userMessage || err.message || 'That code didn\'t match. Check your authenticator app and try again.');
+    }
+  }
+);
+
 // ─── Update Profile ──────────────────────────────────────────
 export const updateUserProfile = createAsyncThunk(
   'auth/updateUserProfile',
@@ -394,6 +431,9 @@ const authSlice = createSlice({
     passwordChangeError: null,
     kycLoading: false,
     kycError: null,
+    twoFactorSetup: null, // { secret, qrCode } once generated
+    twoFactorSetupLoading: false,
+    twoFactorSetupError: null,
     sessions: [],
     sessionsLoading: false,
     sessionsError: null
@@ -403,6 +443,7 @@ const authSlice = createSlice({
       state.error = null;
       state.passwordChangeError = null;
       state.kycError = null;
+      state.twoFactorSetupError = null;
       state.sessionsError = null;
     },
     clearAuth: (state) => {
@@ -502,6 +543,33 @@ const authSlice = createSlice({
         state.kycError = action.payload;
       })
 
+      // Mandatory 2FA setup
+      .addCase(generateTwoFactorSetup.pending, (state) => {
+        state.twoFactorSetupLoading = true;
+        state.twoFactorSetupError = null;
+      })
+      .addCase(generateTwoFactorSetup.fulfilled, (state, action) => {
+        state.twoFactorSetupLoading = false;
+        state.twoFactorSetup = action.payload;
+      })
+      .addCase(generateTwoFactorSetup.rejected, (state, action) => {
+        state.twoFactorSetupLoading = false;
+        state.twoFactorSetupError = action.payload;
+      })
+      .addCase(enableTwoFactor.pending, (state) => {
+        state.twoFactorSetupLoading = true;
+        state.twoFactorSetupError = null;
+      })
+      .addCase(enableTwoFactor.fulfilled, (state, action) => {
+        state.twoFactorSetupLoading = false;
+        state.user = action.payload.user;
+        state.twoFactorSetup = null;
+      })
+      .addCase(enableTwoFactor.rejected, (state, action) => {
+        state.twoFactorSetupLoading = false;
+        state.twoFactorSetupError = action.payload;
+      })
+
       // Update Profile
       .addCase(updateUserProfile.fulfilled, (state, action) => {
         state.user = action.payload.user;
@@ -542,6 +610,8 @@ const authSlice = createSlice({
         state.passwordChangeError = null;
         state.kycError = null;
         state.requires2FA = false;
+        state.twoFactorSetup = null;
+        state.twoFactorSetupError = null;
         state.sessions = [];
       });
   }
