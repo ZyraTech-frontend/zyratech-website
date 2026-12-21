@@ -83,8 +83,8 @@ export const authService = {
   },
 
   // 12. Verify 2FA Code
-  verify2FACode: async (code) => {
-    const response = await api.post('/auth/2fa/verify', { code });
+  verify2FACode: async (tempToken, code) => {
+    const response = await api.post('/auth/2fa/verify', { tempToken, token: code });
     return response.data?.data || response.data;
   },
 
