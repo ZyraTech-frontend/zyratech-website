@@ -25,6 +25,7 @@ import { timeAgo } from '../../../utils/activityLogView';
 import { PasswordChecklist, PasswordField } from '../../../components/admin/auth/AuthKit';
 import { Card, CardHeader } from '../../../components/admin/dashboard/overview/OverviewCards';
 import { Avatar, Button, Field, PageHeader, Pill } from '../../../components/admin/ui/AdminKit';
+import RecoveryCodesModal from '../../../components/admin/auth/RecoveryCodesModal';
 
 const ACCOUNT = {
   active: { label: 'Active', pill: 'bg-emerald-50 text-emerald-700', dot: 'bg-emerald-500' },
@@ -79,6 +80,15 @@ const AdminProfilePage = () => {
   const [sessionsError, setSessionsError] = useState(false);
   const [activity, setActivity] = useState(null);
 
+  // Recovery codes state
+  const [recoveryCodeCount, setRecoveryCodeCount] = useState(null);
+  const [recoveryCodesLoading, setRecoveryCodesLoading] = useState(false);
+  const [showRecoveryCodes, setShowRecoveryCodes] = useState(false);
+  const [newRecoveryCodes, setNewRecoveryCodes] = useState([]);
+  const [verifyCode, setVerifyCode] = useState('');
+  const [verifyError, setVerifyError] = useState('');
+  const [showVerifyDialog, setShowVerifyDialog] = useState(false);
+
   useEffect(() => { dispatch(verifySession()); }, [dispatch]);
   const loadedFor = useRef(null);
   useEffect(() => {
@@ -101,6 +111,23 @@ const AdminProfilePage = () => {
   }, []);
 
   useEffect(() => { if (tab === 'security' && sessions === null) loadSessions(); }, [tab, sessions, loadSessions]);
+
+  // Load recovery code count when security tab opens
+  const loadRecoveryCodeCount = useCallback(async () => {
+    if (!user?.twoFactorEnabled) return;
+    try {
+      const status = await authService.getRecoveryCodeStatus();
+      setRecoveryCodeCount(status?.unusedCount ?? null);
+    } catch {
+      setRecoveryCodeCount(null);
+    }
+  }, [user?.twoFactorEnabled]);
+
+  useEffect(() => {
+    if (tab === 'security' && user?.twoFactorEnabled && recoveryCodeCount === null) {
+      loadRecoveryCodeCount();
+    }
+  }, [tab, user?.twoFactorEnabled, recoveryCodeCount, loadRecoveryCodeCount]);
 
   useEffect(() => {
     if (!isSuper || !user?.id) return;
@@ -212,6 +239,40 @@ const AdminProfilePage = () => {
       } catch { dispatch(addNotification({ type: 'error', message: "Couldn't sign the other devices out" })); }
     },
   }));
+
+  const startRegenerateRecoveryCodes = () => {
+    setVerifyCode('');
+    setVerifyError('');
+    setShowVerifyDialog(true);
+  };
+
+  const regenerateRecoveryCodes = async (e) => {
+    e.preventDefault();
+    setVerifyError('');
+    if (verifyCode.length !== 6) {
+      setVerifyError('Enter your 6-digit code');
+      return;
+    }
+    setRecoveryCodesLoading(true);
+    try {
+      const result = await authService.regenerateRecoveryCodes(verifyCode);
+      setNewRecoveryCodes(result?.recoveryCodes || []);
+      setShowRecoveryCodes(true);
+      setShowVerifyDialog(false);
+      setVerifyCode('');
+      setRecoveryCodeCount(result?.recoveryCodes?.length || 10);
+      dispatch(addNotification({ type: 'success', message: 'Recovery codes regenerated' }));
+    } catch (err) {
+      setVerifyError(errText(err, 'Invalid code. Check your authenticator app.'));
+    } finally {
+      setRecoveryCodesLoading(false);
+    }
+  };
+
+  const closeRecoveryCodesModal = () => {
+    setShowRecoveryCodes(false);
+    setNewRecoveryCodes([]);
+  };
 
   return (
     <AdminLayout>
@@ -427,10 +488,104 @@ const AdminProfilePage = () => {
                   </p>
                 </div>
               </Card>
+
+              {user?.twoFactorEnabled && (
+                <Card className="p-6 sm:p-8">
+                  <CardHeader 
+                    title="Recovery codes" 
+                    subtitle="Use if you lose access to your authenticator app"
+                    icon={KeyRound} 
+                  />
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-gray-900">
+                          {recoveryCodeCount === null ? (
+                            <span className="text-gray-400">Loading...</span>
+                          ) : (
+                            `${recoveryCodeCount} unused ${recoveryCodeCount === 1 ? 'code' : 'codes'}`
+                          )}
+                        </p>
+                        <p className="text-xs text-gray-500 mt-0.5">
+                          Each code works once. Generate new codes if you run out.
+                        </p>
+                      </div>
+                      <Button 
+                        variant="secondary" 
+                        onClick={startRegenerateRecoveryCodes}
+                        disabled={recoveryCodeCount === null}
+                      >
+                        Regenerate codes
+                      </Button>
+                    </div>
+                    {recoveryCodeCount !== null && recoveryCodeCount === 0 && (
+                      <div className="rounded-2xl bg-amber-50 p-3 text-sm text-amber-800">
+                        You have no unused recovery codes. Generate new ones to avoid being locked out.
+                      </div>
+                    )}
+                  </div>
+                </Card>
+              )}
             </div>
           </div>
         )}
       </div>
+
+      {/* Verify 2FA code dialog */}
+      {showVerifyDialog && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="verify-dialog-title">
+          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-xl">
+            <h3 id="verify-dialog-title" className="text-lg font-semibold text-gray-900">Verify it's you</h3>
+            <p className="mt-2 text-sm text-gray-600">Enter your current 6-digit code to generate new recovery codes.</p>
+            <form onSubmit={regenerateRecoveryCodes} className="mt-5 space-y-4">
+              <div>
+                <label htmlFor="verify-2fa-code" className="text-sm font-medium text-gray-700">6-digit code</label>
+                <input
+                  id="verify-2fa-code"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={verifyCode}
+                  onChange={(e) => setVerifyCode(e.target.value.replace(/\D/g, ''))}
+                  autoComplete="one-time-code"
+                  placeholder="000000"
+                  className={inputClass(verifyError)}
+                  autoFocus
+                />
+                {verifyError && <p className="mt-1 text-xs text-red-600">{verifyError}</p>}
+              </div>
+              <div className="flex gap-2 pt-2">
+                <Button 
+                  type="button" 
+                  onClick={() => { setShowVerifyDialog(false); setVerifyCode(''); setVerifyError(''); }}
+                  disabled={recoveryCodesLoading}
+                  className="flex-1"
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  type="submit" 
+                  variant="primary" 
+                  loading={recoveryCodesLoading}
+                  disabled={verifyCode.length !== 6 || recoveryCodesLoading}
+                  className="flex-1"
+                >
+                  Generate new codes
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Recovery codes modal */}
+      {showRecoveryCodes && (
+        <RecoveryCodesModal 
+          codes={newRecoveryCodes} 
+          onClose={closeRecoveryCodesModal}
+        />
+      )}
+
     </AdminLayout>
   );
 };

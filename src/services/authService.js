@@ -250,6 +250,43 @@ export const authService = {
   submitKyc: async (formData) => {
     const response = await api.post('/auth/submit-kyc', formData);
     return response.data?.data || response.data;
+  },
+
+  // 24. Verify 2FA with Recovery Code (Tier 1 - Recovery Codes)
+  verify2FAWithRecoveryCode: async (recoveryCode) => {
+    const tempToken = localStorage.getItem('tempToken');
+    const response = await api.post('/auth/2fa/verify-recovery', { 
+      tempToken,
+      recoveryCode: recoveryCode.toUpperCase().trim()
+    });
+    const payload = response.data?.data || response.data;
+    
+    // Store tokens after successful verification
+    if (payload?.token) {
+      storeAuthTokens(payload.token, payload.refreshToken);
+    }
+    // Clear temp token
+    localStorage.removeItem('tempToken');
+    
+    return payload;
+  },
+
+  // 25. Get Recovery Code Status
+  getRecoveryCodeStatus: async () => {
+    const response = await api.get('/auth/2fa/recovery-codes/status');
+    return response.data?.data || response.data;
+  },
+
+  // 26. Regenerate Recovery Codes
+  regenerateRecoveryCodes: async (code) => {
+    const response = await api.post('/auth/2fa/recovery-codes/regenerate', { code });
+    return response.data?.data || response.data;
+  },
+
+  // 27. Admin: Disable User 2FA (Tier 2 - Admin Reset, super admin only)
+  adminDisable2FA: async (userId) => {
+    const response = await api.post(`/admin/users/${userId}/disable-2fa`);
+    return response.data?.data || response.data;
   }
 };
 

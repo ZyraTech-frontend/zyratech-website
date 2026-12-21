@@ -18,6 +18,7 @@ import { normalizeAvatarUrl } from '../../../utils/avatar';
 import { DataState, SkeletonTable } from '../../../components/states';
 import AdminAccessModal from './AdminAccessModal';
 import KycReviewDialog from './KycReviewDialog';
+import authService from '../../../services/authService';
 import {
   ActionsMenu, Avatar, Button, Dialog, Field, PageHeader, Pager, Pill, SearchInput, Select, StatRow, Tabs, Toolbar,
 } from '../../../components/admin/ui/AdminKit';
@@ -131,12 +132,32 @@ const UsersPage = () => {
     }));
   };
 
+  const reset2FA = (admin) => {
+    dispatch(openConfirmDialog({
+      title: 'Reset two-factor authentication',
+      message: `Turn off 2FA for ${admin.name}? They'll be required to set it up again when they next sign in. Use this only if they've lost access to their authenticator app and recovery codes.`,
+      isDangerous: true,
+      confirmText: 'Reset 2FA',
+      onConfirm: async () => {
+        try {
+          await authService.adminDisable2FA(admin.id);
+          dispatch(addNotification({ type: 'success', message: `2FA has been reset for ${admin.name}` }));
+          reload(); // Reload the users list to show updated 2FA status
+        } catch (err) {
+          const message = typeof err === 'string' ? err : err?.userMessage || err?.message || `Couldn't reset 2FA for ${admin.name}`;
+          dispatch(addNotification({ type: 'error', message }));
+        }
+      },
+    }));
+  };
+
   const menu = (a) => {
     const off = a.accountStatus === 'deactivated';
     return [
       { label: 'View profile', icon: Eye, onClick: () => setSelected(a) },
       a.kycStatus && a.kycStatus !== 'not_submitted' && { label: a.kycStatus === 'pending' ? 'Review ID' : 'View ID', icon: IdCard, onClick: () => setKycAdmin(a) },
       !off && { label: 'Access', icon: ShieldCheck, onClick: () => setAccessAdmin(a) },
+      !off && a.twoFactorEnabled && { label: 'Reset 2FA', icon: ShieldX, onClick: () => reset2FA(a) },
       { label: 'Edit details', icon: UserCog, onClick: () => navigate(`/admin/users/edit/${a.id}`) },
       off
         ? { label: 'Reactivate', icon: Unlock, onClick: () => reactivate(a) }
