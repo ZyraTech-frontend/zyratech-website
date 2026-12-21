@@ -20,6 +20,10 @@ export const authService = {
     if (payload?.token) {
       storeAuthTokens(payload.token, payload.refreshToken);
     }
+    // Store tempToken if 2FA is required (for the verify step)
+    if (payload?.tempToken) {
+      localStorage.setItem('tempToken', payload.tempToken);
+    }
     return payload;
   },
 
@@ -82,10 +86,40 @@ export const authService = {
     return response.data?.data || response.data;
   },
 
-  // 12. Verify 2FA Code
-  verify2FACode: async (tempToken, code) => {
+  // 12. Verify 2FA Code (accepts code and optional tempToken, or an object with both)
+  verify2FACode: async (codeOrOptions, tempTokenParam) => {
+    // Support both calling patterns:
+    // 1. verify2FACode(code) - for compatibility, gets tempToken from localStorage
+    // 2. verify2FACode(tempToken, code) - new pattern
+    // 3. verify2FACode({tempToken, code}) - object pattern
+    let tempToken, code;
+    
+    if (typeof codeOrOptions === 'object') {
+      // Object pattern: {tempToken, code}
+      tempToken = codeOrOptions.tempToken;
+      code = codeOrOptions.code;
+    } else if (tempTokenParam) {
+      // Two parameter pattern: (tempToken, code)
+      tempToken = codeOrOptions;
+      code = tempTokenParam;
+    } else {
+      // Single parameter pattern: (code) - get tempToken from storage
+      code = codeOrOptions;
+      tempToken = localStorage.getItem('tempToken');
+    }
+    
     const response = await api.post('/auth/2fa/verify', { tempToken, token: code });
-    return response.data?.data || response.data;
+    const payload = response.data?.data || response.data;
+    
+    // Clear temp token after successful verification
+    localStorage.removeItem('tempToken');
+    
+    // Store the real auth tokens
+    if (payload?.token) {
+      storeAuthTokens(payload.token, payload.refreshToken);
+    }
+    
+    return payload;
   },
 
   // 13. Enable 2FA
