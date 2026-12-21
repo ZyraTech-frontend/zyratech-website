@@ -246,7 +246,11 @@ export const enableTwoFactor = createAsyncThunk(
         details: { settingCategory: 'Two-factor sign-in' }
       });
 
-      return { user: updatedUser };
+      // Return both user and recovery codes if they exist
+      return { 
+        user: updatedUser,
+        recoveryCodes: result?.recoveryCodes || []
+      };
     } catch (err) {
       return rejectWithValue(err.userMessage || err.message || 'That code didn\'t match. Check your authenticator app and try again.');
     }

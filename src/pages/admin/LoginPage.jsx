@@ -219,7 +219,7 @@ const ForgotPasswordView = ({ onBack, onSubmit, email, setEmail, loading, sent, 
 };
 
 // ─── Two-step code ───────────────────────────────────────────────────
-const TwoFactorView = ({ onBack, onSubmit, code, setCode, loading, error }) => (
+const TwoFactorView = ({ onBack, onSubmit, onUseRecoveryCode, code, setCode, loading, error }) => (
   <form onSubmit={onSubmit} className="space-y-5" noValidate>
     <AuthField
       id="2fa-code"
@@ -234,12 +234,35 @@ const TwoFactorView = ({ onBack, onSubmit, code, setCode, loading, error }) => (
     />
     {error && <AuthAlert>{error}</AuthAlert>}
     <AuthButton disabled={code.length !== 6} loading={loading} loadingText="Checking…">Verify</AuthButton>
-    <button type="button" onClick={onBack} className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-800 outline-none focus-visible:underline"><ArrowLeft size={16} aria-hidden="true" />Back to sign in</button>
+    <div className="flex items-center justify-between">
+      <button type="button" onClick={onBack} className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-800 outline-none focus-visible:underline"><ArrowLeft size={16} aria-hidden="true" />Back to sign in</button>
+      <button type="button" onClick={onUseRecoveryCode} className="text-sm font-medium text-[#004fa2] hover:underline outline-none focus-visible:underline">Use recovery code</button>
+    </div>
+  </form>
+);
+
+// ─── Recovery code login (Tier 1: Alternative to TOTP) ───────────────
+const RecoveryCodeView = ({ onBack, onSubmit, recoveryCode, setRecoveryCode, loading, error }) => (
+  <form onSubmit={onSubmit} className="space-y-5" noValidate>
+    <AuthAlert tone="info">Enter one of your recovery codes. Each code can only be used once.</AuthAlert>
+    <AuthField
+      id="recovery-code"
+      label="Recovery code"
+      value={recoveryCode}
+      onChange={(e) => setRecoveryCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8))}
+      autoComplete="off"
+      disabled={loading}
+      placeholder="ABC12345"
+      hint="8-character code from when you enabled 2FA"
+    />
+    {error && <AuthAlert>{error}</AuthAlert>}
+    <AuthButton disabled={recoveryCode.length !== 8} loading={loading} loadingText="Verifying…">Verify Recovery Code</AuthButton>
+    <button type="button" onClick={onBack} className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-800 outline-none focus-visible:underline"><ArrowLeft size={16} aria-hidden="true" />Back to 2FA code</button>
   </form>
 );
 
 // ─── Mandatory two-factor setup (every admin, no skip) ───────────────
-const SetupTwoFactorView = ({ setup, onGenerate, onSubmit, code, setCode, loading, error }) => {
+const SetupTwoFactorView = ({ setup, onGenerate, onSubmit, code, setCode, loading, error, recoveryCodes, onRecoveryCodesAcknowledge }) => {
   const askedRef = React.useRef(false);
   useEffect(() => {
     if (askedRef.current) return;
@@ -247,6 +270,51 @@ const SetupTwoFactorView = ({ setup, onGenerate, onSubmit, code, setCode, loadin
     onGenerate();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // If recovery codes exist, show them
+  if (recoveryCodes && recoveryCodes.length > 0) {
+    return (
+      <div className="space-y-5">
+        <AuthAlert tone="info">Two-factor sign-in is now on. Save these recovery codes before you continue — you won't see them again.</AuthAlert>
+        <div className="rounded-2xl bg-white p-5 ring-1 ring-gray-200">
+          <div className="grid grid-cols-2 gap-2">
+            {recoveryCodes.map((code, idx) => (
+              <div key={idx} className="rounded-lg bg-gray-50 p-3 text-center font-mono text-sm font-medium text-gray-900">{code}</div>
+            ))}
+          </div>
+          <div className="mt-4 flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const text = recoveryCodes.join('\n');
+                navigator.clipboard?.writeText(text);
+              }}
+              className="flex-1 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            >
+              Copy codes
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const text = recoveryCodes.join('\n');
+                const blob = new Blob([`Zyra Tech Hub Recovery Codes\n\nSave these codes in a secure location. Each code can only be used once.\n\n${text}`], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'zyra-recovery-codes.txt';
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              className="flex-1 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            >
+              Download
+            </button>
+          </div>
+        </div>
+        <AuthButton type="button" onClick={onRecoveryCodesAcknowledge}>I saved my recovery codes</AuthButton>
+      </div>
+    );
+  }
 
   return (
     <form onSubmit={onSubmit} className="space-y-5" noValidate>
@@ -313,6 +381,10 @@ const LoginPage = () => {
   const [twoFactorError, setTwoFactorError] = useState(null);
   const [setupCode, setSetupCode] = useState('');
   const [loginSuccess, setLoginSuccess] = useState(false);
+  const [recoveryCode, setRecoveryCode] = useState('');
+  const [recoveryLoading, setRecoveryLoading] = useState(false);
+  const [recoveryError, setRecoveryError] = useState(null);
+  const [recoveryCodes, setRecoveryCodes] = useState([]);
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -405,12 +477,25 @@ const LoginPage = () => {
     e.preventDefault();
     const result = await dispatch(enableTwoFactor(setupCode));
     if (result.payload && !result.error) {
-      const next = decideNextView(result.payload.user);
-      if (next === 'dashboard') setLoginSuccess(true);
-      else setView(next);
+      // Store recovery codes to display them
+      if (result.payload.recoveryCodes && result.payload.recoveryCodes.length > 0) {
+        setRecoveryCodes(result.payload.recoveryCodes);
+      } else {
+        // If no recovery codes in response, proceed to next step
+        const next = decideNextView(result.payload.user);
+        if (next === 'dashboard') setLoginSuccess(true);
+        else setView(next);
+      }
     } else {
       setSetupCode('');
     }
+  };
+
+  const handleRecoveryCodesAcknowledge = () => {
+    setRecoveryCodes([]);
+    const next = decideNextView(user);
+    if (next === 'dashboard') setLoginSuccess(true);
+    else setView(next);
   };
 
   const handleKycSubmit = async (formData) => {
@@ -459,13 +544,47 @@ const LoginPage = () => {
   const switchToLogin = () => {
     dispatch(clearError());
     setTwoFactorError(null);
+    setRecoveryError(null);
     setView('login');
+  };
+
+  const switchToRecoveryCode = () => {
+    setTwoFactorError(null);
+    setRecoveryError(null);
+    setView('recovery_code');
+  };
+
+  const switchBackTo2FA = () => {
+    setRecoveryError(null);
+    setTwoFactorError(null);
+    setView('2fa');
+  };
+
+  const handleRecoveryCodeSubmit = async (e) => {
+    e.preventDefault();
+    setRecoveryLoading(true);
+    setRecoveryError(null);
+    try {
+      const result = await authService.verify2FAWithRecoveryCode(recoveryCode);
+      if (result?.user) {
+        // Update Redux store with the authenticated user
+        dispatch({ type: 'auth/loginSuccess', payload: { user: result.user, token: result.token } });
+        const next = decideNextView(result.user);
+        if (next === 'dashboard') setLoginSuccess(true);
+        else setView(next);
+      }
+    } catch (err) {
+      setRecoveryError(err.userMessage || 'Invalid or already used recovery code.');
+    } finally {
+      setRecoveryLoading(false);
+    }
   };
 
   // ─── Title for each step ───
   const HEADERS = {
     login: { title: 'Welcome back', subtitle: 'Sign in to the Zyra Tech Hub admin.', icon: LogIn },
     '2fa': { title: 'Check it\'s you', subtitle: 'Enter the 6-digit code from your authenticator app.', icon: ShieldCheck },
+    recovery_code: { title: 'Recovery code', subtitle: 'Use one of your saved recovery codes to sign in.', icon: KeyRound },
     change_password: { title: 'Set your password', subtitle: 'One last step before your first sign-in.', icon: KeyRound },
     setup_2fa: { title: 'Turn on two-factor sign-in', subtitle: 'Required for every admin account before you can continue.', icon: ShieldCheck },
     kyc: { title: 'Verify your identity', subtitle: 'Send clear photos of your ID (both sides of a card) so the super admin can confirm your account.', icon: IdCard },
@@ -508,7 +627,10 @@ const LoginPage = () => {
         />
       )}
       {view === '2fa' && (
-        <TwoFactorView onBack={switchToLogin} onSubmit={handleTwoFactorSubmit} code={twoFactorCode} setCode={setTwoFactorCode} loading={twoFactorLoading} error={twoFactorError} />
+        <TwoFactorView onBack={switchToLogin} onUseRecoveryCode={switchToRecoveryCode} onSubmit={handleTwoFactorSubmit} code={twoFactorCode} setCode={setTwoFactorCode} loading={twoFactorLoading} error={twoFactorError} />
+      )}
+      {view === 'recovery_code' && (
+        <RecoveryCodeView onBack={switchBackTo2FA} onSubmit={handleRecoveryCodeSubmit} recoveryCode={recoveryCode} setRecoveryCode={setRecoveryCode} loading={recoveryLoading} error={recoveryError} />
       )}
       {view === 'forgot' && (
         <ForgotPasswordView onBack={switchToLogin} onSubmit={handleForgotPassword} email={forgotEmail} setEmail={setForgotEmail} loading={forgotLoading} sent={forgotSent} error={forgotError} />
@@ -525,6 +647,8 @@ const LoginPage = () => {
           setCode={setSetupCode}
           loading={twoFactorSetupLoading}
           error={twoFactorSetupError}
+          recoveryCodes={recoveryCodes}
+          onRecoveryCodesAcknowledge={handleRecoveryCodesAcknowledge}
         />
       )}
       {view === 'kyc' && (
