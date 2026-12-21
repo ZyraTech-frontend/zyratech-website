@@ -90,7 +90,7 @@ export const authService = {
 
   // 13. Enable 2FA
   enable2FA: async (code) => {
-    const response = await api.post('/auth/2fa/enable', { code });
+    const response = await api.post('/auth/2fa/enable', { token: code });
     return response.data?.data || response.data;
   },
 
