@@ -1,764 +1,284 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+/**
+ * Job application details (admin) - C-077 redesign in the dashboard style.
+ * One page instead of four tabs: what they wrote, experience, background, documents, then
+ * assignment and activity. Approve / reject ask for an optional note (same status call).
+ * Five states: loading (delayed skeleton), error (Try again), not found, populated, offline (global banner).
+ */
+import React, { useCallback, useEffect, useState } from 'react';
+import { useParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
-import { openConfirmDialog, addNotification } from '../../../store/slices/uiSlice';
+import {
+  Briefcase, CalendarDays, Check, CheckCircle2, Download, ExternalLink, FileText, Globe, Hash, Linkedin, Mail, MapPin,
+  MessageSquareText, Phone, SearchX, ShieldCheck, Twitter, Facebook, Undo2, Wallet, X,
+} from 'lucide-react';
+import { addNotification } from '../../../store/slices/uiSlice';
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import jobsService from '../../../services/jobsService';
-import {
-    ChevronLeft,
-    Mail,
-    Phone,
-    MapPin,
-    Briefcase,
-    FileText,
-    Download,
-    Linkedin,
-    Github,
-    Globe,
-    ExternalLink,
-    XCircle,
-    CheckCircle,
-    Calendar,
-    Clock,
-    AlertCircle,
-    Loader,
-    Award,
-    User,
-    Shield,
-    Users
-} from 'lucide-react';
+import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
+import ActivityPanel from '../../../components/admin/common/ActivityPanel';
+import AssignmentCard from '../../../components/admin/assignment/AssignmentCard';
+import { Card, CardHeader } from '../../../components/admin/dashboard/overview/OverviewCards';
+import { Avatar, BackLink, Button, CopyChip, Dialog, Field, PageHeader, Pill } from '../../../components/admin/ui/AdminKit';
+import { APP_STATUS } from '../../../components/admin/jobs/jobsConfig';
+import { experienceText, normalizeApplication } from '../../../utils/jobsAdmin';
+
+const when = (d) => (d ? new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
+const href = (u) => (u && !/^https?:\/\//i.test(u) ? `https://${u}` : u);
+const pretty = (s) => (s ? String(s).replace(/[-_]+/g, ' ').replace(/^\w/, (c) => c.toUpperCase()) : null);
+
+const Answer = ({ label, children }) => (children ? (
+  <div className="py-3 first:pt-0 last:pb-0">
+    <dt className="text-xs text-gray-500">{label}</dt>
+    <dd className="mt-1 text-sm text-gray-900 whitespace-pre-line break-words">{children}</dd>
+  </div>
+) : null);
+
+const DecisionDialog = ({ open, decision, name, saving, onCancel, onConfirm }) => {
+  const [note, setNote] = useState('');
+  const approve = decision === 'approved';
+  return (
+    <Dialog open={open} onClose={saving ? () => {} : onCancel} labelledBy="decision-title">
+      <div className="p-6 sm:p-7">
+        <span className={`flex h-11 w-11 items-center justify-center rounded-full ${approve ? 'bg-[#004fa2]/10 text-[#004fa2]' : 'bg-red-50 text-red-600'}`}>
+          {approve ? <Check size={20} aria-hidden="true" /> : <X size={20} aria-hidden="true" />}
+        </span>
+        <h2 id="decision-title" className="mt-4 text-lg font-semibold text-gray-900">{approve ? `Approve ${name}?` : `Reject ${name}?`}</h2>
+        <label className="mt-5 block">
+          <span className="text-sm font-medium text-gray-700">{approve ? 'Note for the team' : 'Reason'}</span>
+          <span className="text-xs text-gray-400"> · optional, kept with the application</span>
+          <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={500}
+            className="mt-2 w-full resize-none rounded-2xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#004fa2]/40 focus:ring-2 focus:ring-[#004fa2]/15" />
+        </label>
+        <div className="mt-5 flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
+          <Button onClick={onCancel} disabled={saving}>Cancel</Button>
+          <Button variant={approve ? 'primary' : 'danger'} icon={approve ? Check : X} loading={saving} disabled={saving} onClick={() => onConfirm(note.trim())}>
+            {approve ? 'Approve' : 'Reject'}
+          </Button>
+        </div>
+      </div>
+    </Dialog>
+  );
+};
 
 const JobApplicationDetailsPage = () => {
-    const { id } = useParams();
-    const navigate = useNavigate();
-    const dispatch = useDispatch();
-    const [application, setApplication] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-    const [activeTab, setActiveTab] = useState('overview');
-    const [previewOpen, setPreviewOpen] = useState(false);
-    const [previewUrl, setPreviewUrl] = useState(null);
-    const [previewTitle, setPreviewTitle] = useState('');
+  const { id } = useParams();
+  const dispatch = useDispatch();
+  const [app, setApp] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [decision, setDecision] = useState(null);
+  const [saving, setSaving] = useState(false);
 
-    useEffect(() => {
-        let isMounted = true;
-
-        const loadApplication = async () => {
-            try {
-                setError(null);
-                console.log('Fetching application details for ID:', id);
-                
-                const data = await jobsService.getApplication(id);
-                
-                if (isMounted) {
-                    const mappedApp = {
-                        id: data.id,
-                        jobId: data.jobId,
-                        jobTitle: data.jobTitle || 'Position',
-                        fullName: `${data.firstName} ${data.lastName}`,
-                        emailAddress: data.email,
-                        phoneNumber: data.phoneNumber,
-                        country: 'Ghana',
-                        currentLocation: data.city,
-                        educationLevel: 'Not specified',
-                        status: data.status || 'pending',
-                        appliedDate: data.submittedAt || data.createdAt || new Date().toISOString(),
-                        cvFileName: 'Resume.pdf',
-                        motivationStatement: data.message || 'No message provided',
-                        linkedinUrl: data.linkedin || null,
-                        facebookUrl: data.facebook || null,
-                        twitterUrl: data.twitter || null,
-                        portfolioUrl: data.website || null,
-                        githubUrl: data.github || null,
-                        workExperience: data.workExperience,
-                        residence: data.residence,
-                        currentSalary: data.currentSalary,
-                        legalAuthorization: data.legalAuthorization,
-                        disability: data.disability,
-                        certifyTruth: data.certifyTruth,
-                        agreePrivacy: data.agreePrivacy,
-                        title: data.title,
-                        howDidYouKnowZyra: data.howDidYouKnowZyra,
-                        howDidYouKnowJob: data.howDidYouKnowJob,
-                        backgroundCheck: data.backgroundCheck,
-                        criminalCharges: data.criminalCharges,
-                        references: data.references,
-                        resumeUrl: data.resumeUrl,
-                        additionalAttachments: data.additionalDocumentUrl || null,
-                        ...data
-                    };
-                    
-                    setApplication(mappedApp);
-                    console.log('✅ Application loaded:', mappedApp);
-                }
-            } catch (err) {
-                console.error('Failed to fetch application:', err);
-                if (isMounted) {
-                    setError('Failed to load application details');
-                    setApplication(null);
-                }
-            } finally {
-                if (isMounted) {
-                    setLoading(false);
-                }
-            }
-        };
-
-        loadApplication();
-        return () => { isMounted = false; };
-    }, [id]);
-
-    if (loading) {
-        return (
-            <AdminLayout>
-                <div className="flex flex-col items-center justify-center min-h-[60vh]">
-                    <Loader size={48} className="text-[#004fa2] animate-spin mb-4" />
-                    <h2 className="text-lg font-semibold text-gray-900">Loading application details...</h2>
-                </div>
-            </AdminLayout>
-        );
+  const load = useCallback(async () => {
+    setLoadError(null);
+    setLoading(true);
+    try {
+      const data = await jobsService.getApplication(id);
+      setApp(data ? normalizeApplication(data) : null);
+    } catch (err) {
+      if (err?.response?.status === 404) setApp(null);
+      else setLoadError(err);
+    } finally {
+      setLoading(false);
     }
+  }, [id]);
 
-    if (error || !application) {
-        return (
-            <AdminLayout>
-                <div className="flex flex-col items-center justify-center min-h-[60vh]">
-                    <AlertCircle size={48} className="text-red-500 mb-4" />
-                    <h2 className="text-xl font-bold text-gray-900 mb-2">{error || 'Application Not Found'}</h2>
-                    <button
-                        onClick={() => navigate('/admin/jobs')}
-                        className="text-[#004fa2] hover:underline font-medium mt-2"
-                    >
-                        Return to Jobs
-                    </button>
-                </div>
-            </AdminLayout>
-        );
+  useEffect(() => { load(); }, [load]);
+
+  const decide = async (status, note) => {
+    setSaving(true);
+    try {
+      await jobsService.updateApplicationStatus(app.id, status, note);
+      setApp((prev) => ({ ...prev, status, reviewNotes: note || prev.reviewNotes, reviewedAt: new Date().toISOString() }));
+      setDecision(null);
+      dispatch(addNotification({ type: 'success', message: status === 'approved' ? 'Application approved' : status === 'rejected' ? 'Application rejected' : 'Moved back to review' }));
+    } catch {
+      dispatch(addNotification({ type: 'error', message: "Couldn't update the application. Please try again." }));
+    } finally {
+      setSaving(false);
     }
+  };
 
-    const handleApprove = () => {
-        dispatch(openConfirmDialog({
-            title: 'Approve Application',
-            message: `Approve ${application.fullName}'s application?`,
-            onConfirm: async () => {
-                try {
-                    await jobsService.updateApplicationStatus(application.id, 'hired');
-                    dispatch(addNotification({
-                        type: 'success',
-                        message: 'Application approved successfully'
-                    }));
-                    setApplication(prev => ({ ...prev, status: 'hired' }));
-                } catch (error) {
-                    console.error('Failed to approve application:', error);
-                    dispatch(addNotification({
-                        type: 'error',
-                        message: 'Failed to approve application'
-                    }));
-                }
-            }
-        }));
-    };
+  const back = <BackLink to="/admin/jobs" label="Jobs" />;
 
-    const handleReject = () => {
-        dispatch(openConfirmDialog({
-            title: 'Reject Application',
-            message: `Are you sure you want to reject ${application.fullName}'s application?`,
-            isDangerous: true,
-            onConfirm: async () => {
-                try {
-                    await jobsService.updateApplicationStatus(application.id, 'rejected');
-                    dispatch(addNotification({
-                        type: 'success',
-                        message: 'Application rejected successfully'
-                    }));
-                    setApplication(prev => ({ ...prev, status: 'rejected' }));
-                } catch (error) {
-                    console.error('Failed to reject application:', error);
-                    dispatch(addNotification({
-                        type: 'error',
-                        message: 'Failed to reject application'
-                    }));
-                }
-            }
-        }));
-    };
-
-    const handleDownloadCV = () => {
-        if (application.resumeUrl) {
-            window.open(application.resumeUrl, '_blank');
-        } else {
-            dispatch(addNotification({
-                type: 'info',
-                message: 'Resume URL not available'
-            }));
-        }
-    };
-
-    const handlePreviewDocument = (url, title) => {
-        setPreviewUrl(url);
-        setPreviewTitle(title);
-        setPreviewOpen(true);
-    };
-
-    const handleClosePreview = () => {
-        setPreviewOpen(false);
-        setPreviewUrl(null);
-        setPreviewTitle('');
-    };
-
-    const getStatusColor = (status) => {
-        const colors = {
-            'approved': 'bg-green-50 text-green-700 border-green-200',
-            'hired': 'bg-green-50 text-green-700 border-green-200',
-            'rejected': 'bg-red-50 text-red-700 border-red-200',
-            'interviewed': 'bg-purple-50 text-purple-700 border-purple-200',
-            'reviewed': 'bg-blue-50 text-blue-700 border-blue-200',
-            'pending': 'bg-amber-50 text-amber-700 border-amber-200'
-        };
-        return colors[status] || colors['pending'];
-    };
-
-    const getStatusIcon = (status) => {
-        if (status === 'approved' || status === 'hired') return <CheckCircle size={16} />;
-        if (status === 'rejected') return <XCircle size={16} />;
-        return null;
-    };
-
-    const formatDate = (dateStr) => {
-        return new Date(dateStr).toLocaleDateString('en-GB', {
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric'
-        });
-    };
-
-    // Tab definitions
-    const tabs = [
-        { id: 'overview', label: 'Overview', icon: User },
-        { id: 'experience', label: 'Experience', icon: Briefcase },
-        { id: 'background', label: 'Background', icon: Shield },
-        { id: 'documents', label: 'Documents', icon: FileText }
-    ];
-
+  if (loading) return <AdminLayout><div className="max-w-[1480px] space-y-5">{back}<DelayedSkeleton><SkeletonDetail /></DelayedSkeleton></div></AdminLayout>;
+  if (loadError) return <AdminLayout><div className="max-w-[1480px] space-y-5">{back}<div className="bg-white rounded-3xl"><ErrorState error={loadError} onRetry={load} /></div></div></AdminLayout>;
+  if (!app) {
     return (
-        <AdminLayout>
-            <div className="max-w-6xl mx-auto pb-12">
-                {/* Navigation Header */}
-                <div className="mb-8">
-                    <button
-                        onClick={() => navigate('/admin/jobs')}
-                        className="flex items-center gap-2 text-gray-600 hover:text-gray-900 font-medium mb-6 transition-colors"
-                    >
-                        <ChevronLeft size={20} />
-                        Back to Applications
-                    </button>
-                </div>
-
-                {/* Hero Section - Applicant Card */}
-                <div className="bg-white rounded-3xl shadow-sm border border-gray-100 mb-8 overflow-hidden">
-                    <div className="p-8 bg-gradient-to-r from-[#004fa2]/5 to-transparent">
-                        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-                            {/* Applicant Info */}
-                            <div className="flex items-start gap-6">
-                                <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-[#004fa2] to-[#0066cc] flex items-center justify-center text-white text-4xl font-bold shadow-lg flex-shrink-0">
-                                    {application.fullName.split(' ').map(n => n[0]).join('').toUpperCase()}
-                                </div>
-                                <div className="flex-1">
-                                    <h1 className="text-3xl font-bold text-gray-900 mb-2">{application.fullName}</h1>
-                                    <div className="space-y-2">
-                                        <div className="flex items-center gap-2 text-gray-600">
-                                            <Briefcase size={16} className="text-gray-400" />
-                                            <span className="text-sm">{application.jobTitle}</span>
-                                        </div>
-                                        <div className="flex items-center gap-2 text-gray-600">
-                                            <Calendar size={16} className="text-gray-400" />
-                                            <span className="text-sm">Applied {formatDate(application.appliedDate)}</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Status & Actions */}
-                            <div className="space-y-4">
-                                <div>
-                                    <p className="text-xs text-gray-500 font-semibold uppercase mb-2">Status</p>
-                                    <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg border font-semibold text-sm ${getStatusColor(application.status)}`}>
-                                        {getStatusIcon(application.status)}
-                                        {application.status.charAt(0).toUpperCase() + application.status.slice(1)}
-                                    </div>
-                                </div>
-                                {application.status === 'pending' && (
-                                    <div className="flex gap-3">
-                                        <button
-                                            onClick={handleReject}
-                                            className="px-4 py-2 bg-red-50 text-red-600 border border-red-200 rounded-lg hover:bg-red-100 transition-colors font-semibold text-sm flex items-center gap-2"
-                                        >
-                                            <XCircle size={16} />
-                                            Reject
-                                        </button>
-                                        <button
-                                            onClick={handleApprove}
-                                            className="px-6 py-2 bg-[#004fa2] text-white rounded-lg hover:bg-[#003d7a] transition-colors font-semibold text-sm flex items-center gap-2 shadow-sm"
-                                        >
-                                            <CheckCircle size={16} />
-                                            Approve
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-
-                        {/* Quick Contact Info */}
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8 pt-8 border-t border-gray-200">
-                            <div>
-                                <p className="text-xs text-gray-500 font-semibold uppercase mb-2">Email</p>
-                                <a href={`mailto:${application.emailAddress}`} className="text-sm font-medium text-[#004fa2] hover:underline truncate">
-                                    {application.emailAddress}
-                                </a>
-                            </div>
-                            <div>
-                                <p className="text-xs text-gray-500 font-semibold uppercase mb-2">Phone</p>
-                                <a href={`tel:${application.phoneNumber}`} className="text-sm font-medium text-gray-900">
-                                    {application.phoneNumber}
-                                </a>
-                            </div>
-                            <div>
-                                <p className="text-xs text-gray-500 font-semibold uppercase mb-2">Location</p>
-                                <p className="text-sm font-medium text-gray-900">{application.currentLocation}</p>
-                            </div>
-                            <div>
-                                <p className="text-xs text-gray-500 font-semibold uppercase mb-2">Application ID</p>
-                                <p className="text-sm font-medium text-gray-700 font-mono">{application.id}</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Tab Navigation */}
-                <div className="flex gap-1 mb-8 border-b border-gray-200 overflow-x-auto">
-                    {tabs.map(tab => {
-                        const Icon = tab.icon;
-                        const isActive = activeTab === tab.id;
-                        return (
-                            <button
-                                key={tab.id}
-                                onClick={() => setActiveTab(tab.id)}
-                                className={`flex items-center gap-2 px-4 py-4 border-b-2 font-medium text-sm transition-colors whitespace-nowrap ${
-                                    isActive
-                                        ? 'border-[#004fa2] text-[#004fa2]'
-                                        : 'border-transparent text-gray-600 hover:text-gray-900'
-                                }`}
-                            >
-                                <Icon size={18} />
-                                {tab.label}
-                            </button>
-                        );
-                    })}
-                </div>
-
-                {/* Tab Content */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    {/* Main Content */}
-                    <div className="lg:col-span-2 space-y-6">
-                        {/* OVERVIEW TAB */}
-                        {activeTab === 'overview' && (
-                            <div className="space-y-6">
-                                {/* Motivation Statement */}
-                                <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100">
-                                    <h2 className="text-lg font-bold text-gray-900 mb-4">Motivation Statement</h2>
-                                    <p className="text-gray-700 leading-relaxed text-base">
-                                        {application.motivationStatement}
-                                    </p>
-                                </div>
-
-                                {/* How They Found Us */}
-                                <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100">
-                                    <h2 className="text-lg font-bold text-gray-900 mb-6">How They Found Us</h2>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        {application.howDidYouKnowZyra && (
-                                            <div>
-                                                <p className="text-xs text-gray-500 font-semibold uppercase mb-3">Source - ZyraTech</p>
-                                                <p className="text-gray-700">{application.howDidYouKnowZyra}</p>
-                                            </div>
-                                        )}
-                                        {application.howDidYouKnowJob && (
-                                            <div>
-                                                <p className="text-xs text-gray-500 font-semibold uppercase mb-3">Source - Position</p>
-                                                <p className="text-gray-700">{application.howDidYouKnowJob}</p>
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-
-                        {/* EXPERIENCE TAB */}
-                        {activeTab === 'experience' && (
-                            <div className="space-y-6">
-                                <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100">
-                                    <h2 className="text-lg font-bold text-gray-900 mb-6">Work Experience & Qualifications</h2>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <div>
-                                            <p className="text-xs text-gray-500 font-semibold uppercase mb-2">Experience</p>
-                                            <p className="text-2xl font-bold text-gray-900">{application.workExperience} <span className="text-sm text-gray-500 font-normal">months</span></p>
-                                        </div>
-                                        {application.title && (
-                                            <div>
-                                                <p className="text-xs text-gray-500 font-semibold uppercase mb-2">Current/Desired Title</p>
-                                                <p className="text-lg font-semibold text-gray-900">{application.title}</p>
-                                            </div>
-                                        )}
-                                        {application.residence && (
-                                            <div>
-                                                <p className="text-xs text-gray-500 font-semibold uppercase mb-2">Residence</p>
-                                                <p className="text-gray-700">{application.residence}</p>
-                                            </div>
-                                        )}
-                                        {application.currentSalary && (
-                                            <div>
-                                                <p className="text-xs text-gray-500 font-semibold uppercase mb-2">Current Salary</p>
-                                                <p className="text-gray-700">{application.currentSalary}</p>
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-
-                        {/* BACKGROUND TAB */}
-                        {activeTab === 'background' && (
-                            <div className="space-y-6">
-                                <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100">
-                                    <h2 className="text-lg font-bold text-gray-900 mb-6">Background Information</h2>
-                                    <div className="space-y-6">
-                                        {/* Legal Authorization */}
-                                        <div className="pb-6 border-b border-gray-200">
-                                            <p className="text-xs text-gray-500 font-semibold uppercase mb-2">Legal Work Authorization</p>
-                                            <div className="flex items-center gap-2">
-                                                <Shield size={16} className={application.legalAuthorization === 'Yes' ? 'text-green-600' : 'text-gray-400'} />
-                                                <p className="text-gray-900 font-medium">{application.legalAuthorization}</p>
-                                            </div>
-                                        </div>
-
-                                        {/* Background Check */}
-                                        {application.backgroundCheck && (
-                                            <div className="pb-6 border-b border-gray-200">
-                                                <p className="text-xs text-gray-500 font-semibold uppercase mb-2">Background Check</p>
-                                                <p className="text-gray-900 font-medium capitalize">{application.backgroundCheck}</p>
-                                            </div>
-                                        )}
-
-                                        {/* Criminal Charges */}
-                                        {application.criminalCharges && (
-                                            <div className="pb-6 border-b border-gray-200">
-                                                <p className="text-xs text-gray-500 font-semibold uppercase mb-2">Criminal Charges</p>
-                                                <p className="text-gray-900 font-medium capitalize">{application.criminalCharges}</p>
-                                            </div>
-                                        )}
-
-                                        {/* Disability */}
-                                        {application.disability && application.disability !== 'None' && (
-                                            <div className="pb-6 border-b border-gray-200">
-                                                <p className="text-xs text-gray-500 font-semibold uppercase mb-2">Disability Information</p>
-                                                <p className="text-gray-900 font-medium">{application.disability}</p>
-                                            </div>
-                                        )}
-
-                                        {/* Certifications */}
-                                        <div className="pb-6 border-b border-gray-200">
-                                            <p className="text-xs text-gray-500 font-semibold uppercase mb-3">Certifications</p>
-                                            <div className="space-y-2">
-                                                <div className="flex items-center gap-3">
-                                                    <div className={`w-3 h-3 rounded-full ${application.certifyTruth ? 'bg-green-600' : 'bg-gray-300'}`}></div>
-                                                    <span className="text-sm text-gray-700">Certifies truth of application</span>
-                                                </div>
-                                                <div className="flex items-center gap-3">
-                                                    <div className={`w-3 h-3 rounded-full ${application.agreePrivacy ? 'bg-green-600' : 'bg-gray-300'}`}></div>
-                                                    <span className="text-sm text-gray-700">Agrees to privacy policy</span>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        {/* References */}
-                                        {application.references && (
-                                            <div>
-                                                <p className="text-xs text-gray-500 font-semibold uppercase mb-3">References</p>
-                                                <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
-                                                    <p className="text-sm text-gray-700 whitespace-pre-wrap font-mono text-xs">{application.references}</p>
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-
-                        {/* DOCUMENTS TAB */}
-                        {activeTab === 'documents' && (
-                            <div className="space-y-6">
-                                <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100">
-                                    <h2 className="text-lg font-bold text-gray-900 mb-6">Application Documents</h2>
-                                    
-                                    {/* Resume */}
-                                    <div className="mb-6 pb-6 border-b border-gray-200">
-                                        <div className="flex items-center justify-between mb-3">
-                                            <p className="text-sm font-semibold text-gray-900">Resume/CV</p>
-                                            <span className="text-xs text-gray-500">Primary Document</span>
-                                        </div>
-                                        <div className="flex gap-3">
-                                            <button
-                                                onClick={() => handlePreviewDocument(application.resumeUrl, 'Resume')}
-                                                className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-gray-100 text-gray-900 rounded-lg hover:bg-gray-200 transition-colors font-semibold text-sm border border-gray-300"
-                                            >
-                                                <FileText size={18} />
-                                                Preview
-                                            </button>
-                                            <button
-                                                onClick={handleDownloadCV}
-                                                className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-[#004fa2] text-white rounded-lg hover:bg-[#003d7a] transition-colors font-semibold text-sm"
-                                            >
-                                                <Download size={18} />
-                                                Download
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    {/* Additional Attachments */}
-                                    {application.additionalAttachments ? (
-                                        <div className="mb-6 pb-6 border-b border-gray-200">
-                                            <div className="flex items-center justify-between mb-3">
-                                                <p className="text-sm font-semibold text-gray-900">Additional Documents</p>
-                                                <span className="text-xs text-gray-500">Supplementary</span>
-                                            </div>
-                                            <div className="flex gap-3">
-                                                <button
-                                                    onClick={() => handlePreviewDocument(application.additionalAttachments, 'Additional Document')}
-                                                    className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-gray-100 text-gray-900 rounded-lg hover:bg-gray-200 transition-colors font-semibold text-sm border border-gray-300"
-                                                >
-                                                    <FileText size={18} />
-                                                    Preview
-                                                </button>
-                                                <a
-                                                    href={application.additionalAttachments}
-                                                    download
-                                                    className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-[#004fa2] text-white rounded-lg hover:bg-[#003d7a] transition-colors font-semibold text-sm"
-                                                >
-                                                    <Download size={18} />
-                                                    Download
-                                                </a>
-                                            </div>
-                                        </div>
-                                    ) : (
-                                        <div className="mb-6 pb-6 border-b border-gray-200">
-                                            <p className="text-sm font-semibold text-gray-900 mb-2">Additional Documents</p>
-                                            <p className="text-xs text-gray-500 italic">No additional documents provided</p>
-                                        </div>
-                                    )}
-
-                                    {/* Social Profiles */}
-                                    <div>
-                                        <p className="text-sm font-semibold text-gray-900 mb-4">Social & Professional Profiles</p>
-                                        <div className="space-y-3">
-                                            {application.linkedinUrl && (
-                                                <a
-                                                    href={application.linkedinUrl}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="flex items-center justify-between p-4 bg-gray-50 hover:bg-blue-50 rounded-lg border border-gray-200 transition-colors group"
-                                                >
-                                                    <div className="flex items-center gap-3">
-                                                        <Linkedin size={20} className="text-blue-600" />
-                                                        <span className="font-medium text-gray-900">LinkedIn Profile</span>
-                                                    </div>
-                                                    <ExternalLink size={18} className="text-gray-400 group-hover:text-blue-600" />
-                                                </a>
-                                            )}
-                                            {application.githubUrl && (
-                                                <a
-                                                    href={application.githubUrl}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="flex items-center justify-between p-4 bg-gray-50 hover:bg-gray-100 rounded-lg border border-gray-200 transition-colors group"
-                                                >
-                                                    <div className="flex items-center gap-3">
-                                                        <Github size={20} className="text-gray-900" />
-                                                        <span className="font-medium text-gray-900">GitHub Profile</span>
-                                                    </div>
-                                                    <ExternalLink size={18} className="text-gray-400 group-hover:text-gray-900" />
-                                                </a>
-                                            )}
-                                            {application.portfolioUrl && (
-                                                <a
-                                                    href={application.portfolioUrl}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="flex items-center justify-between p-4 bg-gray-50 hover:bg-blue-50 rounded-lg border border-gray-200 transition-colors group"
-                                                >
-                                                    <div className="flex items-center gap-3">
-                                                        <Globe size={20} className="text-blue-600" />
-                                                        <span className="font-medium text-gray-900">Portfolio Website</span>
-                                                    </div>
-                                                    <ExternalLink size={18} className="text-gray-400 group-hover:text-blue-600" />
-                                                </a>
-                                            )}
-                                            {application.twitterUrl && (
-                                                <a
-                                                    href={application.twitterUrl}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="flex items-center justify-between p-4 bg-gray-50 hover:bg-blue-50 rounded-lg border border-gray-200 transition-colors group"
-                                                >
-                                                    <div className="flex items-center gap-3">
-                                                        <Mail size={20} className="text-blue-400" />
-                                                        <span className="font-medium text-gray-900">Twitter/X</span>
-                                                    </div>
-                                                    <ExternalLink size={18} className="text-gray-400 group-hover:text-blue-600" />
-                                                </a>
-                                            )}
-                                            {!application.linkedinUrl && !application.githubUrl && !application.portfolioUrl && !application.twitterUrl && (
-                                                <p className="text-center text-gray-500 py-8">No social profiles provided</p>
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Sidebar - Quick Info */}
-                    <div className="space-y-6">
-                        {/* Status & Contact Card */}
-                        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-                            {/* Status */}
-                            <div className="mb-6">
-                                <p className="text-xs text-gray-500 font-semibold uppercase mb-2">Status</p>
-                                <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg border font-semibold text-sm w-full justify-center ${getStatusColor(application.status)}`}>
-                                    {getStatusIcon(application.status)}
-                                    {application.status.charAt(0).toUpperCase() + application.status.slice(1)}
-                                </div>
-                            </div>
-
-                            {/* Divider */}
-                            <div className="border-t border-gray-200 my-6"></div>
-
-                            {/* Position */}
-                            <div className="mb-5">
-                                <p className="text-xs text-gray-500 font-semibold uppercase mb-1">Position</p>
-                                <p className="text-sm font-bold text-gray-900 leading-snug">{application.jobTitle}</p>
-                            </div>
-
-                            {/* Email */}
-                            <div className="mb-5">
-                                <p className="text-xs text-gray-500 font-semibold uppercase mb-1">Email</p>
-                                <a href={`mailto:${application.emailAddress}`} className="text-sm text-[#004fa2] hover:underline break-all font-medium">
-                                    {application.emailAddress}
-                                </a>
-                            </div>
-
-                            {/* Phone */}
-                            <div>
-                                <p className="text-xs text-gray-500 font-semibold uppercase mb-1">Phone</p>
-                                <a href={`tel:${application.phoneNumber}`} className="text-sm font-bold text-gray-900">
-                                    {application.phoneNumber}
-                                </a>
-                            </div>
-                        </div>
-
-                        {/* Quick Facts Card */}
-                        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-                            <p className="text-xs text-gray-500 font-semibold uppercase mb-4">Quick Facts</p>
-                            <div className="space-y-4">
-                                <div>
-                                    <p className="text-xs text-gray-500 mb-1">Applied</p>
-                                    <p className="text-sm font-semibold text-gray-900">{formatDate(application.appliedDate)}</p>
-                                </div>
-                                <div>
-                                    <p className="text-xs text-gray-500 mb-1">Experience</p>
-                                    <p className="text-sm font-semibold text-gray-900">{application.workExperience} months</p>
-                                </div>
-                                {application.currentLocation && (
-                                    <div>
-                                        <p className="text-xs text-gray-500 mb-1">Location</p>
-                                        <p className="text-sm font-semibold text-gray-900">{application.currentLocation}</p>
-                                    </div>
-                                )}
-                                <div>
-                                    <p className="text-xs text-gray-500 mb-1">ID</p>
-                                    <p className="text-xs font-mono text-gray-700 break-all">{application.id}</p>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Compliance Card */}
-                        <div className="bg-green-50 rounded-2xl p-6 border border-green-200">
-                            <h3 className="text-xs font-bold text-green-900 uppercase tracking-wide mb-3 flex items-center gap-2">
-                                <CheckCircle size={16} />
-                                Compliance
-                            </h3>
-                            <div className="space-y-2 text-xs">
-                                <div className="flex items-start gap-2">
-                                    <div className="w-2 h-2 rounded-full bg-green-600 flex-shrink-0 mt-1.5"></div>
-                                    <span className="text-green-900">Information certified</span>
-                                </div>
-                                <div className="flex items-start gap-2">
-                                    <div className="w-2 h-2 rounded-full bg-green-600 flex-shrink-0 mt-1.5"></div>
-                                    <span className="text-green-900">Privacy agreement signed</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Document Preview Modal */}
-                {previewOpen && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                        <div className="bg-white rounded-2xl shadow-xl max-w-4xl w-full max-h-[90vh] flex flex-col">
-                            {/* Modal Header */}
-                            <div className="flex items-center justify-between p-6 border-b border-gray-200">
-                                <h2 className="text-xl font-bold text-gray-900">{previewTitle}</h2>
-                                <button
-                                    onClick={handleClosePreview}
-                                    className="text-gray-500 hover:text-gray-900 transition-colors"
-                                >
-                                    <XCircle size={24} />
-                                </button>
-                            </div>
-
-                            {/* Modal Content - PDF Viewer */}
-                            <div className="flex-1 overflow-auto bg-gray-50">
-                                {previewUrl && (
-                                    <iframe
-                                        src={`${previewUrl}#toolbar=1&navpanes=0&scrollbar=1`}
-                                        title={previewTitle}
-                                        className="w-full h-full border-none"
-                                        style={{ minHeight: '500px' }}
-                                    />
-                                )}
-                            </div>
-
-                            {/* Modal Footer */}
-                            <div className="flex items-center gap-3 p-6 border-t border-gray-200 bg-gray-50">
-                                <button
-                                    onClick={handleClosePreview}
-                                    className="flex-1 px-4 py-2 bg-gray-200 text-gray-900 rounded-lg hover:bg-gray-300 transition-colors font-semibold"
-                                >
-                                    Close
-                                </button>
-                                <a
-                                    href={previewUrl}
-                                    download
-                                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-[#004fa2] text-white rounded-lg hover:bg-[#003d7a] transition-colors font-semibold"
-                                >
-                                    <Download size={18} />
-                                    Download
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                )}
-            </div>
-        </AdminLayout>
+      <AdminLayout>
+        <div className="max-w-[1480px] space-y-5">
+          {back}
+          <div className="bg-white rounded-3xl px-6 py-14 text-center">
+            <SearchX className="mx-auto text-gray-300" size={36} aria-hidden="true" />
+            <p className="mt-3 font-medium text-gray-900">Application not found</p>
+            <p className="text-sm text-gray-500 mt-1">It may have been deleted, or it's assigned to someone else.</p>
+          </div>
+        </div>
+      </AdminLayout>
     );
+  }
+
+  const links = [
+    app.linkedin && { icon: Linkedin, label: 'LinkedIn', url: app.linkedin },
+    app.website && { icon: Globe, label: 'Website', url: app.website },
+    app.twitter && { icon: Twitter, label: 'X / Twitter', url: app.twitter },
+    app.facebook && { icon: Facebook, label: 'Facebook', url: app.facebook },
+  ].filter(Boolean);
+  const docs = [
+    app.resumeUrl && { label: 'CV / résumé', url: app.resumeUrl },
+    app.additionalDocumentUrl && { label: 'Extra document', url: app.additionalDocumentUrl },
+  ].filter(Boolean);
+  const pending = app.status === 'pending';
+
+  return (
+    <AdminLayout>
+      <PageHeader
+        back={back}
+        eyebrow={<><Pill config={APP_STATUS[app.status] || APP_STATUS.pending} /><span className="text-sm text-gray-400">Applied {when(app.appliedAt)}</span></>}
+        title={app.name}
+        subtitle={`For ${app.jobTitle}${app.title ? ` · ${app.title}` : ''}`}
+        actions={pending ? (
+          <>
+            <Button variant="danger" icon={X} onClick={() => setDecision('rejected')}>Reject</Button>
+            <Button variant="primary" icon={Check} onClick={() => setDecision('approved')}>Approve</Button>
+          </>
+        ) : (
+          <Button icon={Undo2} loading={saving} onClick={() => decide('pending', '')}>Move back to review</Button>
+        )}
+      />
+
+      <div className="max-w-[1480px] grid grid-cols-1 lg:grid-cols-12 gap-5 pb-8">
+        <div className="lg:col-span-8 space-y-5">
+          <Card className="p-6">
+            <CardHeader title="Why they want the job" icon={MessageSquareText} />
+            <p className="whitespace-pre-line break-words text-[15px] leading-relaxed text-gray-700">{app.message || 'No message given.'}</p>
+            {app.coverLetter && app.coverLetter !== app.message && (
+              <div className="mt-5 rounded-2xl bg-gray-50 p-4">
+                <p className="text-xs text-gray-500">Cover letter</p>
+                <p className="mt-1.5 whitespace-pre-line break-words text-sm leading-relaxed text-gray-700">{app.coverLetter}</p>
+              </div>
+            )}
+          </Card>
+
+          <Card className="p-6">
+            <CardHeader title="Experience and pay" icon={Briefcase} />
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+              {[
+                ['Experience', experienceText(app.workExperience)],
+                ['Current pay', app.currentSalary],
+                ['Lives in', app.residence || app.city],
+                ['Right to work', pretty(app.legalAuthorization)],
+              ].map(([l, v]) => (
+                <div key={l} className="rounded-2xl bg-gray-50 p-4">
+                  <p className="text-xs text-gray-500">{l}</p>
+                  <p className="mt-1.5 font-medium text-gray-900 break-words">{v || '—'}</p>
+                </div>
+              ))}
+            </div>
+            <dl className="mt-5 divide-y divide-gray-100">
+              <Answer label="How they heard about Zyra">{app.howDidYouKnowZyra}</Answer>
+              <Answer label="How they found this job">{app.howDidYouKnowJob}</Answer>
+              <Answer label="References">{app.references}</Answer>
+            </dl>
+          </Card>
+
+          <Card className="p-6">
+            <CardHeader title="Background" subtitle="Their own answers on the form" icon={ShieldCheck} />
+            <dl className="divide-y divide-gray-100">
+              <Answer label="Background check">{pretty(app.backgroundCheck)}</Answer>
+              <Answer label="Criminal charges">{pretty(app.criminalCharges)}</Answer>
+              <Answer label="Disability or support needs">{pretty(app.disability)}</Answer>
+            </dl>
+            <div className="mt-4 flex flex-wrap gap-2 text-xs">
+              {[['Said the information is true', app.certifyTruth], ['Accepted the privacy notice', app.agreePrivacy]].map(([l, ok]) => (
+                <span key={l} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 ${ok ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'}`}>
+                  <CheckCircle2 size={13} aria-hidden="true" />{l}{ok ? '' : ': no'}
+                </span>
+              ))}
+            </div>
+          </Card>
+        </div>
+
+        <div className="lg:col-span-4 space-y-5">
+          <Card className="p-6">
+            <div className="flex items-center gap-3">
+              <Avatar name={app.name} size="lg" />
+              <div className="min-w-0">
+                <p className="text-xs text-gray-400">Applicant</p>
+                <p className="text-lg font-medium text-gray-900 truncate">{app.name}</p>
+              </div>
+            </div>
+            <div className="mt-5 space-y-4">
+              <Field icon={Mail} label="Email"><a href={`mailto:${app.email}`} className="hover:text-[#004fa2] break-all">{app.email}</a></Field>
+              {app.phoneNumber && <Field icon={Phone} label="Phone"><a href={`tel:${app.phoneNumber}`} className="hover:text-[#004fa2]">{app.phoneNumber}</a></Field>}
+              {app.city && <Field icon={MapPin} label="City">{app.city}</Field>}
+              <Field icon={CalendarDays} label="Applied">{when(app.appliedAt)}</Field>
+            </div>
+            {links.length > 0 && (
+              <div className="mt-5 flex flex-wrap gap-2">
+                {links.map((l) => {
+                  const I = l.icon;
+                  return (
+                    <a key={l.label} href={href(l.url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 px-3 py-1.5 text-xs text-gray-700 hover:border-[#004fa2]/30 hover:text-[#004fa2] outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/30">
+                      <I size={13} aria-hidden="true" />{l.label}
+                    </a>
+                  );
+                })}
+              </div>
+            )}
+            <a href={`mailto:${app.email}?subject=${encodeURIComponent(`Your application: ${app.jobTitle}`)}`} className="mt-5 flex items-center justify-center gap-2 rounded-full border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-700 hover:border-[#004fa2]/30 hover:text-[#004fa2] outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/30">
+              <Mail size={15} aria-hidden="true" />Email applicant
+            </a>
+          </Card>
+
+          <Card className="p-6">
+            <CardHeader title="Documents" subtitle="Links work for a limited time" icon={FileText} />
+            {docs.length ? (
+              <ul className="space-y-2">
+                {docs.map((d) => (
+                  <li key={d.label}>
+                    <a href={d.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-2xl bg-gray-50 px-4 py-3 text-sm hover:bg-gray-100 outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/30">
+                      <FileText size={18} className="shrink-0 text-[#004fa2]" aria-hidden="true" />
+                      <span className="flex-1 font-medium text-gray-900">{d.label}</span>
+                      <ExternalLink size={15} className="text-gray-400" aria-hidden="true" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="text-sm text-gray-500">No documents were attached.</p>}
+            {docs.length > 0 && <p className="mt-3 flex items-center gap-1.5 text-xs text-gray-400"><Download size={12} aria-hidden="true" />Reload the page if a link has expired.</p>}
+          </Card>
+
+          {(app.reviewNotes || app.reviewedAt) && (
+            <Card className="p-6">
+              <p className="text-xs text-gray-500">Decision{app.reviewedAt ? ` · ${when(app.reviewedAt)}` : ''}</p>
+              <p className="mt-1.5 text-sm text-gray-700 whitespace-pre-line break-words">{app.reviewNotes || 'No note was added.'}</p>
+            </Card>
+          )}
+
+          <Card className="p-6 space-y-4">
+            <Field icon={Hash} label="Application ID"><CopyChip value={app.id} label="Copy application ID" /></Field>
+            {app.currentSalary && <Field icon={Wallet} label="Current pay">{app.currentSalary}</Field>}
+          </Card>
+        </div>
+
+        <div className="lg:col-span-12 space-y-5">
+          <AssignmentCard kind="job" recordId={id} />
+          <ActivityPanel entity="JobApplication" entityId={id} />
+        </div>
+      </div>
+
+      <DecisionDialog
+        key={decision || 'none'}
+        open={!!decision}
+        decision={decision}
+        name={app.name.split(' ')[0]}
+        saving={saving}
+        onCancel={() => setDecision(null)}
+        onConfirm={(note) => decide(decision, note)}
+      />
+    </AdminLayout>
+  );
 };
 
 export default JobApplicationDetailsPage;

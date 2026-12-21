@@ -17,6 +17,7 @@ import contentService from '../../../services/contentService';
 import { useDispatch } from 'react-redux';
 import { openConfirmDialog, addNotification } from '../../../store/slices/uiSlice';
 
+import { DelayedSkeleton, ErrorState, SkeletonForm } from '../../../components/states';
 const AboutQuoteManagementPage = () => {
     const dispatch = useDispatch();
     const { userPermissions, userRole } = useAuth();
@@ -33,6 +34,8 @@ const AboutQuoteManagementPage = () => {
         }));
     };
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
+    const [reloadKey, setReloadKey] = useState(0);
     const [saving, setSaving] = useState(false);
     const [uploading, setUploading] = useState(false);
 
@@ -51,28 +54,30 @@ const AboutQuoteManagementPage = () => {
 
     useEffect(() => {
         const fetchData = async () => {
+            setLoadError(null);
             try {
                 setLoading(true);
                 const { data } = await contentService.getAboutQuote();
-                console.log('ðŸ“Š AboutQuoteManagementPage - API response:', data); // DEBUG
+                console.log('📊 AboutQuoteManagementPage - API response:', data); // DEBUG
                 
                 // API returns array, extract first item
                 if (data && Array.isArray(data) && data.length > 0) {
-                    console.log('âœ… Setting form from array:', data[0]); // DEBUG
+                    console.log('✅ Setting form from array:', data[0]); // DEBUG
                     setFormData(data[0]);
                 } else if (data && !Array.isArray(data)) {
                     // Fallback: if data is already an object
-                    console.log('âœ… Setting form from object:', data); // DEBUG
+                    console.log('✅ Setting form from object:', data); // DEBUG
                     setFormData(data);
                 }
             } catch (error) {
+                setLoadError(error);
                 console.error('Error fetching about quote data:', error);
             } finally {
                 setLoading(false);
             }
         };
         fetchData();
-    }, []);
+    }, [reloadKey]);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -138,9 +143,15 @@ const AboutQuoteManagementPage = () => {
     if (loading) {
         return (
             <AdminLayout>
-                <div className="flex justify-center items-center h-64">
-                    <Loader className="animate-spin text-[#004fa2]" size={32} />
-                </div>
+                <DelayedSkeleton><SkeletonForm /></DelayedSkeleton>
+            </AdminLayout>
+        );
+    }
+
+    if (loadError) {
+        return (
+            <AdminLayout>
+                <ErrorState error={loadError} onRetry={() => { setLoadError(null); setLoading(true); setReloadKey((n) => n + 1); }} />
             </AdminLayout>
         );
     }

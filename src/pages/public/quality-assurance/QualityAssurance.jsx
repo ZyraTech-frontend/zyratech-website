@@ -10,6 +10,7 @@ import contentService from '../../../services/contentService';
 import Loader from '../../../components/admin/shared/LoadingSpinner';
 import useSEO from '../../../hooks/useSEO';
 
+import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
 const QualityAssurance = () => {
   useSEO({
     title: 'Quality Assurance Services',
@@ -20,28 +21,40 @@ const QualityAssurance = () => {
 
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     const fetchData = async () => {
+      setLoadError(null);
       try {
-        // ✅ Use PUBLIC endpoint (no authentication required)
-        const response = await contentService.getPublicQA();
-        setData(response.data);
+        // Public page content (Q-002); empty until staff save it, then the defaults below show
+        const content = await contentService.getPublicQA();
+        setData(content || {});
       } catch (error) {
+        setLoadError(error);
         console.error("Failed to fetch QA data:", error);
       } finally {
         setLoading(false);
       }
     };
     fetchData();
-  }, []);
+  }, [reloadKey]);
 
   if (loading) {
-    return (
-      <div className="flex justify-center items-center h-screen">
-        <Loader />
-      </div>
-    );
+      return (
+          <div className="max-w-7xl mx-auto px-4 py-10">
+              <DelayedSkeleton><SkeletonDetail /></DelayedSkeleton>
+          </div>
+      );
+  }
+
+  if (loadError) {
+      return (
+          <div className="max-w-7xl mx-auto px-4 py-10">
+              <ErrorState error={loadError} onRetry={() => { setLoadError(null); setLoading(true); setReloadKey((n) => n + 1); }} />
+          </div>
+      );
   }
 
   if (!data) return null;

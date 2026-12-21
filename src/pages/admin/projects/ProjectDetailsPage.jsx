@@ -24,6 +24,8 @@ import {
     AlertCircle
 } from 'lucide-react';
 
+import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
+import ActivityPanel from '../../../components/admin/common/ActivityPanel';
 const ProjectDetailsPage = () => {
     const navigate = useNavigate();
     const dispatch = useDispatch();
@@ -33,11 +35,14 @@ const ProjectDetailsPage = () => {
 
     const [project, setProject] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
+    const [reloadKey, setReloadKey] = useState(0);
     const [error, setError] = useState(null);
 
     // Load project data from API
     useEffect(() => {
         const fetchProject = async () => {
+            setLoadError(null);
             try {
                 setLoading(true);
                 setError(null);
@@ -67,6 +72,7 @@ const ProjectDetailsPage = () => {
                     setError('Project not found');
                 }
             } catch (err) {
+                setLoadError(err);
                 console.error('Failed to fetch project:', err);
                 setError(err.message || 'Failed to load project');
                 dispatch(addNotification({
@@ -81,7 +87,7 @@ const ProjectDetailsPage = () => {
         if (id) {
             fetchProject();
         }
-    }, [id, dispatch]);
+    }, [id, dispatch, reloadKey]);
 
     const handleEdit = () => {
         navigate(`/admin/projects/edit/${project.id}`);
@@ -118,9 +124,15 @@ const ProjectDetailsPage = () => {
     if (loading) {
         return (
             <AdminLayout>
-                <div className="flex items-center justify-center h-96">
-                    <p className="text-gray-600">Loading project...</p>
-                </div>
+                <DelayedSkeleton><SkeletonDetail /></DelayedSkeleton>
+            </AdminLayout>
+        );
+    }
+
+    if (loadError) {
+        return (
+            <AdminLayout>
+                <ErrorState error={loadError} onRetry={() => { setLoadError(null); setLoading(true); setReloadKey((n) => n + 1); }} />
             </AdminLayout>
         );
     }
@@ -316,6 +328,7 @@ const ProjectDetailsPage = () => {
                         )}
                     </div>
                 </div>
+                <ActivityPanel entity="Project" entityId={id} />
             </div>
         </AdminLayout>
     );

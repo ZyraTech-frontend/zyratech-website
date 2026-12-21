@@ -8,6 +8,7 @@ import api from '../../../services/api';
 import Loader from '../../../components/admin/shared/LoadingSpinner';
 import { Save, Plus, Trash2, HelpCircle } from 'lucide-react';
 
+import { DelayedSkeleton, ErrorState, SkeletonForm } from '../../../components/states';
 const WorkWithUsManagementPage = () => {
     const dispatch = useDispatch();
     const { userPermissions, userRole } = useAuth();
@@ -24,6 +25,7 @@ const WorkWithUsManagementPage = () => {
         }));
     };
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
     const [saving, setSaving] = useState(false);
     const [uploading, setUploading] = useState(false);
     const [uploadingField, setUploadingField] = useState(null); // Track which field is uploading
@@ -41,6 +43,7 @@ const WorkWithUsManagementPage = () => {
     }, []);
 
     const fetchData = async () => {
+        setLoadError(null);
         try {
             setLoading(true);
             const response = await contentService.getWorkWithUs();
@@ -124,6 +127,7 @@ const WorkWithUsManagementPage = () => {
                                 structuredData.hiring = parsedContent.hiring;
                             }
                         } catch (e) {
+                            setLoadError(e);
                             // content is not JSON, skip
                         }
                     }
@@ -334,7 +338,21 @@ const WorkWithUsManagementPage = () => {
         }
     };
 
-    if (loading) return <AdminLayout><Loader /></AdminLayout>;
+    if (loading) {
+        return (
+            <AdminLayout>
+                <DelayedSkeleton><SkeletonForm /></DelayedSkeleton>
+            </AdminLayout>
+        );
+    }
+
+    if (loadError) {
+        return (
+            <AdminLayout>
+                <ErrorState error={loadError} onRetry={() => fetchData()} />
+            </AdminLayout>
+        );
+    }
 
     return (
         <AdminLayout>

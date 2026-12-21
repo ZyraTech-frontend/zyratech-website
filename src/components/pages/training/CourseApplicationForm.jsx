@@ -1,12 +1,15 @@
-import React, { useMemo, useState, useEffect, useCallback } from 'react';
+import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { addNotification } from '../../../store/slices/uiSlice';
 import TrainingBreadcrumb from './TrainingBreadcrumb';
 import useSEO from '../../../hooks/useSEO';
 import trainingApplicationService from '../../../services/trainingApplicationService';
+import trainingService from '../../../services/trainingService';
+import applicationDraftService from '../../../services/applicationDraftService';
 import { validatePhoneNumber, getPhoneInputAttributes } from '../../../utils/phoneValidation';
 import { Upload, X, FileText, Linkedin, Globe, Loader2 } from 'lucide-react';
+import { FUNNEL_EVENTS, trackFunnel } from '../../../utils/funnelEvents';
 
 const DRAFT_STORAGE_KEY = 'trainingApplicationDraft';
 
@@ -48,16 +51,27 @@ const CourseApplicationForm = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const resolvedCourseTitle = useMemo(() => {
-    if (location.state?.courseTitle) return location.state.courseTitle;
-    if (!courseId) return '';
-    return `Course #${courseId}`;
-  }, [courseId, location.state]);
+  // The course page passes the title and category along so the form is right straight away. The course
+  // is also loaded from the API, so a form opened from a link or after a refresh shows the real name
+  // and asks for the right fields; the API's category wins because it is the saved value.
+  const stateCourseTitle = location.state?.courseTitle || '';
+  const stateCourseCategory = location.state?.category || '';
+  const [fetchedCourse, setFetchedCourse] = useState(null);
 
-  // Get course category from location state to determine if extra fields are needed
-  const courseCategory = useMemo(() => {
-    return location.state?.category || 'basic';
-  }, [location.state]);
+  useEffect(() => {
+    if (!courseId) return undefined;
+    let isMounted = true;
+    trainingService.getCourse(courseId)
+      .then((data) => {
+        const course = data?.course || data;
+        if (isMounted && course) setFetchedCourse({ title: course.title || '', category: course.category || '', cohorts: Array.isArray(course.cohorts) ? course.cohorts : [] });
+      })
+      .catch((err) => console.error('Failed to load course:', err));
+    return () => { isMounted = false; };
+  }, [courseId]);
+
+  const resolvedCourseTitle = stateCourseTitle || fetchedCourse?.title || '';
+  const courseCategory = fetchedCourse?.category || stateCourseCategory || 'basic';
 
   // Check if this is a non-basic program (requires CV, motivation, etc.)
   const requiresExtraFields = useMemo(() => {
@@ -75,7 +89,10 @@ const CourseApplicationForm = () => {
   const [formData, setFormData] = useState(initialState.formData);
   const [stepIndex, setStepIndex] = useState(initialState.stepIndex);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
+  // C-091: opt-in, unticked by default, separate from the "I agree to be contacted" box on Review.
+  const [consentToSaveDraft, setConsentToSaveDraft] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const dispatch = useDispatch();
 
   // Save draft to localStorage whenever form data or step changes
@@ -143,7 +160,7 @@ const CourseApplicationForm = () => {
     }
 
     if (currentStepKey === 'preferences') {
-      if (!formData.preferredCohort) nextErrors.preferredCohort = 'Select a preferred cohort.';
+      if (cohorts.length > 0 && !formData.preferredCohort) nextErrors.preferredCohort = 'Select a preferred cohort.';
       if (!formData.learningMode) nextErrors.learningMode = 'Select a learning mode.';
     }
 
@@ -166,8 +183,23 @@ const CourseApplicationForm = () => {
     return Object.keys(nextErrors).length === 0;
   };
 
+  // C-091: only saved server-side with consent, and only once we have an email to save against.
+  // Best-effort - never blocks moving to the next step, and never shown to the visitor if it fails.
+  const saveDraftToServer = useCallback((stepKey, { consentOverride } = {}) => {
+    const consent = consentOverride ?? consentToSaveDraft;
+    if (!consent || !formData.emailAddress.trim() || !courseId) return;
+    applicationDraftService.saveDraft({
+      courseId,
+      email: formData.emailAddress.trim(),
+      name: formData.fullName.trim() || undefined,
+      step: stepKey,
+      consent: true
+    });
+  }, [consentToSaveDraft, courseId, formData.emailAddress, formData.fullName]);
+
   const goNext = () => {
     if (!validateStep(stepIndex)) return;
+    saveDraftToServer(steps[stepIndex]?.key);
     setStepIndex((prev) => Math.min(prev + 1, steps.length - 1));
   };
 
@@ -176,8 +208,19 @@ const CourseApplicationForm = () => {
     setStepIndex((prev) => Math.max(prev - 1, 0));
   };
 
+  // GA4 funnel (C-089): started once per course, then each step reached. No personal data is sent.
+  useEffect(() => {
+    trackFunnel(FUNNEL_EVENTS.start, { course_id: courseId, course_title: resolvedCourseTitle });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [courseId]);
+  useEffect(() => {
+    trackFunnel(FUNNEL_EVENTS.step, { course_id: courseId, step_name: steps[stepIndex]?.key, step_number: stepIndex + 1 });
+  }, [courseId, stepIndex, steps]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    // Only the last step may send, and only once per click (C-062).
+    if (stepIndex !== steps.length - 1 || submittingRef.current) return;
     console.log('🔵 FORM SUBMIT STARTED');
     
     if (!validateStep(steps.length - 1)) {
@@ -186,6 +229,7 @@ const CourseApplicationForm = () => {
     }
     
     console.log('✅ VALIDATION PASSED');
+    submittingRef.current = true;
     setIsSubmitting(true);
     
     try {
@@ -216,6 +260,7 @@ const CourseApplicationForm = () => {
       
       // Clear draft on successful submission
       clearDraft();
+      trackFunnel(FUNNEL_EVENTS.submit, { course_id: courseId, course_title: resolvedCourseTitle });
       
       const paymentPath = `/training/payment/${courseId}`;
       const paymentState = {
@@ -243,6 +288,7 @@ const CourseApplicationForm = () => {
         message: errorMessage
       }));
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
       console.log('🔵 FORM SUBMIT ENDED');
     }
@@ -295,11 +341,8 @@ const CourseApplicationForm = () => {
     'Other'
   ];
 
-  const cohorts = [
-    'January to April',
-    'April to July',
-    'July to October'
-  ];
+  // C-065: the cohorts the admin set for this course (none: the question is not asked)
+  const cohorts = fetchedCourse?.cohorts || [];
 
   const learningModes = [
     'Online',
@@ -314,7 +357,7 @@ const CourseApplicationForm = () => {
           className="mb-6"
           items={[
             { label: 'Programs', link: '/training/programs' },
-            { label: resolvedCourseTitle, link: `/training/course/${courseId}` },
+            { label: resolvedCourseTitle || 'Course', link: `/training/course/${courseId}` },
             { label: 'Apply' }
           ]}
         />
@@ -322,7 +365,7 @@ const CourseApplicationForm = () => {
           <div>
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-black">Course Application</h2>
             <div className="text-sm sm:text-base text-gray-600 mt-2">
-              Applying for <span className="font-semibold text-black">{resolvedCourseTitle}</span>
+              Applying for <span className="font-semibold text-black">{resolvedCourseTitle || 'this course'}</span>
             </div>
           </div>
 
@@ -414,6 +457,29 @@ const CourseApplicationForm = () => {
                   />
                   {errors.phoneNumber && <div className="text-sm text-red-600 mt-1">{errors.phoneNumber}</div>}
                 </div>
+
+                <div className="md:col-span-2">
+                  <label className="flex items-start gap-2">
+                    <input
+                      type="checkbox"
+                      checked={consentToSaveDraft}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setConsentToSaveDraft(checked);
+                        if (checked) saveDraftToServer('personal', { consentOverride: true });
+                      }}
+                      className="w-5 h-5 text-[#004fa2] border-gray-300 rounded focus:ring-[#004fa2] mt-0.5"
+                    />
+                    <span className="text-sm text-gray-700">
+                      Save my answers and email me a reminder if I don&apos;t finish, so I can pick up where I left off.
+                    </span>
+                  </label>
+                  <p className="text-xs text-gray-500 mt-1.5 ml-7">
+                    We&apos;ll only use this to remind you about this application. Your saved answers are deleted
+                    automatically after 30 days, and you can ask us to delete them sooner at any time - email{' '}
+                    <a href="mailto:training@zyratechhub.com" className="text-[#004fa2] hover:underline">training@zyratechhub.com</a>.
+                  </p>
+                </div>
               </div>
             )}
 
@@ -467,6 +533,7 @@ const CourseApplicationForm = () => {
 
             {steps[stepIndex]?.key === 'preferences' && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {cohorts.length > 0 && (
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Preferred Cohort</label>
                   <select
@@ -484,6 +551,7 @@ const CourseApplicationForm = () => {
                   </select>
                   {errors.preferredCohort && <div className="text-sm text-red-600 mt-1">{errors.preferredCohort}</div>}
                 </div>
+                )}
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Learning Mode</label>
@@ -627,7 +695,7 @@ const CourseApplicationForm = () => {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm sm:text-base">
                     <div>
                       <div className="text-xs text-gray-500">Course</div>
-                      <div className="font-semibold text-gray-900 break-words">{resolvedCourseTitle}</div>
+                      <div className="font-semibold text-gray-900 break-words">{resolvedCourseTitle || '—'}</div>
                     </div>
                     <div>
                       <div className="text-xs text-gray-500">Full Name</div>
@@ -739,6 +807,7 @@ const CourseApplicationForm = () => {
 
               {stepIndex < steps.length - 1 ? (
                 <button
+                  key="next"
                   type="button"
                   onClick={goNext}
                   className="cta-btn px-7 py-3 text-base font-semibold w-full sm:w-auto rounded-lg"
@@ -747,6 +816,7 @@ const CourseApplicationForm = () => {
                 </button>
               ) : (
                 <button
+                  key="submit"
                   type="submit"
                   disabled={isSubmitting || !agreedToTerms}
                   className="cta-btn px-7 py-3 text-base font-semibold w-full sm:w-auto rounded-lg disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"

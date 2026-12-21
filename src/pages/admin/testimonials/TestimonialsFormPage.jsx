@@ -1,7 +1,7 @@
 ﻿/**
  * Testimonials Form Page (Admin)
  * Create and edit testimonials - matches backend API spec
- * Backend expects: name, content, role, organization, avatarUrl, rating, isFeatured, status
+ * Backend expects: name, content, role, organization, avatarUrl, isFeatured, status (no ratings: DIDY 2026-12-14)
  */
 
 import React, { useState, useEffect } from 'react';
@@ -15,7 +15,6 @@ import {
     Save,
     X,
     AlertCircle,
-    Star,
     Loader,
     Upload
 } from 'lucide-react';
@@ -46,7 +45,6 @@ export default function TestimonialsFormPage() {
         role: '',
         organization: '',
         avatarUrl: '',
-        rating: 5,
         isFeatured: false,
         status: 'draft'
     });
@@ -76,7 +74,6 @@ export default function TestimonialsFormPage() {
                         role: testimonial.role || '',
                         organization: testimonial.organization || '',
                         avatarUrl: testimonial.avatarUrl || '',
-                        rating: testimonial.rating || 5,
                         isFeatured: testimonial.isFeatured || false,
                         status: testimonial.status || 'draft'
                     });
@@ -107,10 +104,6 @@ export default function TestimonialsFormPage() {
             newErrors.content = 'Content cannot exceed 2000 characters';
         }
 
-        if (formData.rating < 1 || formData.rating > 5) {
-            newErrors.rating = 'Rating must be between 1 and 5';
-        }
-
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
     };
@@ -119,7 +112,7 @@ export default function TestimonialsFormPage() {
         const { name, value, type, checked } = e.target;
         setFormData(prev => ({
             ...prev,
-            [name]: type === 'checkbox' ? checked : (name === 'rating' ? parseInt(value) : value)
+            [name]: type === 'checkbox' ? checked : value
         }));
         // Clear error for this field
         if (errors[name]) {
@@ -192,7 +185,6 @@ export default function TestimonialsFormPage() {
                 role: formData.role.trim() || null,
                 organization: formData.organization.trim() || null,
                 avatarUrl: formData.avatarUrl || null,
-                rating: Number(formData.rating),
                 isFeatured: Boolean(formData.isFeatured),
                 status: formData.status
             };
@@ -254,8 +246,8 @@ export default function TestimonialsFormPage() {
                             </div>
                         )}
 
-                        {/* Name and Rating - Two Column */}
-                        <div className="grid md:grid-cols-2 gap-6">
+                        {/* Name */}
+                        <div>
                             {/* Name */}
                             <div>
                                 <label htmlFor="name" className="block text-sm font-semibold text-gray-900 mb-2">
@@ -275,42 +267,6 @@ export default function TestimonialsFormPage() {
                                     <p className="text-red-600 text-sm mt-2 flex items-center gap-1">
                                         <AlertCircle className="w-4 h-4" />
                                         {errors.name}
-                                    </p>
-                                )}
-                            </div>
-
-                            {/* Rating */}
-                            <div>
-                                <label htmlFor="rating" className="block text-sm font-semibold text-gray-900 mb-2">
-                                    Rating (1-5 stars)
-                                </label>
-                                <div className="flex items-center gap-3">
-                                    <select
-                                        id="rating"
-                                        name="rating"
-                                        value={formData.rating}
-                                        onChange={handleChange}
-                                        className={`flex-1 px-4 py-2.5 rounded-lg border ${errors.rating ? 'border-red-500 bg-red-50' : 'border-gray-300 bg-white'
-                                            } text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent`}
-                                    >
-                                        {[1, 2, 3, 4, 5].map(num => (
-                                            <option key={num} value={num}>{num} Stars</option>
-                                        ))}
-                                    </select>
-                                    <div className="flex items-center gap-0.5">
-                                        {[1, 2, 3, 4, 5].map((star) => (
-                                            <Star
-                                                key={star}
-                                                size={18}
-                                                className={star <= formData.rating ? 'text-amber-400 fill-amber-400' : 'text-gray-300'}
-                                            />
-                                        ))}
-                                    </div>
-                                </div>
-                                {errors.rating && (
-                                    <p className="text-red-600 text-sm mt-2 flex items-center gap-1">
-                                        <AlertCircle className="w-4 h-4" />
-                                        {errors.rating}
                                     </p>
                                 )}
                             </div>

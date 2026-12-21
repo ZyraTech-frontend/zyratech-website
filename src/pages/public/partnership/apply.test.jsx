@@ -1,8 +1,14 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BrowserRouter } from 'react-router-dom';
+import { Provider } from 'react-redux';
+import store from '../../../store';
 import PartnershipApplicationPage from './apply';
+
+// C-062: Next turned into Submit during the click, so the form could be sent before the last step.
+const submitPartnership = vi.fn(() => Promise.resolve({}));
+vi.mock('../../../services/partnersService', () => ({ default: { submitPartnershipApplicationWithFile: (...a) => submitPartnership(...a) } }));
 
 // Mock useNavigate
 const mockNavigate = vi.fn();
@@ -17,9 +23,11 @@ vi.mock('react-router-dom', async () => {
 describe('Partnership Application Form', () => {
   const renderForm = () => {
     return render(
+      <Provider store={store}>
       <BrowserRouter>
         <PartnershipApplicationPage />
       </BrowserRouter>
+      </Provider>
     );
   };
 
@@ -59,6 +67,9 @@ describe('Partnership Application Form', () => {
     // Fill country
     const countryInput = screen.getByPlaceholderText(/country/i);
     await user.type(countryInput, 'Ghana');
+
+    // Logo is required on step 1
+    await user.upload(screen.getByLabelText(/Organization Logo/i), new File(['logo'], 'logo.png', { type: 'image/png' }));
     
     // Click next (website is optional, no description on step 1)
     const nextButton = screen.getByRole('button', { name: /next/i });
@@ -94,6 +105,8 @@ describe('Partnership Application Form', () => {
     
     const countryInput = screen.getByPlaceholderText(/country/i);
     await user.type(countryInput, 'Ghana');
+
+    await user.upload(screen.getByLabelText(/Organization Logo/i), new File(['logo'], 'logo.png', { type: 'image/png' }));
     
     const nextButton = screen.getByRole('button', { name: /next/i });
     await user.click(nextButton);
@@ -108,5 +121,11 @@ describe('Partnership Application Form', () => {
     
     // Should be back on step 1
     expect(screen.getByText(/Organization Information/i)).toBeInTheDocument();
+  });
+
+  it('does not send before the last step (C-062)', () => {
+    const { container } = renderForm();
+    fireEvent.submit(container.querySelector('form'));
+    expect(submitPartnership).not.toHaveBeenCalled();
   });
 });

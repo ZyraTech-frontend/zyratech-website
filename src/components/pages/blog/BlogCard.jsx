@@ -1,71 +1,55 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Clock, Calendar, ArrowRight } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 
-const BlogCard = ({ article }) => {
-  const getCategoryColor = (category) => {
-    const colors = {
-      'Tech Training': 'bg-blue-500',
-      'Projects': 'bg-green-500',
-      'Community': 'bg-purple-500',
-      'Industry News': 'bg-orange-500',
-      'Success Stories': 'bg-pink-500'
-    };
-    return colors[category] || 'bg-gray-500';
-  };
+const FALLBACK = '/images/image1.webp';
 
+/** Article card for the public blog grid and "Keep reading" (C-079). */
+const BlogCard = ({ article, headingLevel = 3 }) => {
+  const H = `h${headingLevel}`;
   return (
-    <Link 
+    <Link
       to={`/blog/${article.slug}`}
-      className="group block bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden h-full flex flex-col"
+      className="group flex h-full flex-col rounded-3xl bg-white p-3 shadow-[0_1px_2px_rgba(16,24,40,0.05)] ring-1 ring-gray-100 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_rgba(0,79,162,0.10)] outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]"
     >
-      {/* Image */}
-      <div className="relative h-48 overflow-hidden">
-        <img decoding="async"
-          src={article.image}
-          alt={article.title}
-          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+      <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-gray-100">
+        <img
+          decoding="async"
+          loading="lazy"
+          src={article.image || FALLBACK}
+          alt=""
+          onError={(e) => { e.currentTarget.src = FALLBACK; }}
+          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
         />
-        <div className={`absolute top-3 left-3 ${getCategoryColor(article.category)} text-white px-3 py-1 rounded-full text-xs font-medium`}>
-          {article.category}
-        </div>
+        {article.category && (
+          <span className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-[#004fa2] shadow-sm">
+            {article.category}
+          </span>
+        )}
       </div>
 
-      {/* Content */}
-      <div className="p-5 flex-1 flex flex-col">
-        <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-3 group-hover:text-[#004fa2] transition-colors line-clamp-2">
-          {article.title}
-        </h3>
-        <p className="text-gray-600 text-sm mb-4 line-clamp-3 flex-1">
-          {article.excerpt}
+      <div className="flex flex-1 flex-col px-3 pb-3 pt-5">
+        <p className="text-xs font-medium text-gray-500">
+          {[article.date, article.readingTime].filter(Boolean).join(' · ')}
         </p>
+        <H className="mt-2 text-lg font-bold leading-snug text-gray-900 line-clamp-2 transition-colors group-hover:text-[#004fa2]">
+          {article.title}
+        </H>
+        {article.excerpt && <p className="mt-2 text-[15px] leading-relaxed text-gray-600 line-clamp-2">{article.excerpt}</p>}
 
-        {/* Meta */}
-        <div className="space-y-3 mt-auto">
-          <div className="flex items-center gap-2 text-xs text-gray-500">
-            <div className="flex items-center gap-1">
-              <Calendar size={14} />
-              <span>{article.date}</span>
-            </div>
-            <span>•</span>
-            <div className="flex items-center gap-1">
-              <Clock size={14} />
-              <span>{article.readingTime}</span>
-            </div>
-          </div>
-
-          {/* Author */}
-          <div className="flex items-center justify-between pt-3 border-t border-gray-100">
-            <div className="flex items-center gap-2">
-              <img decoding="async"
-                src={article.author.avatar}
-                alt={article.author.name}
-                className="w-7 h-7 rounded-full object-cover"
-              />
-              <span className="text-sm font-medium text-gray-700">{article.author.name}</span>
-            </div>
-            <ArrowRight size={16} className="text-[#004fa2] group-hover:translate-x-1 transition-transform" />
-          </div>
+        <div className="mt-auto flex items-center gap-3 pt-5">
+          <img
+            decoding="async"
+            loading="lazy"
+            src={article.authorAvatar || FALLBACK}
+            alt=""
+            onError={(e) => { e.currentTarget.src = FALLBACK; }}
+            className="h-8 w-8 rounded-full object-cover ring-2 ring-white"
+          />
+          <span className="flex-1 truncate text-sm font-medium text-gray-700">{article.authorName}</span>
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-700 transition-colors group-hover:bg-[#004fa2] group-hover:text-white" aria-hidden="true">
+            <ArrowUpRight size={17} />
+          </span>
         </div>
       </div>
     </Link>

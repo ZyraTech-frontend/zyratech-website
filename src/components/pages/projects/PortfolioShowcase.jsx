@@ -10,10 +10,12 @@ import { motion } from 'framer-motion';
 import projectsService from '../../../services/projectsService';
 import ProjectCard from './ProjectCard';
 
+import { DataState, SkeletonCards } from '../../states';
 const PortfolioShowcase = () => {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
 
@@ -48,7 +50,7 @@ const PortfolioShowcase = () => {
         setProjects(filteredProjects.length > 0 ? filteredProjects : normalizedProjects);
       } catch (err) {
         console.error('Failed to fetch projects:', err);
-        setError('Failed to load projects. Please try again later.');
+        setError(err);
         setProjects([]);
       } finally {
         setLoading(false);
@@ -56,7 +58,7 @@ const PortfolioShowcase = () => {
     };
 
     fetchProjects();
-  }, []);
+  }, [reloadKey]);
 
   // Get unique categories
   const categories = useMemo(() => {
@@ -155,44 +157,22 @@ const PortfolioShowcase = () => {
           </div>
         </motion.div>
 
-        {/* Loading State */}
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <div className="text-center">
-              <div className="inline-flex items-center justify-center w-12 h-12 bg-[#004fa2]/10 rounded-full mb-4">
-                <Clock className="text-[#004fa2] animate-spin" size={24} />
-              </div>
-              <p className="text-gray-600 font-medium">Loading portfolio projects...</p>
-            </div>
-          </div>
-        )}
 
-        {/* Error State */}
-        {error && (
-          <div className="bg-red-50 border-2 border-red-200 rounded-xl p-6 flex items-start gap-4 mb-8">
-            <AlertCircle className="text-red-600 flex-shrink-0 mt-0.5" size={24} />
-            <div>
-              <h3 className="font-semibold text-red-900 mb-1">Unable to Load Projects</h3>
-              <p className="text-sm text-red-700">{error}</p>
-            </div>
-          </div>
-        )}
 
-        {/* Empty State */}
-        {!loading && !error && filteredProjects.length === 0 && (
-          <div className="text-center py-20">
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-gray-100 rounded-full mb-4">
-              <Filter className="text-gray-400" size={32} />
-            </div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">No Projects Found</h3>
-            <p className="text-gray-600">
-              {searchQuery || selectedCategory !== 'all'
-                ? 'Try adjusting your search or filter criteria'
-                : 'No projects available at this time'}
-            </p>
-          </div>
-        )}
 
+        {/* Five states: loading / error / empty (grid below is the populated state) */}
+        {(loading || error || filteredProjects.length === 0) && (
+            <DataState
+                loading={loading}
+                error={error}
+                isEmpty={true}
+                onRetry={() => { setLoading(true); setReloadKey((n) => n + 1); }}
+                skeleton={<SkeletonCards count={6} withImage />}
+                empty={searchQuery || selectedCategory !== 'all' ? { message: 'No projects match your search.', actionLabel: 'Show all projects', onAction: () => { setSearchQuery(''); setSelectedCategory('all'); } } : { message: 'No projects to show yet. Check back soon.' }}
+            >
+                {null}
+            </DataState>
+        )}
         {/* Projects Grid */}
         {!loading && !error && filteredProjects.length > 0 && (
           <motion.div

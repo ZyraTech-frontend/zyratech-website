@@ -23,6 +23,7 @@ import {
     CheckCircle2
 } from 'lucide-react';
 
+import { DelayedSkeleton, ErrorState, SkeletonForm } from '../../../components/states';
 const CATEGORIES = [
     'Tech Training',
     'Projects',
@@ -53,6 +54,10 @@ const BlogFormPage = () => {
     const fileInputRef = useRef(null);
 
     const [loadingArticle, setLoadingArticle] = useState(isEditing);
+
+    const [loadError, setLoadError] = useState(null);
+
+    const [reloadKey, setReloadKey] = useState(0);
     const [submitting, setSubmitting] = useState(false);
     const [uploadingImage, setUploadingImage] = useState(false);
     const [isDragOver, setIsDragOver] = useState(false);
@@ -77,6 +82,7 @@ const BlogFormPage = () => {
         if (!isEditing) return;
 
         const fetchArticle = async () => {
+            setLoadError(null);
             setLoadingArticle(true);
             try {
                 const article = await blogService.getAdminArticleById(id);
@@ -95,6 +101,7 @@ const BlogFormPage = () => {
                     });
                 }
             } catch (err) {
+                setLoadError(err);
                 console.error('Failed to load article:', err);
                 dispatch(addNotification({
                     type: 'error',
@@ -107,7 +114,7 @@ const BlogFormPage = () => {
         };
 
         fetchArticle();
-    }, [id, isEditing, dispatch, navigate]);
+    }, [id, isEditing, dispatch, navigate, reloadKey]);
 
     // Handle slug auto-generation from title
     const generateSlug = (title) => {
@@ -269,12 +276,15 @@ const BlogFormPage = () => {
     if (loadingArticle) {
         return (
             <AdminLayout>
-                <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-                    <div className="text-center">
-                        <Loader2 size={36} className="animate-spin text-[#004fa2] mx-auto mb-3" />
-                        <p className="text-sm font-semibold text-gray-700">Loading article data...</p>
-                    </div>
-                </div>
+                <DelayedSkeleton><SkeletonForm /></DelayedSkeleton>
+            </AdminLayout>
+        );
+    }
+
+    if (loadError) {
+        return (
+            <AdminLayout>
+                <ErrorState error={loadError} onRetry={() => { setLoadError(null); setLoadingArticle(true); setReloadKey((n) => n + 1); }} />
             </AdminLayout>
         );
     }
@@ -517,12 +527,17 @@ const BlogFormPage = () => {
                                         name="content"
                                         value={formData.content}
                                         onChange={handleChange}
-                                        placeholder="Write full article body here (Markdown formatting is supported)..."
+                                        placeholder="Write the article here. Leave an empty line between paragraphs."
+                                        aria-describedby="content-format-hint"
                                         rows="12"
                                         className={`w-full px-3.5 py-3 border rounded-lg focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] outline-none font-sans text-sm transition-all leading-relaxed ${
                                             errors.content ? 'border-red-500 bg-red-50/20' : 'border-gray-200'
                                         }`}
                                     />
+                                    <p id="content-format-hint" className="mt-1.5 text-xs text-gray-500">
+                                        On the website: a line starting with <code className="rounded bg-gray-100 px-1">## </code> becomes a section heading (listed under "On this page"),
+                                        lines starting with <code className="rounded bg-gray-100 px-1">- </code> become a list, and <code className="rounded bg-gray-100 px-1">&gt; </code> a quote.
+                                    </p>
                                     {errors.content && (
                                         <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
                                             <AlertCircle size={13} />

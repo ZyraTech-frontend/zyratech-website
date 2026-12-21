@@ -1,431 +1,287 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { 
-  Lock, Shield, CheckCircle, AlertCircle, ChevronRight,
-  GraduationCap, Briefcase, Building2, Clock, DollarSign
+/**
+ * Project deposit page (public) - C-074 redesign: steps, the payer's details and an order
+ * summary side by side; the exact amounts (deposit, fee, total) come from the API and are
+ * confirmed in PaymentSummaryDialog before Paystack opens.
+ */
+import React, { useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import {
+  AlertCircle, ArrowLeft, Building2, Briefcase, Check, CreditCard, GraduationCap, Loader2, Lock, Mail, Phone,
+  ShieldCheck, Smartphone, User,
 } from 'lucide-react';
 import Navbar from '../../../components/Navbar';
 import Footer from '../../../components/Footer';
 import useSEO from '../../../hooks/useSEO';
 import { validatePhoneNumber, getPhoneInputAttributes } from '../../../utils/phoneValidation';
 import paymentService from '../../../services/paymentService';
-import LoadingSpinner from '../../../components/admin/shared/LoadingSpinner';
+import { paymentCallbackUrl } from '../../../utils/paymentCallback';
+import PaymentSummaryDialog from '../../../components/payments/PaymentSummaryDialog';
+import { depositPreview } from '../../../utils/projectDeposit';
+
+const PACKAGES = {
+  'student-projects': { label: 'Student project', icon: GraduationCap },
+  'business-projects': { label: 'Business project', icon: Briefcase },
+  enterprise: { label: 'Enterprise project', icon: Building2 },
+};
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const Steps = () => {
+  const items = [
+    { label: 'Request sent', state: 'done' },
+    { label: 'Your details', state: 'current' },
+    { label: 'Pay deposit', state: 'next' },
+  ];
+  return (
+    <ol className="flex items-center gap-2 sm:gap-3" aria-label="Progress">
+      {items.map((s, i) => (
+        <li key={s.label} className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <span
+            aria-current={s.state === 'current' ? 'step' : undefined}
+            className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center text-xs font-semibold ${
+              s.state === 'done' ? 'bg-white text-[#004fa2]' : s.state === 'current' ? 'bg-white/20 text-white ring-2 ring-white' : 'bg-white/10 text-white/60'
+            }`}
+          >
+            {s.state === 'done' ? <Check size={14} aria-hidden="true" /> : i + 1}
+          </span>
+          <span className={`text-sm truncate ${s.state === 'next' ? 'text-white/60' : 'text-white'} ${s.state === 'current' ? 'font-medium' : ''}`}>{s.label}</span>
+          {i < items.length - 1 && <span className="hidden sm:block w-8 h-px bg-white/30" aria-hidden="true" />}
+        </li>
+      ))}
+    </ol>
+  );
+};
+
+const Input = ({ id, label, icon: Icon, error, hint, ...rest }) => (
+  <div>
+    <label htmlFor={id} className="block text-sm font-medium text-gray-700">{label}</label>
+    <div className="relative mt-1.5">
+      <Icon size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+      <input
+        id={id}
+        aria-invalid={!!error}
+        aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
+        className={`w-full rounded-2xl border bg-white py-3.5 pl-11 pr-4 text-[15px] text-gray-900 placeholder:text-gray-400 outline-none transition focus:ring-2 ${
+          error ? 'border-red-300 focus:border-red-400 focus:ring-red-100' : 'border-gray-200 focus:border-[#004fa2]/40 focus:ring-[#004fa2]/15'
+        }`}
+        {...rest}
+      />
+    </div>
+    {error
+      ? <p id={`${id}-error`} className="mt-1.5 text-sm text-red-600">{error}</p>
+      : hint && <p id={`${id}-hint`} className="mt-1.5 text-xs text-gray-400">{hint}</p>}
+  </div>
+);
+
+const money = (n) => `GHS ${Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const ProjectPaymentPage = () => {
   const { projectRequestId } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  
-  const projectData = location.state?.projectData || {};
-  const applicantName = location.state?.name || '';
-  const applicantEmail = location.state?.email || '';
-  const applicantPhone = location.state?.phone || '';
-  const projectTitle = location.state?.projectTitle || '';
-  const projectType = location.state?.projectType || 'student-projects';
-  const budgetRange = location.state?.budget || '';
-
-  console.log('?? PROJECT PAYMENT PAGE LOADED');
-  console.log('?? Project Request ID:', projectRequestId);
-  console.log('?? Project Data:', { projectTitle, projectType, budgetRange, applicantName, applicantEmail });
+  const st = location.state || {};
+  const projectTitle = st.projectTitle || '';
+  const packageType = st.projectType || 'student-projects';
+  const budgetRange = st.budget || '';
 
   useSEO({
     title: 'Project Payment - Secure Deposit',
     description: 'Complete your project request payment securely at Zyra Tech Hub.',
-    url: projectRequestId ? `/projects/payment/${projectRequestId}` : '/projects'
+    url: projectRequestId ? `/projects/payment/${projectRequestId}` : '/projects',
   });
 
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [formData, setFormData] = useState({
-    fullName: applicantName,
-    email: applicantEmail,
-    phone: applicantPhone
-  });
-
+  const [form, setForm] = useState({ fullName: st.name || '', email: st.email || '', phone: st.phone || '' });
   const [errors, setErrors] = useState({});
-  const [depositAmount, setDepositAmount] = useState(0);
-  const [processingFee, setProcessingFee] = useState(0);
-  const [totalAmount, setTotalAmount] = useState(0);
-  const [balanceDue, setBalanceDue] = useState(0);
-  const [showPaymentSummary, setShowPaymentSummary] = useState(false);
-  const [paymentAuthUrl, setPaymentAuthUrl] = useState('');
+  const [processing, setProcessing] = useState(false);
+  const [failure, setFailure] = useState('');
+  const [summary, setSummary] = useState(null); // amounts from the API
 
-  const handleInputChange = (e) => {
+  const change = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value
-    }));
+    setForm((prev) => ({ ...prev, [name]: value }));
+    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: '' }));
   };
 
-  const validateForm = () => {
-    const newErrors = {};
-
-    if (!formData.fullName.trim()) newErrors.fullName = 'Full name is required';
-    if (!formData.email.trim()) newErrors.email = 'Email is required';
-    if (!formData.phone.trim()) newErrors.phone = 'Phone number is required';
+  const validate = () => {
+    const next = {};
+    if (!form.fullName.trim()) next.fullName = 'Enter your full name';
+    if (!form.email.trim()) next.email = 'Enter your email address';
+    else if (!EMAIL_RE.test(form.email.trim())) next.email = 'Enter a valid email address, like name@example.com';
+    if (!form.phone.trim()) next.phone = 'Enter your phone number';
     else {
-      const phoneValidation = validatePhoneNumber(formData.phone);
-      if (!phoneValidation.isValid) {
-        newErrors.phone = phoneValidation.error;
-      }
+      const v = validatePhoneNumber(form.phone);
+      if (!v.isValid) next.phone = v.error;
     }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    setErrors(next);
+    return Object.keys(next).length === 0;
   };
 
-  const handleSubmit = async (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    
-    if (!validateForm()) return;
-    if (!projectRequestId) {
-      alert('Project request ID is missing. Please restart the request process.');
-      navigate('/projects/request');
-      return;
-    }
-
-    setIsProcessing(true);
-
+    setFailure('');
+    if (!validate()) return;
+    setProcessing(true);
     try {
-      const appUrl = import.meta.env.VITE_APP_URL || window.location.origin;
-      const callbackUrl = `${appUrl}/payment/verify`;
-      
-      console.log('?? Payment initialization - App URL:', appUrl);
-      console.log('?? Payment initialization - Callback URL:', callbackUrl);
-      
-      const projectCost = parseFloat(budgetRange) || 0;
-      const totalProjectBudget = projectCost;
-
-      const paymentData = {
-        projectRequestId: projectRequestId,
-        amount: projectCost,
-        totalProjectBudget: totalProjectBudget,
+      const amount = parseFloat(budgetRange) || 0;
+      const response = await paymentService.initializePayment({
+        projectRequestId,
+        amount,
+        totalProjectBudget: amount,
         currency: 'GHS',
         paymentPhase: 'deposit',
-        studentName: formData.fullName,
-        studentEmail: formData.email,
-        callbackUrl: callbackUrl,
-        projectTitle: projectTitle,
-        projectType: projectType
-      };
-
-      console.log('?? Sending payment data:', paymentData);
-
-      const response = await paymentService.initializePayment(paymentData);
-      const paymentResponse = response.data || response;
-      
-      if (paymentResponse.authorizationUrl) {
-        if (paymentResponse.depositAmount) setDepositAmount(paymentResponse.depositAmount);
-        if (paymentResponse.processingFee) setProcessingFee(paymentResponse.processingFee);
-        if (paymentResponse.totalAmount) setTotalAmount(paymentResponse.totalAmount);
-        if (paymentResponse.balanceDue) setBalanceDue(paymentResponse.balanceDue);
-        
-        setPaymentAuthUrl(paymentResponse.authorizationUrl);
-        
-        sessionStorage.setItem('payment_reference', paymentResponse.reference);
-        sessionStorage.setItem('payment_project_id', projectRequestId);
-        
-        setShowPaymentSummary(true);
-        setIsProcessing(false);
-      } else {
-        throw new Error('No payment URL received');
-      }
+        studentName: form.fullName.trim(),
+        studentEmail: form.email.trim(),
+        callbackUrl: paymentCallbackUrl(), // back to the site the payer is on (C-068)
+        projectTitle,
+        projectType: packageType,
+      });
+      const p = response.data || response;
+      if (!p.authorizationUrl) throw new Error('No payment link came back');
+      sessionStorage.setItem('payment_reference', p.reference);
+      sessionStorage.setItem('payment_project_id', projectRequestId);
+      setSummary({
+        url: p.authorizationUrl,
+        deposit: p.depositAmount || 0,
+        fee: p.processingFee || 0,
+        total: p.totalAmount || 0,
+        balance: p.balanceDue || 0,
+      });
     } catch (error) {
-      console.error('Payment initialization failed:', error);
-      setIsProcessing(false);
-      
-      alert(error.response?.data?.message || 'Failed to initialize payment. Please try again.');
+      setFailure(error.response?.data?.error?.message || error.response?.data?.message || "We couldn't start the payment. Please try again.");
+    } finally {
+      setProcessing(false);
     }
-  };
-
-  const handleProceedToPaystack = () => {
-    if (paymentAuthUrl) {
-      window.location.href = paymentAuthUrl;
-    }
-  };
-
-  const handleEditDetails = () => {
-    setShowPaymentSummary(false);
   };
 
   if (!projectRequestId || !budgetRange) {
     return (
       <>
         <Navbar />
-        <div className="min-h-screen flex items-center justify-center px-4 py-16 bg-gray-50">
-          <div className="text-center max-w-md">
-            <AlertCircle size={48} className="mx-auto text-red-500 mb-4" />
-            <h1 className="text-2xl font-bold text-gray-900 mb-3">Payment Not Available</h1>
-            <p className="text-gray-600 mb-6">
-              Missing project information. Please restart your project request.
-            </p>
-            <button
-              onClick={() => navigate('/projects/request')}
-              className="bg-[#004fa2] text-white px-6 py-3 rounded-lg hover:bg-[#003d7a] transition-colors"
-            >
-              Start New Request
-            </button>
+        <main className="bg-[#f4f6f9] px-4 py-20">
+          <div className="mx-auto max-w-md rounded-[28px] bg-white p-8 text-center shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-50 text-amber-600"><AlertCircle size={26} aria-hidden="true" /></span>
+            <h1 className="mt-5 text-2xl font-semibold text-gray-900">We couldn't find your request</h1>
+            <p className="mt-2 text-sm text-gray-500">This page opens right after you send a project request. Start a new request, or contact us if you already paid.</p>
+            <div className="mt-6 flex flex-col sm:flex-row gap-2 justify-center">
+              <Link to="/projects/request" className="rounded-full bg-[#004fa2] px-5 py-3 text-sm font-medium text-white hover:bg-[#003f82] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/90">Start a request</Link>
+              <Link to="/contact" className="rounded-full border border-gray-200 px-5 py-3 text-sm font-medium text-gray-700 hover:border-[#004fa2]/30 hover:text-[#004fa2] outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/30">Contact us</Link>
+            </div>
           </div>
-        </div>
+        </main>
         <Footer />
       </>
     );
   }
 
-  const getProjectIcon = () => {
-    switch (projectType) {
-      case 'student-projects':
-        return GraduationCap;
-      case 'business-projects':
-        return Briefcase;
-      case 'enterprise':
-        return Building2;
-      default:
-        return Briefcase;
-    }
-  };
-
-  const ProjectIcon = getProjectIcon();
+  const pkg = PACKAGES[packageType] || PACKAGES['business-projects'];
+  const PkgIcon = pkg.icon;
+  const preview = depositPreview(budgetRange);
 
   return (
     <>
       <Navbar />
-      
-      <section className="relative bg-gradient-to-br from-[#004fa2] via-[#003d7a] to-[#002952] py-12 sm:py-16">
-        <div className="absolute inset-0 bg-[url('/images/image3.webp')] bg-cover bg-center opacity-10"></div>
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3 mb-4 text-white/80 text-sm">
-            <a href="/projects" className="hover:text-white transition-colors">Projects</a>
-            <ChevronRight size={16} />
-            <a href="/projects/request" className="hover:text-white transition-colors">Request</a>
-            <ChevronRight size={16} />
-            <span className="text-white">Payment</span>
+
+      <main className="bg-[#f4f6f9]">
+        <section className="bg-[#004fa2] pt-10 pb-28 sm:pb-32">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <button type="button" onClick={() => navigate(-1)} className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm text-white hover:bg-white/15 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/90">
+              <ArrowLeft size={15} aria-hidden="true" /> Back
+            </button>
+            <h1 className="mt-6 text-[30px] sm:text-[40px] leading-tight font-semibold text-white tracking-[-0.01em]">Pay your project deposit</h1>
+            <p className="mt-2 max-w-xl text-white/75">Pay 60% now so we can start. The other 40% is paid later, not today.</p>
+            <div className="mt-7"><Steps /></div>
           </div>
-          
-          <div className="mt-6 flex items-center gap-3">
-            <div className="w-12 h-12 bg-white/10 backdrop-blur rounded-xl flex items-center justify-center">
-              <Lock size={24} className="text-white" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-white">
-                Secure Project Deposit
-              </h1>
-              <p className="text-white/80 text-sm mt-1">
-                60% deposit to start your project
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="py-10 sm:py-14 bg-gray-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            
-            <div className="lg:col-span-2">
-              <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 sm:p-8">
-                
-                <div className="mb-8 pb-6 border-b border-gray-100">
-                  <div className="hidden sm:flex items-center gap-3">
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 bg-green-500 text-white rounded-full flex items-center justify-center">
-                        <CheckCircle size={18} />
-                      </div>
-                      <span className="text-sm font-medium text-gray-900">Request Submitted</span>
-                    </div>
-                    <ChevronRight size={16} className="text-gray-400" />
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 bg-[#004fa2] text-white rounded-full flex items-center justify-center text-sm font-bold">
-                        2
-                      </div>
-                      <span className="text-sm font-semibold text-[#004fa2]">Deposit Payment</span>
-                    </div>
-                  </div>
-                </div>
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 -mt-20 sm:-mt-24 pb-16">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <form onSubmit={submit} noValidate className="lg:col-span-7 rounded-[28px] bg-white p-6 sm:p-8 shadow-[0_8px_30px_rgba(16,24,40,0.06)]">
+              <h2 className="text-xl font-semibold text-gray-900">Your details</h2>
+              <p className="mt-1 text-sm text-gray-500">Your receipt and project updates go to this email and phone.</p>
 
-                <form onSubmit={handleSubmit}>
-                  <div className="mb-8">
-                    <h3 className="text-lg font-bold text-gray-900 mb-4">Contact Information</h3>
-                    <p className="text-sm text-gray-600 mb-4">We'll send your payment receipt and project confirmation to these details.</p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Full Name <span className="text-red-500">*</span>
-                        </label>
-                        <input
-                          type="text"
-                          name="fullName"
-                          value={formData.fullName}
-                          onChange={handleInputChange}
-                          placeholder="Enter your full name"
-                          className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] transition-all ${
-                            errors.fullName ? 'border-red-500' : 'border-gray-300'
-                          }`}
-                        />
-                        {errors.fullName && <p className="text-sm text-red-500 mt-1">{errors.fullName}</p>}
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Email Address <span className="text-red-500">*</span>
-                        </label>
-                        <input
-                          type="email"
-                          name="email"
-                          value={formData.email}
-                          onChange={handleInputChange}
-                          placeholder="you@example.com"
-                          className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] transition-all ${
-                            errors.email ? 'border-red-500' : 'border-gray-300'
-                          }`}
-                        />
-                        {errors.email && <p className="text-sm text-red-500 mt-1">{errors.email}</p>}
-                      </div>
-                      <div className="sm:col-span-2">
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Phone Number <span className="text-red-500">*</span>
-                        </label>
-                        <input
-                          type="tel"
-                          name="phone"
-                          value={formData.phone}
-                          onChange={handleInputChange}
-                          placeholder="+233 XX XXX XXXX"
-                          {...getPhoneInputAttributes()}
-                          className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] transition-all ${
-                            errors.phone ? 'border-red-500' : 'border-gray-300'
-                          }`}
-                        />
-                        {errors.phone && <p className="text-sm text-red-500 mt-1">{errors.phone}</p>}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mb-8 p-4 bg-blue-50 border border-blue-100 rounded-xl">
-                    <div className="flex items-start gap-3">
-                      <Shield size={20} className="text-blue-600 flex-shrink-0 mt-0.5" />
-                      <div>
-                        <p className="text-sm font-medium text-blue-900">Secure Payment via Paystack</p>
-                        <p className="text-xs text-blue-700 mt-1">
-                          After clicking "Proceed to Payment", you'll review your payment summary before being redirected to Paystack's secure checkout where you can choose your preferred payment method (Mobile Money, Card, or Bank Transfer).
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col sm:flex-row gap-4">
-                    <button
-                      type="submit"
-                      disabled={isProcessing}
-                      className={`flex-1 flex items-center justify-center gap-2 py-4 px-6 rounded-xl font-semibold text-white transition-all ${
-                        isProcessing
-                            ? 'bg-gray-400 cursor-not-allowed'
-                              : 'bg-[#004fa2] hover:bg-[#003d7a] shadow-lg hover:shadow-xl hover:-translate-y-0.5'
-                      }`}
-                    >
-                      {isProcessing ? (
-                        <>
-                          <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                          Processing...
-                        </>
-                      ) : (
-                        <>
-                          <Lock size={18} />
-                          Proceed to Payment
-                        </>
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => navigate(-1)}
-                      disabled={isProcessing}
-                      className="px-6 py-4 border border-gray-300 text-gray-700 hover:bg-gray-50 rounded-xl font-semibold transition-all"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-center gap-6 mt-8 pt-6 border-t border-gray-100">
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                      <Shield size={18} className="text-green-600" />
-                      <span>256-bit SSL Secure</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                      <CheckCircle size={18} className="text-green-600" />
-                      <span>PCI-DSS Compliant</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                      <Lock size={18} className="text-green-600" />
-                      <span>Powered by Paystack</span>
-                    </div>
-                  </div>
-                </form>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {showPaymentSummary && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 animate-in fade-in zoom-in-95">
-            <div className="flex items-center justify-center w-12 h-12 bg-green-100 rounded-full mx-auto mb-4">
-              <CheckCircle size={24} className="text-green-600" />
-            </div>
-            
-            <h2 className="text-2xl font-bold text-gray-900 text-center mb-2">
-              Payment Summary
-            </h2>
-            <p className="text-sm text-gray-600 text-center mb-6">
-              Review your payment breakdown before proceeding
-            </p>
-            
-            <div className="space-y-4 mb-8 pb-8 border-b border-gray-200">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-gray-600">Project Budget:</span>
-                <span className="text-sm font-semibold text-gray-900">GHS {parseFloat(budgetRange || 0).toFixed(2)}</span>
-              </div>
-              
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-gray-600">60% Deposit Amount:</span>
-                <span className="text-sm font-semibold text-gray-900">GHS {depositAmount.toFixed(2)}</span>
-              </div>
-              
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-gray-600">Processing Fee (1.5% + ?0.50):</span>
-                <span className="text-sm font-semibold text-gray-900">GHS {processingFee.toFixed(2)}</span>
-              </div>
-              
-              <div className="bg-blue-50 rounded-lg p-4">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-gray-900">Total Amount to Pay:</span>
-                  <span className="text-lg font-bold text-blue-600">GHS {totalAmount.toFixed(2)}</span>
+              <div className="mt-6 space-y-5">
+                <Input id="fullName" name="fullName" label="Full name" icon={User} value={form.fullName} onChange={change} error={errors.fullName} autoComplete="name" placeholder="Yaw Test" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  <Input id="email" name="email" type="email" label="Email address" icon={Mail} value={form.email} onChange={change} error={errors.email} autoComplete="email" placeholder="you@example.com" />
+                  <Input id="phone" name="phone" type="tel" label="Phone number" icon={Phone} value={form.phone} onChange={change} error={errors.phone} autoComplete="tel" placeholder="+233 20 000 0000" hint="Used for Mobile Money and project updates" {...getPhoneInputAttributes()} />
                 </div>
               </div>
-              
-              <div className="flex items-center justify-between pt-2">
-                <span className="text-sm font-medium text-gray-600">Remaining Balance (40%):</span>
-                <span className="text-sm font-semibold text-gray-900">GHS {balanceDue.toFixed(2)}</span>
+
+              {failure && (
+                <p role="alert" className="mt-6 flex gap-3 rounded-2xl bg-red-50 p-4 text-sm text-red-700">
+                  <AlertCircle size={18} className="shrink-0" aria-hidden="true" />{failure}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={processing}
+                className="mt-7 flex w-full items-center justify-center gap-2 rounded-full bg-[#004fa2] px-6 py-4 text-[15px] font-medium text-white hover:bg-[#003f82] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/90 disabled:opacity-70 transition-colors"
+              >
+                {processing ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Lock size={17} aria-hidden="true" />}
+                {processing ? 'Preparing your payment…' : 'Review and pay'}
+              </button>
+              <p className="mt-3 text-center text-xs text-gray-400">You'll see the exact total, including the processing fee, before anything is charged.</p>
+
+              <div className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-gray-100 pt-6 text-sm text-gray-500">
+                <span className="inline-flex items-center gap-2"><Smartphone size={16} aria-hidden="true" />Mobile Money</span>
+                <span className="inline-flex items-center gap-2"><CreditCard size={16} aria-hidden="true" />Card</span>
+                <span className="inline-flex items-center gap-2"><ShieldCheck size={16} aria-hidden="true" />Secured by Paystack</span>
               </div>
-            </div>
-            
-            <div className="flex flex-col sm:flex-row gap-3">
-              <button
-                onClick={handleEditDetails}
-                className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 hover:bg-gray-50 rounded-lg font-semibold transition-all"
-              >
-                Edit Details
-              </button>
-              <button
-                onClick={handleProceedToPaystack}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold transition-all"
-              >
-                <Lock size={16} />
-                Proceed to Paystack
-              </button>
-            </div>
+            </form>
+
+            <aside className="lg:col-span-5 space-y-5">
+              <section className="rounded-[28px] bg-white p-6 sm:p-7 shadow-[0_8px_30px_rgba(16,24,40,0.06)]">
+                <p className="text-xs text-gray-400">Your project</p>
+                <h2 className="mt-1 text-lg font-semibold text-gray-900 break-words">{projectTitle || 'Your project'}</h2>
+                <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-gray-200 px-3 py-1 text-xs text-gray-600">
+                  <PkgIcon size={13} aria-hidden="true" />{pkg.label}
+                </span>
+
+                {preview ? (
+                  <>
+                    <div className="mt-6 rounded-2xl bg-[#004fa2]/[0.05] p-5">
+                      <p className="text-sm text-gray-500">Deposit to pay now (60%)</p>
+                      <p className="mt-1 text-3xl font-semibold tracking-tight text-gray-900 tabular-nums">{money(preview.deposit)}</p>
+                      <p className="mt-1 text-xs text-gray-400">+ Paystack processing fee, shown before you pay</p>
+                    </div>
+                    <dl className="mt-5 space-y-3 text-sm">
+                      <div className="flex justify-between gap-4"><dt className="text-gray-500">Project amount</dt><dd className="tabular-nums font-medium text-gray-900">{money(preview.amount)}</dd></div>
+                      <div className="flex justify-between gap-4"><dt className="text-gray-500">Deposit (60%)</dt><dd className="tabular-nums font-medium text-gray-900">{money(preview.deposit)}</dd></div>
+                      <div className="flex justify-between gap-4 border-t border-gray-100 pt-3"><dt className="text-gray-500">Paid later (40%)</dt><dd className="tabular-nums text-gray-500">{money(preview.balance)}</dd></div>
+                    </dl>
+                  </>
+                ) : (
+                  <p className="mt-6 rounded-2xl bg-gray-50 p-4 text-sm text-gray-600">The deposit is 60% of your project amount. You'll see the exact amount on the next step.</p>
+                )}
+              </section>
+
+              <section className="rounded-[28px] bg-white p-6 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+                <h3 className="text-sm font-medium text-gray-900">What happens next</h3>
+                <ol className="mt-4 space-y-3 text-sm text-gray-600">
+                  {['Check the total and pay on Paystack.', 'Your receipt arrives by email.', 'Our team reviews your requirements within 1–2 business days and contacts you.'].map((t, i) => (
+                    <li key={t} className="flex gap-3">
+                      <span className="w-6 h-6 shrink-0 rounded-full bg-gray-100 text-xs font-medium text-gray-600 flex items-center justify-center">{i + 1}</span>
+                      <span className="pt-0.5">{t}</span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            </aside>
           </div>
         </div>
-      )}
+      </main>
+
+      <PaymentSummaryDialog
+        open={!!summary}
+        projectTitle={projectTitle}
+        budget={parseFloat(budgetRange || 0)}
+        deposit={summary?.deposit || 0}
+        fee={summary?.fee || 0}
+        total={summary?.total || 0}
+        balance={summary?.balance || 0}
+        onEdit={() => setSummary(null)}
+        onPay={() => { if (summary?.url) window.location.href = summary.url; }}
+      />
 
       <Footer />
     </>

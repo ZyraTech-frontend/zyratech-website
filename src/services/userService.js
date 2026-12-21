@@ -24,6 +24,24 @@ export const userService = {
     return response.data?.data?.user || response.data?.data || response.data;
   },
 
+  // Change an admin's access: needs a reason (kept in the activity log). Super admin only.
+  updatePermissions: async (id, permissions, reason) => {
+    const response = await api.put(`/admin/users/${id}/permissions`, { permissions, reason });
+    return response.data?.data || response.data;
+  },
+
+  // KYC review (Q-012). The document link is private and expires after 15 minutes.
+  getKyc: async (id) => {
+    const response = await api.get(`/admin/users/${id}/kyc`);
+    return response.data?.data || response.data;
+  },
+
+  // decision: 'verified' | 'rejected'; a reason is required to reject.
+  reviewKyc: async (id, decision, reason) => {
+    const response = await api.put(`/admin/users/${id}/kyc`, reason ? { decision, reason } : { decision });
+    return response.data?.data || response.data;
+  },
+
   // Update user (super admin)
   updateUser: async (id, userData) => {
     const response = await api.put(`/admin/users/${id}`, userData);

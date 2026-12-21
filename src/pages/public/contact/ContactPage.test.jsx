@@ -2,14 +2,18 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BrowserRouter } from 'react-router-dom';
+import { Provider } from 'react-redux';
+import store from '../../../store';
 import ContactPage from './index';
 
 describe('Contact Form', () => {
   const renderContactForm = () => {
     return render(
+      <Provider store={store}>
       <BrowserRouter>
         <ContactPage />
       </BrowserRouter>
+      </Provider>
     );
   };
 

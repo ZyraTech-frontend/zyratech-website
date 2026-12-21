@@ -26,6 +26,7 @@ const useDetailPageData = (
   const [data, setData] = useState(mockData || null);
   const [loading, setLoading] = useState(!mockData); // Only show loading if no mock data
   const [error, setError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     // Flag to track if component is still mounted
@@ -48,7 +49,7 @@ const useDetailPageData = (
         // Only update state if component is still mounted
         if (isMounted) {
           console.error(`Failed to fetch data for ${param}:`, err);
-          setError(err.message || 'Failed to load data');
+          setError(err); // keep the original error so <ErrorState> can tell 'not found' from 'service down'
         }
       } finally {
         // Only update state if component is still mounted
@@ -64,9 +65,11 @@ const useDetailPageData = (
     return () => {
       isMounted = false;
     };
-  }, [param, fetchFunction]);
+  }, [param, fetchFunction, reloadKey]);
 
-  return { data, loading, error };
+  const retry = () => setReloadKey((n) => n + 1);
+
+  return { data, loading, error, retry };
 };
 
 export default useDetailPageData;

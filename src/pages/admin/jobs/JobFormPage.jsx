@@ -30,6 +30,7 @@ import {
     DollarSign
 } from 'lucide-react';
 
+import { DelayedSkeleton, ErrorState, SkeletonForm } from '../../../components/states';
 // Job type options
 const JOB_TYPES = [
     { value: 'Full-time', label: 'Full-time' },
@@ -74,6 +75,8 @@ const JobFormPage = () => {
     // Step state
     const [currentStep, setCurrentStep] = useState(0);
     const [isLoading, setIsLoading] = useState(isEditing);
+    const [loadError, setLoadError] = useState(null);
+    const [reloadKey, setReloadKey] = useState(0);
     const [jobId, setJobId] = useState(id || null); // Track job ID for PATCH requests
 
     // Form state
@@ -107,6 +110,7 @@ const JobFormPage = () => {
         if (isEditing) {
             let isMounted = true;
             const loadJob = async () => {
+                setLoadError(null);
                 try {
                     setIsLoading(true);
                     const job = await jobsService.getJob(id);
@@ -129,6 +133,7 @@ const JobFormPage = () => {
                         console.error('Job not found');
                     }
                 } catch (err) {
+                    setLoadError(err);
                     console.error('Failed to load job:', err);
                 } finally {
                     if (isMounted) {
@@ -139,7 +144,7 @@ const JobFormPage = () => {
             loadJob();
             return () => { isMounted = false; };
         }
-    }, [isEditing, id]);
+    }, [isEditing, id, reloadKey]);
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
@@ -185,16 +190,16 @@ const JobFormPage = () => {
         try {
             if (!jobId && stepKey === 'basic') {
                 // First step: Create new job
-                console.log('ðŸ“ Creating new job with Step 1 data:', stepData);
+                console.log('📝 Creating new job with Step 1 data:', stepData);
                 const response = await jobsService.createJob({ ...stepData, status: 'draft' });
                 const newJobId = response.id;
                 setJobId(newJobId);
-                console.log('âœ… Job created with ID:', newJobId);
+                console.log('✅ Job created with ID:', newJobId);
             } else if (jobId) {
                 // Subsequent steps: Update existing job with PATCH
-                console.log(`ðŸ“ Updating job ${jobId} with ${stepKey} data:`, stepData);
+                console.log(`📝 Updating job ${jobId} with ${stepKey} data:`, stepData);
                 await jobsService.updateJob(jobId, stepData);
-                console.log(`âœ… Job ${jobId} updated successfully`);
+                console.log(`✅ Job ${jobId} updated successfully`);
             }
         } catch (error) {
             console.error(`Failed to save step data: ${stepKey}`, error);
@@ -266,7 +271,7 @@ const JobFormPage = () => {
         try {
             // If we haven't saved the job yet (not on review step with jobId), save all remaining steps
             if (!jobId) {
-                console.log('ðŸ“ First-time submission: Creating job with all data');
+                console.log('📝 First-time submission: Creating job with all data');
                 const jobData = {
                     title: formData.title,
                     type: formData.type,
@@ -286,7 +291,7 @@ const JobFormPage = () => {
                 setJobId(response.id);
             } else {
                 // Job exists, make final PATCH to set status to active
-                console.log(`ðŸ“ Final submission: Publishing job ${jobId}`);
+                console.log(`📝 Final submission: Publishing job ${jobId}`);
                 await jobsService.updateJob(jobId, { status: 'draft' });
             }
 
@@ -334,12 +339,15 @@ const JobFormPage = () => {
     if (isEditing && isLoading) {
         return (
             <AdminLayout>
-                <div className="flex flex-col items-center justify-center min-h-[60vh]">
-                    <div className="animate-spin">
-                        <div className="w-12 h-12 border-4 border-gray-200 border-t-[#004fa2] rounded-full"></div>
-                    </div>
-                    <p className="text-gray-500 mt-4">Loading job...</p>
-                </div>
+                <DelayedSkeleton><SkeletonForm /></DelayedSkeleton>
+            </AdminLayout>
+        );
+    }
+
+    if (loadError) {
+        return (
+            <AdminLayout>
+                <ErrorState error={loadError} onRetry={() => { setLoadError(null); setIsLoading(true); setReloadKey((n) => n + 1); }} />
             </AdminLayout>
         );
     }

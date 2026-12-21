@@ -1,0 +1,88 @@
+# Status — 2026-12-13 (review)
+
+Full detail: [PROGRESS.md](PROGRESS.md). Open work: [CARRY-FORWARD.md](CARRY-FORWARD.md), [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md).
+
+**Overall:** the platform works end to end on **staging**, which now carries all of this week's work. **Production is
+frozen (D-022)** and is still on the older build: backend `main` `0c6e934`, frontend `main` `3977262` and `production`
+`56bd48f`. The public site is not yet cut over to `zyratechhub.com`.
+
+| | Production | Staging |
+|---|---|---|
+| Admin | `admin.zyratechhub.com` (frontend `production`) | `admin-staging.zyratechhub.com`, `dev.zyratechhub.com` (frontend `dev`) |
+| API | `api.zyratechhub.com` (`zyratech-api-v2`, backend `main`) | `staging-api.zyratechhub.com` (`zyratech-api-staging`, backend `dev`) |
+| Database | Supabase live | Supabase `zyratech-staging` (full copy of live data; treat as real personal data) |
+
+## Achieved
+- **Hosting:** API on the new Azure subscription (GHCR image, CI/CD, TLS); separate staging API, database, storage and
+  domains; admin split into production and staging builds (D-001…D-005, D-009, D-015…D-020).
+- **Release safety:** production freeze with a push guard and deny rules (D-022); one-branch-per-task workflow and commit format.
+- **Five UI states** (loading, empty, error with reference, populated, offline) on about 60 screens (D-021).
+- **Permissions by section (D-023):** every admin read and write route checks the module's key on the server; sidebar,
+  pages, dashboard and buttons follow the same keys; Access screen with reasons; role presets (Media, Training, CAO, Software).
+- **Accountability (D-024):** every staff create, edit, delete and decision (approve, reject, refund, reply, publish,
+  assign) is logged automatically; detail pages show *Created by*, *Last edited by*, *Last decision by* with a profile
+  picture and the full history (super admin only). Payments and refunds included.
+- **Assigned records (D-024):** a super admin assigns job and course applications (single or bulk); an admin sees only
+  theirs. **Tested on staging 2026-12-13:** assigned 2 course applications to an admin; that admin saw only those 2 and
+  none of the assignment controls.
+- **Fixes:** CSV export route, 3 frontend services, uploaded-file links on staging (C-045), dashboard revenue leak (C-042).
+- **Admin and payment screens redesigned on staging (C-067…C-072, 2026-12-17/18):** dashboard and navigation, payment
+  receipt, verify and summary screens, admin payment details, the Projects screens (C-072), Administrators, Activity logs, Contact inquiries and Partnerships (C-073), the deposit page (C-074), the Payments list (C-075), the sign-in screens (C-076), Jobs (C-077), the Blog, admin and public (C-079; article page rebuilt C-081), Newsletter, Email templates and My profile (C-082), and Training courses and Course applications (C-085), the home hero photo crop (C-084), and the Insights screens (C-087).
+- **GA4 funnel (C-089, merged into `dev`):** website sends consent-gated sign-up funnel events; API has a read-only super-admin GA4 route.
+- **Website analytics & User journeys wired to GA4 (C-090, 2026-12-19):** both screens call the GA4 route and fall back to the sample banner until `configured:true`. Waiting for DIDY to set `GA_SERVICE_ACCOUNT_JSON` on staging for real numbers to appear.
+- **Application draft consent checkbox (C-092, 2026-12-19):** the course application form now saves an in-progress application to the API (C-091) once the visitor ticks the opt-in consent checkbox. Abandoned forms screen and the recovery email itself are still not built.
+- **Two-factor sign-in made compulsory for every admin, including super admin (C-093, 2026-12-19):** sign-in now forces an admin without 2FA into a setup step (scan a QR code, confirm a 6-digit code) right after password-change and before KYC, with no skip; the API's existing TOTP routes were already built but unused. Known gap: an admin already signed in with a valid token isn't forced into it until their next sign-in.
+- **Newsletter templates permission bug fixed (C-094, 2026-12-19):** Media admins (`content` permission) couldn't open or manage newsletter templates at all, because the route only accepted `settings`. The API's `checkPermission` now takes `settings` or `content` for this module; the page's "need permission" messaging updated to match.
+- **Sitemap now lists real blog articles and jobs (C-080, 2026-12-19):** `scripts/generate-sitemap.js` fetches `GET /blog/articles` and `GET /jobs` at build time instead of the old hard-coded sample job list (deleted, it was unused elsewhere); falls back to the static routes only if the API can't be reached during the build. Not verified end-to-end in the sandbox (no network route to the real API there) - please confirm on the next deploy.
+- **Projects page "Projects Delivered" is a real count (Q-011, 2026-12-19):** `NewProjectsHero.jsx` now reads the live total from the public Projects API instead of a hardcoded 50 (falls back to 50 on any error). "Student Success" (100%) and "Weeks Delivery" (2-8) stay as fixed marketing figures - no real metric for either exists yet; see Q-011.
+- **Dashboard over-fetching, half fixed (C-098, 2026-12-19):** users/active jobs/contact inquiries/newsletter subscriptions/gallery dropped from `limit:1000/500` to a 20-row preview, with counts now read from the server's `pagination.total`; partnerships' pending/approved breakdown now comes from two small status-filtered probe calls instead of a 1000-row fetch. Enrollments, job applications, project requests and blog articles still over-fetch - their dashboard widgets build real monthly-trend charts and all-time rankings from the full row set, which needs server-side aggregation (not just a smaller limit) to fix properly. See C-098 in CARRY-FORWARD for the scoped-but-not-built follow-up.
+- **Docs:** this set, identical in both repos, with generators (API reference, data contract, Postman).
+
+## Main endpoints (193 in total, all listed in [API-REFERENCE.md](API-REFERENCE.md))
+| Area | Public | Admin (key) |
+|---|---|---|
+| Sign-in and profile | `/auth/*` (19: login, 2FA, refresh, reset, profile, KYC) | — |
+| Training | `GET /training-courses`, `POST /training/applications` | courses (`training_courses`), `/admin/enrollments` + assign (`enrollments`) |
+| Payments | `/payments/*` (Paystack init, verify, webhook) | `/admin/transactions` incl. refund and CSV (`transactions`) |
+| Jobs | `GET /jobs`, `POST /jobs/applications` | `/admin/jobs` (`jobs`), `/admin/job-applications` + assign (`job_applications`) |
+| Projects | `GET /projects`, project requests + deposits | `/admin/projects`, `/admin/project-requests` (`projects`) |
+| Partnerships | apply, list | `/admin/partnerships` (`partnerships`) |
+| Messages | contact form | `/admin/messages`, `/admin/contact-inquiries` (`messages`) |
+| Content | blog, gallery, FAQ, testimonials, CMS, newsletter | same, plus email templates/addresses and settings (`content`, `blog_articles`, `gallery`, `settings`) |
+| Staff | — | `/admin/users` (super admin) incl. KYC review (C-078), `/admin/logs` incl. per-record history (super admin) |
+
+## Broken or incomplete
+- ❌ Impact admin and `/impact` data source (Q-001, C-021)
+- ❌ QA page save (Q-002, C-021)
+- ❌ Reports, user journeys, abandoned forms and website analytics show sample data (Q-009)
+- ⚠️ Analytics page partly uses sample course data (C-024); the dashboard shows real figures only (C-067)
+- ⚠️ Applications created before 2026-12-13 have no history, and all existing applications start unassigned (C-041, C-044)
+- ⚠️ Files uploaded on staging before the storage fix need a re-upload (C-045)
+
+## Improvements, by priority
+**High (security, before production)**
+1–5. ✅ Done on `dev` 2026-12-13/14: token logging (C-014), SES signature check (C-015), committed `.env` (C-032), public partnership fields (Q-007), email fallbacks (C-022), and sign-in tokens moved to an httpOnly cookie (C-013, D-025).
+
+**High (release)**
+6. Staging real email for public testing: working since 2026-12-14 (C-046); switch off with `EMAIL_SENDING_DISABLED=true` when testing ends.
+7. Branded, editable emails: contact emails (#53) and 25 more emails (payments, refunds, jobs, courses, projects, partnerships, newsletter, accounts) on branches; editor page next (C-049). Follow-up: unsubscribe page (C-050). Staff temporary-password emails kept by decision (C-051). Staging email test done 2026-12-16; bugs it found fixed on branches (C-052, C-053); course emails now go out only after payment, with the payment details (C-054), and payment emails are kept in the database until sent (C-055). Security scan 2026-12-17: 1 critical, 5 high, 4 medium and several low issues fixed on branches (C-056 to C-059); follow-ups C-060 (agreed project price) and C-061 (move older documents to private storage).
+6b. Production release of this week's work, only on DIDY's written go (D-022, C-031): run the migration through the deploy,
+   check each real admin's keys, then **assign the existing applications** so admins do not see empty lists (C-041 c).
+7. Decide Q-001 (Impact) and Q-002 (QA), then fix them (C-021).
+8. Cut over the public site to `zyratechhub.com` (Q-005, C-002, C-034).
+
+**Medium**
+9. ✅ C-013 done on `dev` (see 1–5).
+10. C-004 / C-026 — Supabase free tier pauses idle projects; upgrade or keep them active, and add monitoring.
+11. C-005 / C-027 — renew the GHCR pull token before it expires; use a dedicated token for staging.
+12. C-024 / Q-009 — replace sample data on Analytics and Reports with real figures or a real analytics source.
+13. C-041 (a) — "effective access" view and per-person key toggles on the admin user screen.
+14. C-044 (b, c) — log file downloads and sensitive reads; add retention and export for the activity log.
+
+**Low (clean-up)**
+15–16. ✅ Clean-up done on `dev` 2026-12-14 (C-017, C-020, C-023, C-037). Left: `DIAG` lines in `amplify.yml` (C-033).
+17. Unmounted `refund.routes.ts` (C-009, C-043); dead frontend services (C-006, C-007); money as integer pesewas (C-010, Q-008).
+
+## Checks run for this review (2026-12-13)
+`dev` in both repos: backend CI green; frontend build, lint 0 errors, tests pass apart from the 2 known (C-037);
+`npm audit --audit-level=high --omit=dev` backend: 0 vulnerabilities. Production branches unchanged.

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { coursePriceInfo } from '../../../utils/courseSchedule';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { 
   Lock, Shield, CheckCircle, CreditCard, Smartphone, 
@@ -13,6 +14,7 @@ import { validatePhoneNumber, getPhoneInputAttributes } from '../../../utils/pho
 import paymentService from '../../../services/paymentService';
 import LoadingSpinner from '../../../components/admin/shared/LoadingSpinner'
 import NewsletterHero from '../../../components/pages/home/NewsletterHero';
+import { paymentCallbackUrl } from '../../../utils/paymentCallback';
 
 const TrainingPaymentPage = () => {
   console.log('💳 PAYMENT PAGE LOADED');
@@ -102,15 +104,13 @@ const TrainingPaymentPage = () => {
 
     try {
       // Initialize payment with backend
-      const courseAmount = parseFloat(course.price.replace(/[^\d.]/g, ''));
-      const processingFee = (courseAmount * 0.015) + 0.50;
-      const totalAmount = courseAmount + processingFee;
+      const courseAmount = (coursePriceInfo(course).payAmount ?? parseFloat(course.price.replace(/[^\d.]/g, ''))) /* C-065: discounted price */;
+      const processingFee = Math.round(((courseAmount * 0.015) + 0.50) * 100) / 100; // same rounding as the API (C-062)
+      const totalAmount = Math.round((courseAmount + processingFee) * 100) / 100;
       
       // Get the current app URL from environment
-      const appUrl = import.meta.env.VITE_APP_URL || window.location.origin;
-      const callbackUrl = `${appUrl}/payment/verify`;
-      
-      console.log('💳 Payment initialization - App URL:', appUrl);
+      // Back to the site the payer is on (C-068); the build address is not one of our allowed sites.
+      const callbackUrl = paymentCallbackUrl();
       console.log('💳 Payment initialization - Callback URL:', callbackUrl);
       
       const paymentData = {
@@ -145,7 +145,7 @@ const TrainingPaymentPage = () => {
       setIsProcessing(false);
       
       // Show error notification
-      alert(error.response?.data?.message || 'Failed to initialize payment. Please try again.');
+      alert(error.response?.data?.error?.message || error.response?.data?.message || 'Failed to initialize payment. Please try again.');
     }
   };
 
@@ -442,14 +442,17 @@ const TrainingPaymentPage = () => {
                 <div className="space-y-3 mb-6">
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-gray-600">Course Fee</span>
-                    <span className="text-gray-900 font-medium">{course.price}</span>
+                    <span className="text-gray-900 font-medium">
+                      {coursePriceInfo(course).was && <span className="text-gray-400 line-through mr-2">{coursePriceInfo(course).was}</span>}
+                      {coursePriceInfo(course).pay || course.price}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-gray-600">Processing Fee</span>
                     <span className="text-gray-900 font-medium">
                       {(() => {
-                        const courseAmount = parseFloat(course.price.replace(/[^\d.]/g, ''));
-                        const processingFee = (courseAmount * 0.015) + 0.50;
+                        const courseAmount = (coursePriceInfo(course).payAmount ?? parseFloat(course.price.replace(/[^\d.]/g, ''))) /* C-065: discounted price */;
+                        const processingFee = Math.round(((courseAmount * 0.015) + 0.50) * 100) / 100; // same rounding as the API (C-062)
                         return `GHS ${processingFee.toFixed(2)}`;
                       })()}
                     </span>
@@ -458,9 +461,9 @@ const TrainingPaymentPage = () => {
                     <span className="text-lg font-bold text-gray-900">Total Amount</span>
                     <span className="text-2xl font-bold text-[#004fa2]">
                       {(() => {
-                        const courseAmount = parseFloat(course.price.replace(/[^\d.]/g, ''));
-                        const processingFee = (courseAmount * 0.015) + 0.50;
-                        const total = courseAmount + processingFee;
+                        const courseAmount = (coursePriceInfo(course).payAmount ?? parseFloat(course.price.replace(/[^\d.]/g, ''))) /* C-065: discounted price */;
+                        const processingFee = Math.round(((courseAmount * 0.015) + 0.50) * 100) / 100; // same rounding as the API (C-062)
+                        const total = Math.round((courseAmount + processingFee) * 100) / 100;
                         return `GHS ${total.toFixed(2)}`;
                       })()}
                     </span>

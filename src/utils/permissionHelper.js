@@ -17,6 +17,7 @@ export const PERMISSION_TO_DEPARTMENT = {
   training_courses: 'Training',
   transactions: 'CAO',
   jobs: 'CAO',
+  job_applications: 'CAO',
   enrollments: 'Training',
   content: 'Media',
   partnerships: 'Media',

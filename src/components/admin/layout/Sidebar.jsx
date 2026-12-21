@@ -1,635 +1,154 @@
 /**
- * Admin Sidebar Navigation Component
- * Modern blue-themed sidebar with collapsible menus for organized content
+ * Admin left rail (desktop) and slide-in menu (mobile).
+ * Desktop: one icon per section in rounded white clusters; hover or keyboard focus shows the section's pages.
+ * Mobile: a drawer with every section and page written out.
+ * Only sections and pages this admin may open are shown (adminNav + useAdminAccess, D-023).
  */
-
-import React, { useState } from 'react';
+import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import {
-  LayoutDashboard,
-  Users,
-  Settings,
-  BarChart3,
-  BookOpen,
-  GraduationCap,
-  CreditCard,
-  Briefcase,
-  Image,
-  MessageSquare,
-  FileText,
-  FolderKanban,
-  Handshake,
-  Inbox,
-  Mail,
-  HelpCircle,
-  MessageCircle,
-  TrendingUp,
-  ClipboardList,
-  FileBarChart,
-  LogOut,
-  X,
-  CheckCircle,
-  Quote,
-  Layout,
-  UserPlus,
-  ShieldCheck,
-  MousePointerClick,
-  FileX,
-  Globe,
-  Home,
-  Info,
-  ChevronDown,
-  Layers
-} from 'lucide-react';
-import { useAuth } from '../../../hooks/useAuth';
-
+import { useDispatch } from 'react-redux';
+import { LogOut, UserRound, X } from 'lucide-react';
 import { logoutUser } from '../../../store/slices/authSlice';
-import { useDispatch, useSelector } from 'react-redux';
-import { normalizeAvatarUrl } from '../../../utils/avatar';
+import { NAV_CLUSTERS } from './adminNav';
+import useAdminNav from './useAdminNav';
 
-/**
- * Collapsible Menu Component
- * Groups related content items in the sidebar
- */
-const CollapsibleMenu = ({ title, icon: Icon, children, defaultOpen = false }) => {
-  const [isOpen, setIsOpen] = useState(defaultOpen);
-  
-  return (
-    <div className="space-y-1">
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between gap-3 px-4 py-2.5 text-blue-200 hover:bg-white/5 hover:text-white rounded-lg transition-all"
-      >
-        <div className="flex items-center gap-3">
-          <Icon size={20} />
-          <span className="font-medium">{title}</span>
-        </div>
-        <ChevronDown size={16} className={`transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
-      </button>
-      
-      {isOpen && (
-        <div className="pl-2 space-y-1 border-l border-blue-400/20 ml-4">
-          {children}
-        </div>
-      )}
-    </div>
-  );
-};
-
-/**
- * Sub-menu link component for use within CollapsibleMenu
- */
-const SubMenuLink = ({ to, children, isActive }) => (
-  <Link
-    to={to}
-    className={`block px-4 py-1.5 text-sm rounded-lg transition-all ${
-      isActive
-        ? 'bg-white/15 text-white font-medium'
-        : 'text-blue-200 hover:bg-white/5 hover:text-white'
-    }`}
-  >
-    • {children}
-  </Link>
-);
-
-const Sidebar = ({ isOpen, onClose, isMobile }) => {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const { user: authUser } = useAuth();
-  const reduxUser = useSelector((state) => state.auth.user);
-  const user = reduxUser || authUser;
-  const { userRole } = useAuth();
-  const isSuperAdmin = userRole?.toLowerCase() === 'super_admin' || userRole?.toLowerCase() === 'super admin';
-
-  const [avatarUrl, setAvatarUrl] = useState(null);
-  const [avatarLoadError, setAvatarLoadError] = useState(false);
-  const [, setTick] = useState(0);
-
-  React.useEffect(() => {
-    const getActive = () => normalizeAvatarUrl(localStorage.getItem('admin_avatar') || user?.avatar || null);
-    setAvatarUrl(getActive());
-    setAvatarLoadError(false);
-
-    const handleSync = () => {
-      setAvatarUrl(getActive());
-      setAvatarLoadError(false);
-      setTick(t => t + 1);
-    };
-
-    window.addEventListener('avatar-updated', handleSync);
-    window.addEventListener('user-profile-updated', handleSync);
-    window.addEventListener('storage', handleSync);
-    return () => {
-      window.removeEventListener('avatar-updated', handleSync);
-      window.removeEventListener('user-profile-updated', handleSync);
-      window.removeEventListener('storage', handleSync);
-    };
-  }, [user?.avatar]);
-
-  const isActive = (path) => {
-    return location.pathname === path;
-  };
-
+const useLogout = () => {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
+  return () => dispatch(logoutUser()).then(() => navigate('/admin/login'));
+};
 
-  const handleLogout = () => {
-    dispatch(logoutUser()).then(() => {
-      navigate('/admin/login');
-    });
-  };
+const railBtn = (on) =>
+  `w-11 h-11 rounded-full flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/40 ${
+    on ? 'bg-[#004fa2] text-white shadow-sm' : 'text-gray-500 hover:text-[#004fa2] hover:bg-[#004fa2]/[0.06]'
+  }`;
 
+/** One rail icon with its flyout of pages. */
+const RailSection = ({ group, isActive, pathname, activeTo }) => {
+  const Icon = group.icon;
   return (
-    <div className={`
-      ${isMobile ? 'fixed inset-y-0 left-0 z-50' : 'relative'}
-      h-screen w-72 bg-gradient-to-b from-[#004fa2] to-[#003d7a] text-white flex flex-col shadow-2xl shrink-0
-      transform transition-all duration-300 ease-in-out
-      ${isOpen ? 'translate-x-0' : '-translate-x-full'}
-      ${!isOpen && !isMobile ? 'w-0 overflow-hidden' : ''}
-    `}>
-      {/* Logo/Brand */}
-      <div className="px-4 py-5 md:px-6 md:py-6 border-b border-white/10">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="bg-white rounded-lg flex items-center justify-center p-1 md:p-1.5 shrink-0 shadow-sm w-10 h-10 md:w-12 md:h-12 overflow-hidden">
-              <img decoding="async"
-                src="/zyrateclogopng.webp"
-                alt="ZyraTech"
-                loading="eager"
-                fetchPriority="high"
-                className="w-full h-full object-contain"
-              />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-base md:text-lg font-bold leading-tight truncate">Account Manager</h1>
-              <p className="text-blue-200 text-[10px] md:text-xs truncate mt-0.5">ZyraTech Hub</p>
-            </div>
-          </div>
-          {/* Close button - visible on mobile only */}
-          {isMobile && (
-            <button
-              onClick={onClose}
-              className="p-1.5 text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors shrink-0 ml-2"
-              aria-label="Close menu"
-            >
-              <X size={20} />
-            </button>
-          )}
+    <li className="relative group/rail">
+      <Link to={group.items[0].to} className={railBtn(isActive)} aria-label={group.label} aria-current={isActive ? 'page' : undefined}>
+        <Icon size={19} aria-hidden="true" />
+      </Link>
+      {/* Flyout: shown on hover and when anything inside has keyboard focus */}
+      <div
+        className="absolute left-full -top-2 pl-3 z-50 invisible opacity-0 -translate-x-1 group-hover/rail:visible group-hover/rail:opacity-100 group-hover/rail:translate-x-0 group-focus-within/rail:visible group-focus-within/rail:opacity-100 group-focus-within/rail:translate-x-0 transition-all duration-150"
+      >
+        <div className="min-w-[200px] bg-white rounded-2xl shadow-[0_12px_32px_rgba(16,24,40,0.14)] p-2">
+          <p className="px-3 pt-1.5 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-gray-400">{group.label}</p>
+          <ul>
+            {group.items.map((item) => {
+              const on = item.to === activeTo;
+              return (
+                <li key={item.to}>
+                  <Link
+                    to={item.to}
+                    className={`block rounded-xl px-3 py-2 text-[13.5px] whitespace-nowrap transition-colors ${on ? 'bg-[#004fa2]/[0.07] text-[#004fa2] font-semibold' : 'text-gray-700 hover:bg-gray-50'}`}
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       </div>
+    </li>
+  );
+};
 
-      {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto py-3 px-3 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-        <div className="space-y-1">
-          {/* Dashboard */}
-          <Link
-            to="/admin/dashboard"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/dashboard')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
-              }`}
-          >
-            <LayoutDashboard size={20} />
-            <span className="font-medium">Dashboard</span>
+export const AdminRail = ({ height }) => {
+  const { nav, active, pathname } = useAdminNav();
+  const logout = useLogout();
+  const byId = Object.fromEntries(nav.map((g) => [g.id, g]));
+  const clusters = NAV_CLUSTERS.map((ids) => ids.map((id) => byId[id]).filter(Boolean)).filter((c) => c.length);
+
+  return (
+    <nav
+      aria-label="Admin sections"
+      className="hidden lg:flex flex-col justify-between w-[84px] shrink-0 pl-4 pb-4 sticky top-0 self-start z-40"
+      style={height ? { height } : undefined}
+    >
+      <div className="space-y-4">
+        {clusters.map((groups, i) => (
+          <ul key={i} className="bg-white rounded-full p-1.5 space-y-1.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+            {groups.map((g) => (
+              <RailSection key={g.id} group={g} isActive={active?.group.id === g.id} pathname={pathname} activeTo={active?.item.to} />
+            ))}
+          </ul>
+        ))}
+      </div>
+      <ul className="bg-white rounded-full p-1.5 space-y-1.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] mt-4">
+        <li className="relative group/rail">
+          <Link to="/admin/profile" className={railBtn(pathname.startsWith('/admin/profile'))} aria-label="Your profile">
+            <UserRound size={19} aria-hidden="true" />
           </Link>
+          <span className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 whitespace-nowrap rounded-lg bg-gray-900 text-white text-xs px-2 py-1 opacity-0 group-hover/rail:opacity-100 transition-opacity">Your profile</span>
+        </li>
+        <li className="relative group/rail">
+          <button type="button" onClick={logout} className={`${railBtn(false)} hover:!text-red-600 hover:!bg-red-50`} aria-label="Log out">
+            <LogOut size={19} aria-hidden="true" />
+          </button>
+          <span className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 whitespace-nowrap rounded-lg bg-gray-900 text-white text-xs px-2 py-1 opacity-0 group-hover/rail:opacity-100 transition-opacity">Log out</span>
+        </li>
+      </ul>
+    </nav>
+  );
+};
 
-          {/* Analytics (Super Admin Only) */}
-          {isSuperAdmin && (
-            <Link
-              to="/admin/analytics"
-              className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/analytics')
-                ? 'bg-white/15 text-white'
-                : 'text-blue-200 hover:bg-white/5 hover:text-white'
-                }`}
-            >
-              <BarChart3 size={20} />
-              <span className="font-medium">Analytics</span>
-            </Link>
-          )}
-
-          {/* Analytics & Tracking Section (Super Admin Only) */}
-          {isSuperAdmin && (
-            <>
-              <div className="pt-3 pb-1.5">
-                <p className="px-4 text-xs font-semibold text-blue-300 uppercase tracking-wider">
-                  Analytics & Tracking
-                </p>
-              </div>
-
-              <Link
-                to="/admin/tracking/website-analytics"
-                className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/tracking/website-analytics')
-                  ? 'bg-white/15 text-white'
-                  : 'text-blue-200 hover:bg-white/5 hover:text-white'
-                  }`}
-              >
-                <Globe size={20} />
-                <span className="font-medium">Website Analytics</span>
-              </Link>
-
-              <Link
-                to="/admin/tracking/user-journeys"
-                className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/tracking/user-journeys')
-                  ? 'bg-white/15 text-white'
-                  : 'text-blue-200 hover:bg-white/5 hover:text-white'
-                  }`}
-              >
-                <MousePointerClick size={20} />
-                <span className="font-medium">User Journeys</span>
-              </Link>
-
-              <Link
-                to="/admin/tracking/abandoned-forms"
-                className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/tracking/abandoned-forms')
-                  ? 'bg-white/15 text-white'
-                  : 'text-blue-200 hover:bg-white/5 hover:text-white'
-                  }`}
-              >
-                <FileX size={20} />
-                <span className="font-medium">Abandoned Forms</span>
-              </Link>
-            </>
-          )}
-
-          {/* ===== CONTENT PAGES SECTION ===== */}
-          <div className="pt-4 pb-1.5">
-            <p className="px-4 text-xs font-semibold text-blue-300 uppercase tracking-wider">
-              Content Pages
-            </p>
+export const MobileMenu = ({ open, onClose }) => {
+  const { nav, active } = useAdminNav();
+  const logout = useLogout();
+  if (!open) return null;
+  return (
+    <div className="lg:hidden fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Admin menu">
+      <button type="button" className="absolute inset-0 bg-gray-900/30" aria-label="Close menu" onClick={onClose} />
+      <div className="absolute inset-y-0 left-0 w-[290px] max-w-[85vw] bg-white flex flex-col shadow-xl">
+        <div className="flex items-center justify-between px-5 py-4">
+          <div className="flex items-center gap-2.5">
+            <img src="/zyrateclogopng.webp" alt="" className="w-9 h-9 object-contain" />
+            <span className="text-[15px] font-semibold text-gray-900">Zyra Tech Hub</span>
           </div>
-
-          {/* Home Page */}
-          <CollapsibleMenu 
-            title="Home Page" 
-            icon={Home}
-            defaultOpen={location.pathname.includes('/content/hero')}
-          >
-            <SubMenuLink 
-              to="/admin/content/hero"
-              isActive={location.pathname === '/admin/content/hero'}
-            >
-              Hero Slides
-            </SubMenuLink>
-          </CollapsibleMenu>
-
-          {/* About Page */}
-          <CollapsibleMenu 
-            title="About Page" 
-            icon={Info}
-            defaultOpen={location.pathname.includes('/content/about')}
-          >
-            <SubMenuLink 
-              to="/admin/content/about"
-              isActive={location.pathname === '/admin/content/about'}
-            >
-              All Sections
-            </SubMenuLink>
-          </CollapsibleMenu>
-
-          {/* Services & Benefits Page */}
-          <CollapsibleMenu 
-            title="Services Page" 
-            icon={Briefcase}
-            defaultOpen={location.pathname.includes('/content/services') || location.pathname.includes('/content/benefits')}
-          >
-            <SubMenuLink 
-              to="/admin/content/services"
-              isActive={location.pathname === '/admin/content/services'}
-            >
-              Services
-            </SubMenuLink>
-            <SubMenuLink 
-              to="/admin/content/benefits"
-              isActive={location.pathname === '/admin/content/benefits'}
-            >
-              Why Choose Us
-            </SubMenuLink>
-          </CollapsibleMenu>
-
-          {/* Partnership Page */}
-          <CollapsibleMenu 
-            title="Partnership Page" 
-            icon={Handshake}
-            defaultOpen={location.pathname.includes('/content/partnership')}
-          >
-            <SubMenuLink 
-              to="/admin/content/partnership"
-              isActive={location.pathname === '/admin/content/partnership'}
-            >
-              All Sections
-            </SubMenuLink>
-          </CollapsibleMenu>
-
-          {/* Work With Us Page */}
-          <CollapsibleMenu 
-            title="Work With Us" 
-            icon={UserPlus}
-            defaultOpen={location.pathname.includes('/content/work-with-us')}
-          >
-            <SubMenuLink 
-              to="/admin/content/work-with-us"
-              isActive={location.pathname === '/admin/content/work-with-us'}
-            >
-              All Sections
-            </SubMenuLink>
-          </CollapsibleMenu>
-
-          {/* Quality Assurance Page */}
-          <CollapsibleMenu 
-            title="Quality Assurance" 
-            icon={ShieldCheck}
-            defaultOpen={location.pathname.includes('/content/quality-assurance')}
-          >
-            <SubMenuLink 
-              to="/admin/content/quality-assurance"
-              isActive={location.pathname === '/admin/content/quality-assurance'}
-            >
-              All Sections
-            </SubMenuLink>
-          </CollapsibleMenu>
-
-          {/* ===== OTHER CONTENT SECTION ===== */}
-          <div className="pt-4 pb-1.5">
-            <p className="px-4 text-xs font-semibold text-blue-300 uppercase tracking-wider">
-              Content Management
-            </p>
-          </div>
-
-          <Link
-            to="/admin/blog"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/blog')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
-              }`}
-          >
-            <BookOpen size={20} />
-            <span className="font-medium">Blog Articles</span>
-          </Link>
-
-          <Link
-            to="/admin/jobs"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/jobs')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
-              }`}
-          >
-            <Briefcase size={20} />
-            <span className="font-medium">Job Listings</span>
-          </Link>
-
-          <Link
-            to="/admin/gallery"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/gallery')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
-              }`}
-          >
-            <Image size={20} />
-            <span className="font-medium">Gallery</span>
-          </Link>
-
-          <Link
-            to="/admin/projects"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/projects')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
-              }`}
-          >
-            <FolderKanban size={20} />
-            <span className="font-medium">Projects</span>
-          </Link>
-
-          <Link
-            to="/admin/project-requests"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/project-requests')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
-              }`}
-          >
-            <Inbox size={20} />
-            <span className="font-medium">Project Requests</span>
-          </Link>
-
-          <Link
-            to="/admin/faq"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/faq')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
-              }`}
-          >
-            <HelpCircle size={20} />
-            <span className="font-medium">FAQ</span>
-          </Link>
-
-          <Link
-            to="/admin/testimonials"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/testimonials')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
-              }`}
-          >
-            <MessageCircle size={20} />
-            <span className="font-medium">Testimonials</span>
-          </Link>
-
-          {/* Training Section */}
-          <div className="pt-4 pb-1.5">
-            <p className="px-4 text-xs font-semibold text-blue-300 uppercase tracking-wider">
-              Training
-            </p>
-          </div>
-
-          <Link
-            to="/admin/training"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/training')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
-              }`}
-          >
-            <GraduationCap size={20} />
-            <span className="font-medium">Training Courses</span>
-          </Link>
-
-          <Link
-            to="/admin/course-applications"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${location.pathname.startsWith('/admin/course-applications')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
-              }`}
-          >
-            <Layers size={20} />
-            <span className="font-medium">Course Applications</span>
-          </Link>
-
-          {/* Inquiries & Communications Section */}
-          <div className="pt-4 pb-1.5">
-            <p className="px-4 text-xs font-semibold text-blue-300 uppercase tracking-wider">
-              Inquiries & Communications
-            </p>
-          </div>
-
-          <Link
-            to="/admin/partnerships"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/partnerships')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
-              }`}
-          >
-            <Handshake size={20} />
-            <span className="font-medium">Partnership Requests</span>
-          </Link>
-
-          <Link
-            to="/admin/contact-inquiries"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/contact-inquiries')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
-              }`}
-          >
-            <Inbox size={20} />
-            <span className="font-medium">Contact Inquiries</span>
-          </Link>
-
-          {/* Business Operations Section */}
-          <div className="pt-4 pb-1.5">
-            <p className="px-4 text-xs font-semibold text-blue-300 uppercase tracking-wider">
-              Business
-            </p>
-          </div>
-
-          <Link
-            to="/admin/payments"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/payments')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
-              }`}
-          >
-            <CreditCard size={20} />
-            <span className="font-medium">Payments</span>
-          </Link>
-
-          <Link
-            to="/admin/impact"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/impact')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
-              }`}
-          >
-            <TrendingUp size={20} />
-            <span className="font-medium">Impact Stories</span>
-          </Link>
-
-          <Link
-            to="/admin/newsletter"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/newsletter')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
-              }`}
-          >
-            <Mail size={20} />
-            <span className="font-medium">Newsletter</span>
-          </Link>
-<Link
-            to="/admin/newsletter/templates"
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/newsletter/templates')
-              ? 'bg-white/15 text-white'
-              : 'text-blue-200 hover:bg-white/5 hover:text-white'
-              }`}
-          >
-            <Mail size={20} />
-            <span className="font-medium">Email Templates</span>
-          </Link>
-
-          {/* System Section (Super Admin Only) */}
-          {isSuperAdmin && (
-            <>
-              <div className="pt-4 pb-1.5">
-                <p className="px-4 text-xs font-semibold text-blue-300 uppercase tracking-wider">
-                  System
-                </p>
-              </div>
-
-              <Link
-                to="/admin/users"
-                className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/users')
-                  ? 'bg-white/15 text-white'
-                  : 'text-blue-200 hover:bg-white/5 hover:text-white'
-                  }`}
-              >
-                <Users size={20} />
-                <span className="font-medium">Administrators</span>
-              </Link>
-
-              <Link
-                to="/admin/settings"
-                className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/settings')
-                  ? 'bg-white/15 text-white'
-                  : 'text-blue-200 hover:bg-white/5 hover:text-white'
-                  }`}
-              >
-                <Settings size={20} />
-                <span className="font-medium">Settings</span>
-              </Link>
-
-              <Link
-                to="/admin/activity-logs"
-                className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/activity-logs')
-                  ? 'bg-white/15 text-white'
-                  : 'text-blue-200 hover:bg-white/5 hover:text-white'
-                  }`}
-              >
-                <ClipboardList size={20} />
-                <span className="font-medium">Activity Logs</span>
-              </Link>
-
-              <Link
-                to="/admin/reports"
-                className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/reports')
-                  ? 'bg-white/15 text-white'
-                  : 'text-blue-200 hover:bg-white/5 hover:text-white'
-                  }`}
-              >
-                <FileBarChart size={20} />
-                <span className="font-medium">Reports</span>
-              </Link>
-            </>
-          )}
+          <button type="button" onClick={onClose} className="w-9 h-9 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-100" aria-label="Close menu">
+            <X size={18} />
+          </button>
         </div>
-      </nav>
-
-      {/* User Info & Logout */}
-      <div className="border-t border-blue-500/30 p-3">
-        <div className="flex items-center gap-3 mb-3">
-          {normalizeAvatarUrl(avatarUrl || user?.avatar) && !avatarLoadError ? (
-            <img
-              key={normalizeAvatarUrl(avatarUrl || user?.avatar)}
-              src={normalizeAvatarUrl(avatarUrl || user?.avatar)}
-              alt="Profile"
-              className="w-9 h-9 rounded-full object-cover border border-white/20 shrink-0"
-              onError={() => setAvatarLoadError(true)}
-            />
-          ) : (
-            <div className="w-9 h-9 rounded-full bg-blue-600 flex items-center justify-center font-bold text-white text-xs shrink-0">
-              {((user?.firstName?.[0] || '') + (user?.lastName?.[0] || '')) || 'AU'}
-            </div>
-          )}
-          <div className="min-w-0 flex-1">
-            <div className="text-sm font-semibold truncate text-white">
-              {(user?.firstName && user?.lastName) ? `${user.firstName} ${user.lastName}`.trim() : (user?.name || user?.email || 'Admin')}
-            </div>
-            <div className="text-xs text-blue-200 capitalize truncate">{user?.role?.replace(/_/g, ' ')}</div>
-          </div>
+        <div className="flex-1 overflow-y-auto px-3 pb-4 space-y-4">
+          {nav.map((g) => {
+            const Icon = g.icon;
+            return (
+              <div key={g.id}>
+                <p className="flex items-center gap-2 px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-gray-400">
+                  <Icon size={14} aria-hidden="true" />{g.label}
+                </p>
+                <ul className="space-y-0.5">
+                  {g.items.map((item) => {
+                    const on = active?.item.to === item.to;
+                    return (
+                      <li key={item.to}>
+                        <Link to={item.to} onClick={onClose} className={`block rounded-xl px-3 py-2 text-sm ${on ? 'bg-[#004fa2] text-white font-medium' : 'text-gray-700 hover:bg-gray-50'}`}>
+                          {item.label}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+          })}
         </div>
-        <button
-          onClick={handleLogout}
-          className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-red-600/90 hover:bg-red-600 text-white rounded-lg transition text-sm font-medium"
-        >
-          <LogOut size={16} />
-          Logout
-        </button>
+        <div className="p-3 border-t border-gray-100 flex gap-2">
+          <Link to="/admin/profile" onClick={onClose} className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-gray-50 py-2.5 text-sm text-gray-700">
+            <UserRound size={16} /> Profile
+          </Link>
+          <button type="button" onClick={logout} className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-red-50 py-2.5 text-sm text-red-600">
+            <LogOut size={16} /> Log out
+          </button>
+        </div>
       </div>
     </div>
   );
 };
 
-export default Sidebar;
-
+export default AdminRail;

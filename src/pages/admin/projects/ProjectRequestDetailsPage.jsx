@@ -1,749 +1,401 @@
 /**
- * Project Request Details Page - COMPACT VERSION
- * Full-page display of a single project request with all information
- * Compact layout, no overlapping text, no gradients
+ * Project request details (admin) - C-072 redesign in the dashboard style.
+ * Five states: loading (delayed skeleton), error (Try again), not found, populated, offline (global banner).
  */
-
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
+import {
+  ArrowLeft, ArrowUpRight, Building2, CalendarClock, Check, CheckCircle2, Circle, Code2, Copy, CreditCard, FileText,
+  Layers, Mail, MonitorSmartphone, Phone, SearchX, Trash2, Wallet, X, XCircle,
+} from 'lucide-react';
 import { openConfirmDialog, addNotification } from '../../../store/slices/uiSlice';
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
+import PageIntro from '../../../components/admin/layout/PageIntro';
 import projectRequestService from '../../../services/projectRequestService';
+import paymentService from '../../../services/paymentService';
 import { useAuth } from '../../../hooks/useAuth';
 import { canAccessFeature, isSuperAdmin, checkPermissionAndShowError } from '../../../utils/permissionHelper';
-import {
-    ArrowLeft,
-    AlertCircle,
-    Check,
-    X,
-    Trash2,
-    Loader,
-    DollarSign,
-    CreditCard,
-} from 'lucide-react';
-import paymentService from '../../../services/paymentService';
+import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
+import ActivityPanel from '../../../components/admin/common/ActivityPanel';
+import { Card, CardHeader } from '../../../components/admin/dashboard/overview/OverviewCards';
+import { Avatar, RequestStatusPill, ReviewDialog } from '../../../components/admin/projects/ProjectAdminUI';
+import { PACKAGE } from '../../../components/admin/projects/projectAdminConfig';
+import { formatBudget, mainPayment, paymentsForRequest, pretty } from '../../../utils/projectAdmin';
+import { splitMoney } from '../../../utils/dashboardOverview';
 
-// Status configuration - simple, no colors
-const STATUS_CONFIG = {
-    'pending': { label: 'Pending' },
-    'approved': { label: 'Approved' },
-    'rejected': { label: 'Rejected' }
+const NO_ACCESS = 'You need the Software projects permission';
+const when = (d) => (d ? new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : null);
+const money = (v) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? `GHS ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—';
+};
+const PAY_STATUS = {
+  completed: 'Paid', pending: 'Waiting for payment', failed: 'Failed', refunding: 'Refund in progress', refunded: 'Refunded',
+};
+const METHOD = { mobile_money: 'Mobile Money', card: 'Card', bank: 'Bank transfer', bank_transfer: 'Bank transfer', ussd: 'USSD' };
+
+const CopyId = ({ value }) => {
+  const [done, setDone] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={async () => { try { await navigator.clipboard.writeText(value); setDone(true); setTimeout(() => setDone(false), 1800); } catch { /* blocked */ } }}
+      className="group inline-flex max-w-full items-center gap-2 rounded-full bg-gray-100 px-3 py-1.5 font-mono text-xs text-gray-600 hover:text-[#004fa2] outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/30"
+      aria-label="Copy request ID"
+    >
+      <span className="truncate">{value}</span>
+      {done ? <Check size={13} aria-hidden="true" /> : <Copy size={13} className="shrink-0" aria-hidden="true" />}
+    </button>
+  );
 };
 
-// Status badge component - minimal
-const StatusBadge = ({ status }) => {
-    const config = STATUS_CONFIG[status] || STATUS_CONFIG['pending'];
-    
-    return (
-        <span className="inline-block px-3 py-1 bg-gray-100 text-gray-700 rounded text-xs font-semibold">
-            {config.label}
-        </span>
-    );
-};
+const Fact = ({ icon: Icon, label, value }) => (
+  <div className="rounded-2xl bg-gray-50 p-4">
+    <p className="flex items-center gap-1.5 text-xs text-gray-500"><Icon size={13} aria-hidden="true" />{label}</p>
+    <p className="mt-1.5 font-medium text-gray-900 break-words">{value || '—'}</p>
+  </div>
+);
+
+const ContactRow = ({ icon: Icon, label, value, href }) => (
+  <li className="flex items-center gap-3 py-2.5">
+    <span className="w-9 h-9 shrink-0 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center"><Icon size={15} aria-hidden="true" /></span>
+    <div className="min-w-0">
+      <p className="text-xs text-gray-400">{label}</p>
+      {href ? (
+        <a href={href} className="block truncate text-sm font-medium text-gray-900 hover:text-[#004fa2] outline-none focus-visible:underline">{value}</a>
+      ) : (
+        <p className="truncate text-sm font-medium text-gray-900">{value}</p>
+      )}
+    </div>
+  </li>
+);
 
 const ProjectRequestDetailsPage = () => {
-    const { id } = useParams();
-    const navigate = useNavigate();
-    const dispatch = useDispatch();
-    const { userRole, userPermissions, userDepartment } = useAuth();
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const { userRole, userPermissions } = useAuth();
+  const canManage = isSuperAdmin(userRole) || canAccessFeature(userPermissions, userRole, 'projects');
 
-    // Permission check for projects management
-    const hasProjectsPermission = canAccessFeature(userPermissions, userRole, 'projects');
-    const isSuperAdminUser = isSuperAdmin(userRole);
+  const [request, setRequest] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [payments, setPayments] = useState([]);
+  const [paymentState, setPaymentState] = useState('idle'); // idle | loading | done | error
+  const [review, setReview] = useState(null);
+  const [saving, setSaving] = useState(false);
 
-    const [request, setRequest] = useState(null);
-    const [payment, setPayment] = useState(null);
-    const [paymentLoading, setPaymentLoading] = useState(false);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-    const [statusModal, setStatusModal] = useState(null);
-    const [statusNotes, setStatusNotes] = useState('');
-    const [updatingStatus, setUpdatingStatus] = useState(false);
-
-    // Fetch project request details
-    useEffect(() => {
-        fetchRequestDetails();
-    }, [id]);
-
-    const fetchRequestDetails = async () => {
-        try {
-            setLoading(true);
-            setError(null);
-            const response = await projectRequestService.getProjectRequestById(id);
-            setRequest(response);
-            
-            // Fetch payment information using project title
-            if (response?.projectTitle) {
-                await fetchPaymentInfo(response.projectTitle);
-            }
-        } catch (err) {
-            console.error('Failed to fetch project request:', err);
-            setError(err.message || 'Failed to load project request details');
-            dispatch(addNotification({
-                type: 'error',
-                message: 'Failed to load project request details'
-            }));
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    // Fetch payment information by project title
-    // Fetch payment information by project title
-    const fetchPaymentInfo = async (projectTitle) => {
-        try {
-            setPaymentLoading(true);
-            console.log('Fetching ALL project payments...');
-            
-            // Fetch ALL project payments (search parameter doesn't work)
-            const response = await paymentService.getTransactions({
-                paymentType: 'project',
-                limit: 100
-            });
-            
-            console.log('Payment response:', response);
-            
-            // Extract payments from response.data.data
-            const payments = response?.data?.data || [];
-            console.log('Found', payments.length, 'project payments');
-            
-            if (payments.length > 0) {
-                // Find matching payment by projectTitle
-                const match = payments.find(p => 
-                    p.projectTitle?.toLowerCase().trim() === projectTitle?.toLowerCase().trim()
-                );
-                
-                if (match) {
-                    setPayment(match);
-                    console.log('FOUND payment:', match);
-                } else {
-                    console.log('No match. Looking for:', projectTitle);
-                    console.log('Available:', payments.map(p => p.projectTitle));
-                }
-            }
-        } catch (err) {
-            console.error('Error fetching payment:', err);
-        } finally {
-            setPaymentLoading(false);
-        }
-    };
-
-    const handleDelete = () => {
-        // Permission check
-        if (!isSuperAdminUser && !hasProjectsPermission) {
-            checkPermissionAndShowError(
-                userPermissions,
-                userRole,
-                'projects',
-                dispatch,
-                'Software Projects',
-                'Software'
-            );
-            return;
-        }
-
-        dispatch(openConfirmDialog({
-            title: 'Delete Project Request',
-            message: `Are you sure you want to delete this project request from ${request.fullName}? This action cannot be undone.`,
-            isDangerous: true,
-            onConfirm: async () => {
-                try {
-                    await projectRequestService.deleteProjectRequest(id);
-                    dispatch(addNotification({
-                        type: 'success',
-                        message: 'Project request deleted successfully'
-                    }));
-                    navigate('/admin/project-requests');
-                } catch (err) {
-                    console.error('Failed to delete request:', err);
-                    dispatch(addNotification({
-                        type: 'error',
-                        message: `Failed to delete request: ${err.message}`
-                    }));
-                }
-            }
-        }));
-    };
-
-    const handleStatusUpdate = async (newStatus) => {
-        // Permission check
-        if (!isSuperAdminUser && !hasProjectsPermission) {
-            checkPermissionAndShowError(
-                userPermissions,
-                userRole,
-                'projects',
-                dispatch,
-                'Software Projects',
-                'Software'
-            );
-            return;
-        }
-
-        try {
-            setUpdatingStatus(true);
-            await projectRequestService.updateProjectRequestStatus(id, {
-                status: newStatus,
-                reviewNotes: statusNotes
-            });
-
-            // Update local state
-            setRequest(prev => ({
-                ...prev,
-                status: newStatus,
-                reviewNotes: statusNotes
-            }));
-
-            setStatusModal(null);
-            setStatusNotes('');
-
-            dispatch(addNotification({
-                type: 'success',
-                message: `Request status updated to ${newStatus}`
-            }));
-        } catch (err) {
-            console.error('Failed to update status:', err);
-            dispatch(addNotification({
-                type: 'error',
-                message: `Failed to update status: ${err.message}`
-            }));
-        } finally {
-            setUpdatingStatus(false);
-        }
-    };
-
-    const formatDate = (dateString) => {
-        return new Date(dateString).toLocaleDateString('en-US', {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric'
-        });
-    };
-
-    const formatTime = (dateString) => {
-        return new Date(dateString).toLocaleTimeString('en-US', {
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: true
-        });
-    };
-
-    // Convert budget from USD ($) to GHS if needed (for old database entries)
-    const formatBudget = (budget) => {
-        if (!budget) return '�';
-        // Replace $ with GHS for display
-        return budget.replace(/\$/g, 'GHS ');
-    };
-
-    if (loading) {
-        return (
-            <AdminLayout>
-                <div className="flex items-center justify-center min-h-screen">
-                    <div className="text-center">
-                        <Loader className="w-12 h-12 text-blue-600 animate-spin mx-auto mb-4" />
-                        <p className="text-gray-600 text-sm">Loading request details...</p>
-                    </div>
-                </div>
-            </AdminLayout>
-        );
+  const loadPayments = useCallback(async (req) => {
+    setPaymentState('loading');
+    try {
+      // Narrow by the client's email on the server, then match the project title here (C-072).
+      const response = await paymentService.getTransactions({ search: req.email, limit: 100 });
+      const rows = Array.isArray(response?.data?.data) ? response.data.data : [];
+      setPayments(paymentsForRequest(rows, req));
+      setPaymentState('done');
+    } catch {
+      setPaymentState('error');
     }
+  }, []);
 
-    if (error) {
-        return (
-            <AdminLayout>
-                <div className="max-w-2xl mx-auto px-4 py-4">
-                    <button
-                        onClick={() => navigate('/admin/project-requests')}
-                        className="flex items-center gap-2 text-blue-600 hover:text-blue-800 text-sm font-medium mb-4"
-                    >
-                        <ArrowLeft size={16} />
-                        Back
-                    </button>
-                    <div className="bg-white border border-gray-200 rounded p-4 flex items-start gap-3">
-                        <AlertCircle className="text-red-600 flex-shrink-0 mt-0.5" size={20} />
-                        <div>
-                            <h2 className="font-semibold text-gray-900 text-sm mb-1">Error Loading Request</h2>
-                            <p className="text-gray-700 text-xs">{error}</p>
-                        </div>
-                    </div>
-                </div>
-            </AdminLayout>
-        );
+  const load = useCallback(async () => {
+    setLoadError(null);
+    setLoading(true);
+    try {
+      const response = await projectRequestService.getProjectRequestById(id);
+      setRequest(response || null);
+      if (response) loadPayments(response);
+    } catch (err) {
+      if (err?.response?.status === 404) setRequest(null);
+      else setLoadError(err);
+    } finally {
+      setLoading(false);
     }
+  }, [id, loadPayments]);
 
-    if (!request) {
-        return (
-            <AdminLayout>
-                <div className="max-w-2xl mx-auto px-4 py-4">
-                    <button
-                        onClick={() => navigate('/admin/project-requests')}
-                        className="flex items-center gap-2 text-blue-600 hover:text-blue-800 text-sm font-medium mb-4"
-                    >
-                        <ArrowLeft size={16} />
-                        Back
-                    </button>
-                    <div className="bg-white border border-gray-200 rounded p-4 flex items-start gap-3">
-                        <AlertCircle className="text-yellow-600 flex-shrink-0 mt-0.5" size={20} />
-                        <div>
-                            <h2 className="font-semibold text-gray-900 text-sm mb-1">Request Not Found</h2>
-                            <p className="text-gray-700 text-xs">The project request you're looking for doesn't exist or has been deleted.</p>
-                        </div>
-                    </div>
-                </div>
-            </AdminLayout>
-        );
+  useEffect(() => { load(); }, [load]);
+
+  const denied = () => checkPermissionAndShowError(userPermissions, userRole, 'projects', dispatch, 'Software Projects', 'Software');
+
+  const confirmReview = async (notes) => {
+    setSaving(true);
+    try {
+      const updated = await projectRequestService.updateProjectRequestStatus(id, { status: review, reviewNotes: notes });
+      setRequest((prev) => ({ ...prev, ...(updated || {}), status: review, reviewNotes: notes, reviewedAt: updated?.reviewedAt || new Date().toISOString() }));
+      setReview(null);
+      dispatch(addNotification({ type: 'success', message: `Request ${review === 'approved' ? 'approved' : 'rejected'}` }));
+    } catch (err) {
+      dispatch(addNotification({ type: 'error', message: `Couldn't update the request: ${err.message}` }));
+    } finally {
+      setSaving(false);
     }
+  };
 
+  const remove = () => {
+    if (!canManage) { denied(); return; }
+    dispatch(openConfirmDialog({
+      title: 'Delete project request',
+      message: `Delete "${request.projectTitle}" from ${request.fullName}? This can't be undone.`,
+      isDangerous: true,
+      onConfirm: async () => {
+        try {
+          await projectRequestService.deleteProjectRequest(id);
+          dispatch(addNotification({ type: 'success', message: 'Request deleted' }));
+          navigate('/admin/project-requests');
+        } catch (err) {
+          dispatch(addNotification({ type: 'error', message: `Couldn't delete the request: ${err.message}` }));
+        }
+      },
+    }));
+  };
+
+  const back = (
+    <Link to="/admin/project-requests" className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm text-gray-700 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:text-[#004fa2] outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/30 transition-colors">
+      <ArrowLeft size={15} aria-hidden="true" /> All requests
+    </Link>
+  );
+
+  if (loading) return <AdminLayout><div className="max-w-[1480px] space-y-5">{back}<DelayedSkeleton><SkeletonDetail /></DelayedSkeleton></div></AdminLayout>;
+  if (loadError) return <AdminLayout><div className="max-w-[1480px] space-y-5">{back}<div className="bg-white rounded-3xl"><ErrorState error={loadError} onRetry={load} /></div></div></AdminLayout>;
+  if (!request) {
     return (
-        <AdminLayout>
-            <div className="max-w-7xl mx-auto px-4 py-6 pb-8">
-                {/* HEADER */}
-                <div className="flex items-center justify-between gap-4 mb-6">
-                    <button
-                        onClick={() => navigate('/admin/project-requests')}
-                        className="flex items-center gap-2 text-blue-600 hover:text-blue-800 text-sm font-medium transition-colors"
-                    >
-                        <ArrowLeft size={16} />
-                        Back to Requests
-                    </button>
-                    <h1 className="text-2xl font-bold text-gray-900">Project Request Details</h1>
-                    <div className="w-32" />
-                </div>
-
-                {/* TWO-COLUMN LAYOUT */}
-                <div className="grid grid-cols-3 gap-6">
-                    {/* LEFT COLUMN - 60% (2/3) */}
-                    <div className="col-span-2 space-y-6">
-                        {/* APPLICANT CARD */}
-                        <div className="bg-white border border-gray-100 rounded-lg shadow-md hover:shadow-lg transition-shadow duration-200 hover:-translate-y-0.5">
-                            {/* Header Section */}
-                            <div className="px-6 py-5 flex items-start justify-between gap-4 border-b border-gray-300">
-                                <div className="flex-1 min-w-0">
-                                    <h2 className="text-2xl font-bold text-gray-900">{request.fullName}</h2>
-                                    <a 
-                                        href={`mailto:${request.email}`} 
-                                        className="text-base text-blue-600 hover:text-blue-800 font-medium mt-2 block"
-                                    >
-                                        {request.email}
-                                    </a>
-                                </div>
-                                <div className="flex-shrink-0">
-                                    <StatusBadge status={request.status} />
-                                </div>
-                            </div>
-
-                            {/* Contact Info Section */}
-                            <div className="px-6 py-5">
-                                <div className="grid grid-cols-3 gap-0 divide-x divide-gray-300">
-                                    {/* Phone */}
-                                    <div className="pr-6">
-                                        <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2">Phone</p>
-                                        <a href={`tel:${request.phone}`} className="text-sm text-blue-600 hover:text-blue-800 font-medium block break-all">
-                                            {request.phone}
-                                        </a>
-                                    </div>
-
-                                    {/* Project Type */}
-                                    <div className="px-6">
-                                        <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2">Project Type</p>
-                                        <p className="text-sm text-gray-900 font-medium capitalize">{request.projectType}</p>
-                                    </div>
-
-                                    {/* Package Type */}
-                                    <div className="pl-6">
-                                        <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2">Package Type</p>
-                                        <p className="text-sm text-gray-900 font-medium capitalize">{request.packageType?.replace('-', ' ')}</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* PROJECT DESCRIPTION */}
-                        <div className="bg-white border border-gray-100 rounded-lg p-6 shadow-md hover:shadow-lg transition-shadow duration-200 hover:-translate-y-0.5">
-                            <h3 className="text-sm font-bold text-gray-900 uppercase tracking-wide mb-4 pb-3 border-b border-gray-100">
-                                Project Overview
-                            </h3>
-                            
-                            <div className="space-y-4">
-                                <div>
-                                    <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2">Project Title</p>
-                                    <p className="text-base font-semibold text-gray-900">{request.projectTitle}</p>
-                                </div>
-                                
-                                <div>
-                                    <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2">Description</p>
-                                    <div className="text-sm text-gray-700 leading-relaxed bg-gray-50 p-3 rounded border border-gray-100 break-words whitespace-normal max-w-full overflow-hidden">
-                                        {request.description}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* PROJECT DETAILS */}
-                        <div className="bg-white border border-gray-100 rounded-lg p-6 shadow-md hover:shadow-lg transition-shadow duration-200 hover:-translate-y-0.5">
-                            <h3 className="text-sm font-bold text-gray-900 uppercase tracking-wide mb-4 pb-3 border-b border-gray-100">
-                                Project Details
-                            </h3>
-
-                            <div className="space-y-4">
-                                {/* Budget and Timeline */}
-                                <div className="grid grid-cols-2 gap-4">
-                                    {request.budget && (
-                                        <div>
-                                            <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2">Budget</p>
-                                            <p className="text-base text-gray-900 font-semibold">{formatBudget(request.budget)}</p>
-                                        </div>
-                                    )}
-                                    {request.timeline && (
-                                        <div>
-                                            <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2">Timeline</p>
-                                            <p className="text-base text-gray-900 font-semibold">{request.timeline}</p>
-                                        </div>
-                                    )}
-                                </div>
-
-                                {/* Technologies */}
-                                {request.technologies && request.technologies.length > 0 && (
-                                    <div>
-                                        <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-3">Technologies</p>
-                                        <div className="flex flex-wrap gap-2">
-                                            {request.technologies.map((tech, idx) => (
-                                                <span key={idx} className="inline-block px-3 py-1.5 bg-gray-100 text-gray-700 rounded text-xs font-medium">
-                                                    {tech}
-                                                </span>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-
-                                {/* Additional Notes */}
-                                {request.additionalNotes && (
-                                    <div>
-                                        <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2">Additional Notes</p>
-                                        <div className="text-sm text-gray-700 leading-relaxed bg-gray-50 p-3 rounded border border-gray-100 break-words whitespace-normal max-w-full overflow-hidden">
-                                            {request.additionalNotes}
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* RIGHT SIDEBAR - 40% (1/3) */}
-                    <div className="col-span-1 space-y-6">
-                        {/* ACTION BUTTONS */}
-                        <div className="space-y-3">
-                            {request.status !== 'approved' && (
-                                <button
-                                    onClick={() => {
-                                        if (isSuperAdminUser || hasProjectsPermission) {
-                                            setStatusModal('approved');
-                                        } else {
-                                            checkPermissionAndShowError(
-                                                userPermissions,
-                                                userRole,
-                                                'projects',
-                                                dispatch,
-                                                'Software Projects',
-                                                'Software'
-                                            );
-                                        }
-                                    }}
-                                    disabled={!isSuperAdminUser && !hasProjectsPermission}
-                                    className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-green-600 text-white text-sm font-semibold rounded-lg hover:bg-green-700 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                                >
-                                    <Check size={16} />
-                                    Approve
-                                </button>
-                            )}
-                            {request.status !== 'rejected' && (
-                                <button
-                                    onClick={() => {
-                                        if (isSuperAdminUser || hasProjectsPermission) {
-                                            setStatusModal('rejected');
-                                        } else {
-                                            checkPermissionAndShowError(
-                                                userPermissions,
-                                                userRole,
-                                                'projects',
-                                                dispatch,
-                                                'Software Projects',
-                                                'Software'
-                                            );
-                                        }
-                                    }}
-                                    disabled={!isSuperAdminUser && !hasProjectsPermission}
-                                    className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-red-600 text-white text-sm font-semibold rounded-lg hover:bg-red-700 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                                >
-                                    <X size={16} />
-                                    Reject
-                                </button>
-                            )}
-                            <button
-                                onClick={handleDelete}
-                                disabled={!isSuperAdminUser && !hasProjectsPermission}
-                                className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gray-200 text-gray-700 text-sm font-semibold rounded-lg hover:bg-gray-300 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                                <Trash2 size={16} />
-                                Delete
-                            </button>
-                        </div>
-
-                        {/* REQUEST INFO CARD */}
-                        <div className="bg-white border border-gray-100 rounded-lg p-6 shadow-md hover:shadow-lg transition-shadow duration-200 hover:-translate-y-0.5">
-                            <h3 className="text-sm font-bold text-gray-900 uppercase tracking-wide mb-4 pb-3 border-b border-gray-100">
-                                Request Info
-                            </h3>
-
-                            <div className="space-y-4">
-                                <div>
-                                    <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1">Request ID</p>
-                                    <p className="text-sm text-gray-900 font-mono bg-gray-50 px-2 py-1.5 rounded border border-gray-100 break-all">
-                                        {request.id}
-                                    </p>
-                                </div>
-
-                                <div>
-                                    <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2">Status</p>
-                                    <StatusBadge status={request.status} />
-                                </div>
-
-                                <div>
-                                    <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1">Package Type</p>
-                                    <p className="text-sm text-gray-900 font-medium capitalize">{request.packageType?.replace('-', ' ')}</p>
-                                </div>
-
-                                <div>
-                                    <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1">Budget</p>
-                                    <p className="text-sm text-gray-900 font-semibold">{formatBudget(request.budget)}</p>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* TIMELINE CARD */}
-                        <div className="bg-white border border-gray-100 rounded-lg p-6 shadow-md hover:shadow-lg transition-shadow duration-200 hover:-translate-y-0.5">
-                            <h3 className="text-sm font-bold text-gray-900 uppercase tracking-wide mb-4 pb-3 border-b border-gray-100">
-                                Timeline
-                            </h3>
-
-                            <div className="space-y-4">
-                                <div>
-                                    <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1">Submitted</p>
-                                    <p className="text-sm text-gray-900 font-medium">{formatDate(request.createdAt)}</p>
-                                    <p className="text-xs text-gray-600">{formatTime(request.createdAt)}</p>
-                                </div>
-
-                                {request.updatedAt && (
-                                    <div className="pt-3 border-t border-gray-100">
-                                        <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1">Last Updated</p>
-                                        <p className="text-sm text-gray-900 font-medium">{formatDate(request.updatedAt)}</p>
-                                        <p className="text-xs text-gray-600">{formatTime(request.updatedAt)}</p>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                        {/* PAYMENT INFORMATION CARD */}
-                        {payment && (
-                            <div className="bg-white border border-gray-100 rounded-lg p-6 shadow-md hover:shadow-lg transition-shadow duration-200 hover:-translate-y-0.5">
-                                <div className="flex items-center gap-2 mb-4 pb-3 border-b border-gray-100">
-                                    <CreditCard size={16} className="text-blue-600" />
-                                    <h3 className="text-sm font-bold text-gray-900 uppercase tracking-wide">
-                                        Payment Information
-                                    </h3>
-                                </div>
-
-                                <div className="space-y-4">
-                                    {/* Payment Reference */}
-                                    <div>
-                                        <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1">Reference</p>
-                                        <p className="text-xs text-gray-900 font-mono bg-gray-50 px-2 py-1.5 rounded border border-gray-100 break-all">
-                                            {payment.reference}
-                                        </p>
-                                    </div>
-
-                                    {/* Payment Status */}
-                                    <div>
-                                        <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2">Status</p>
-                                        <span className={`inline-block px-2.5 py-1 rounded text-xs font-semibold uppercase ${
-                                            payment.status === 'completed' ? 'bg-green-100 text-green-700' :
-                                            payment.status === 'pending' ? 'bg-yellow-100 text-yellow-700' :
-                                            payment.status === 'refunded' ? 'bg-purple-100 text-purple-700' :
-                                            'bg-red-100 text-red-700'
-                                        }`}>
-                                            {payment.status}
-                                        </span>
-                                    </div>
-
-                                    {/* Payment Phase */}
-                                    {payment.paymentPhase && (
-                                        <div>
-                                            <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1">Payment Phase</p>
-                                            <p className="text-sm text-gray-900 font-medium capitalize">{payment.paymentPhase}</p>
-                                        </div>
-                                    )}
-
-                                    {/* Amount Breakdown */}
-                                    <div className="pt-3 border-t border-gray-100">
-                                        <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-3">Amount Breakdown</p>
-                                        
-                                        {/* Deposit Amount */}
-                                        {payment.depositAmount !== null && payment.depositAmount !== undefined && (
-                                            <div className="flex justify-between items-center mb-2">
-                                                <span className="text-sm text-gray-600">Deposit Paid</span>
-                                                <span className="text-sm font-bold text-green-600">
-                                                    {payment.currency} {payment.depositAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                                </span>
-                                            </div>
-                                        )}
-
-                                        {/* Processing Fee */}
-                                        {payment.processingFee !== null && payment.processingFee !== undefined && (
-                                            <div className="flex justify-between items-center mb-2">
-                                                <span className="text-xs text-gray-500">Processing Fee</span>
-                                                <span className="text-xs text-gray-500">
-                                                    {payment.currency} {payment.processingFee.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                                </span>
-                                            </div>
-                                        )}
-
-                                        {/* Total Paid */}
-                                        <div className="flex justify-between items-center mb-2 pt-2 border-t border-gray-100">
-                                            <span className="text-sm font-semibold text-gray-900">Total Paid</span>
-                                            <span className="text-sm font-bold text-gray-900">
-                                                {payment.currency} {payment.amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                            </span>
-                                        </div>
-
-                                        {/* Balance Due */}
-                                        {payment.balanceDue !== null && payment.balanceDue !== undefined && payment.balanceDue > 0 && (
-                                            <div className="flex justify-between items-center mt-3 pt-3 border-t border-gray-100">
-                                                <span className="text-sm font-semibold text-orange-700">Balance Due</span>
-                                                <span className="text-sm font-bold text-orange-600">
-                                                    {payment.currency} {payment.balanceDue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                                </span>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {/* Payment Method */}
-                                    {payment.paymentMethod && (
-                                        <div className="pt-3 border-t border-gray-100">
-                                            <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1">Payment Method</p>
-                                            <p className="text-sm text-gray-900 font-medium capitalize">{payment.paymentMethod.replace('_', ' ')}</p>
-                                        </div>
-                                    )}
-
-                                    {/* Payment Date */}
-                                    {payment.paidAt && (
-                                        <div>
-                                            <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1">Paid On</p>
-                                            <p className="text-sm text-gray-900 font-medium">{new Date(payment.paidAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-                        )}
-
-                        {/* Loading Payment */}
-                        {paymentLoading && (
-                            <div className="bg-white border border-gray-100 rounded-lg p-6 shadow-md">
-                                <div className="flex items-center justify-center gap-2 text-gray-500">
-                                    <Loader size={16} className="animate-spin" />
-                                    <span className="text-sm">Loading payment info...</span>
-                                </div>
-                            </div>
-                        )}
-
-                    </div>
-                </div>
-
-                {/* Status Update Modal */}
-                {statusModal && (
-                    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-                        <div className="bg-white rounded-lg shadow-xl max-w-md w-full">
-                            {/* Modal Header */}
-                            <div className={`${statusModal === 'approved' ? 'bg-green-600' : 'bg-red-600'} text-white px-6 py-4 flex items-center justify-between`}>
-                                <h3 className="text-base font-bold">
-                                    {statusModal === 'approved' ? 'Approve Request' : 'Reject Request'}
-                                </h3>
-                                <button onClick={() => setStatusModal(null)} className="text-white hover:bg-white/20 p-1 rounded transition-colors">
-                                    <X size={18} />
-                                </button>
-                            </div>
-
-                            {/* Modal Content */}
-                            <div className="p-6 space-y-4">
-                                {/* Status Info */}
-                                <div className={`${statusModal === 'approved' ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'} border rounded-lg p-3`}>
-                                    <p className={`text-sm font-medium ${statusModal === 'approved' ? 'text-green-900' : 'text-red-900'}`}>
-                                        {statusModal === 'approved' 
-                                            ? 'This request will be marked as Approved' 
-                                            : 'This request will be marked as Rejected'}
-                                    </p>
-                                </div>
-
-                                {/* Request Summary */}
-                                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-                                    <p className="text-xs text-gray-600 font-semibold uppercase tracking-wide mb-3">Request Summary</p>
-                                    <div className="space-y-3">
-                                        <div>
-                                            <p className="text-xs text-gray-600 uppercase font-semibold mb-1">Applicant</p>
-                                            <p className="text-sm text-gray-900 font-medium truncate">{request.fullName}</p>
-                                        </div>
-                                        <div>
-                                            <p className="text-xs text-gray-600 uppercase font-semibold mb-1">Project</p>
-                                            <p className="text-sm text-gray-900 font-medium line-clamp-1">{request.projectTitle}</p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Review Notes */}
-                                <div>
-                                    <label className="block text-sm font-semibold text-gray-900 mb-2">
-                                        {statusModal === 'approved' ? 'Approval Notes' : 'Rejection Reason'}
-                                    </label>
-                                    <textarea
-                                        value={statusNotes}
-                                        onChange={(e) => setStatusNotes(e.target.value)}
-                                        placeholder={statusModal === 'approved' 
-                                            ? "Add any notes about this approval..." 
-                                            : "Explain why this request is being rejected..."}
-                                        rows="4"
-                                        maxLength="300"
-                                        className="w-full px-3 py-2 text-sm bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none resize-none"
-                                    />
-                                    <p className="text-xs text-gray-500 mt-2">{statusNotes.length}/300 characters</p>
-                                </div>
-                            </div>
-
-                            {/* Modal Footer */}
-                            <div className="bg-gray-50 border-t border-gray-200 px-6 py-4 flex gap-3 justify-end rounded-b-lg">
-                                <button
-                                    onClick={() => setStatusModal(null)}
-                                    className="px-4 py-2 bg-white text-gray-700 text-sm font-semibold rounded-lg border border-gray-300 hover:bg-gray-100 transition-colors"
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    onClick={() => handleStatusUpdate(statusModal)}
-                                    disabled={updatingStatus}
-                                    className={`px-4 py-2 text-white text-sm font-semibold rounded-lg flex items-center gap-2 transition-colors ${
-                                        statusModal === 'approved'
-                                            ? 'bg-green-600 hover:bg-green-700 disabled:bg-green-400'
-                                            : 'bg-red-600 hover:bg-red-700 disabled:bg-red-400'
-                                    }`}
-                                >
-                                    {updatingStatus && <Loader size={14} className="animate-spin" />}
-                                    {statusModal === 'approved' ? 'Approve' : 'Reject'}
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                )}
-            </div>
-        </AdminLayout>
+      <AdminLayout>
+        <div className="max-w-[1480px] space-y-5">
+          {back}
+          <div className="bg-white rounded-3xl px-6 py-14 text-center">
+            <SearchX className="mx-auto text-gray-300" size={36} aria-hidden="true" />
+            <p className="mt-3 font-medium text-gray-900">Request not found</p>
+            <p className="text-sm text-gray-500 mt-1">It may have been deleted.</p>
+          </div>
+        </div>
+      </AdminLayout>
     );
+  }
+
+  const pkg = PACKAGE[request.packageType];
+  const payment = mainPayment(payments);
+  const paid = payment && ['completed', 'refunding', 'refunded'].includes(payment.status);
+  const { whole, cents } = splitMoney(payment?.amount || 0);
+  const reviewed = request.status !== 'pending';
+
+  const steps = [
+    { label: 'Request submitted', at: when(request.createdAt), done: true },
+    {
+      label: request.status === 'rejected' ? 'Rejected' : request.status === 'approved' ? 'Approved' : 'Waiting for review',
+      at: reviewed ? when(request.reviewedAt) : null,
+      done: reviewed,
+      tone: request.status === 'rejected' ? 'red' : 'blue',
+      note: request.reviewNotes,
+    },
+    { label: paid ? 'Deposit paid' : 'Deposit not paid yet', at: paid ? when(payment.paidAt) : null, done: !!paid },
+  ];
+
+  return (
+    <AdminLayout>
+      <PageIntro>
+        <div className="max-w-[1480px] pt-1 pb-6 space-y-5">
+          {back}
+          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <RequestStatusPill status={request.status} />
+                {pkg && <span className="text-sm text-gray-400">{pkg.label} package</span>}
+              </div>
+              <h1 className="mt-2 text-[30px] sm:text-[38px] leading-[1.15] font-medium text-gray-900 tracking-[-0.02em] break-words">{request.projectTitle}</h1>
+              <p className="mt-1 text-sm text-gray-500">From {request.fullName} · {when(request.createdAt)}</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {request.status !== 'rejected' && (
+                <button
+                  type="button"
+                  onClick={() => (canManage ? setReview('rejected') : denied())}
+                  disabled={!canManage}
+                  title={!canManage ? NO_ACCESS : undefined}
+                  className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-red-600 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:bg-red-50 outline-none focus-visible:ring-2 focus-visible:ring-red-300 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                >
+                  <X size={16} aria-hidden="true" /> Reject
+                </button>
+              )}
+              {request.status !== 'approved' && (
+                <button
+                  type="button"
+                  onClick={() => (canManage ? setReview('approved') : denied())}
+                  disabled={!canManage}
+                  title={!canManage ? NO_ACCESS : undefined}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#004fa2] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#003f82] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                >
+                  <Check size={16} aria-hidden="true" /> Approve
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={remove}
+                disabled={!canManage}
+                aria-label="Delete request"
+                title={!canManage ? NO_ACCESS : 'Delete request'}
+                className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-gray-500 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:text-red-600 hover:bg-red-50 outline-none focus-visible:ring-2 focus-visible:ring-red-300 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              >
+                <Trash2 size={16} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </PageIntro>
+
+      <div className="max-w-[1480px] grid grid-cols-1 lg:grid-cols-12 gap-5 pb-8">
+        {/* Left */}
+        <div className="lg:col-span-8 space-y-5">
+          <Card className="p-6">
+            <CardHeader title="Project brief" subtitle="What the client asked for" icon={FileText} />
+            <p className="whitespace-pre-line break-words text-[15px] leading-relaxed text-gray-700">{request.description || 'No description given.'}</p>
+
+            <div className="mt-6 grid grid-cols-2 xl:grid-cols-4 gap-3">
+              <Fact icon={MonitorSmartphone} label="Project type" value={pretty(request.projectType)} />
+              <Fact icon={Layers} label="Package" value={pkg?.label || pretty(request.packageType)} />
+              <Fact icon={Wallet} label="Budget" value={formatBudget(request.budget)} />
+              <Fact icon={CalendarClock} label="Timeline" value={request.timeline} />
+            </div>
+
+            {request.technologies?.length > 0 && (
+              <div className="mt-6">
+                <p className="flex items-center gap-1.5 text-xs text-gray-500"><Code2 size={13} aria-hidden="true" />Technologies</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {request.technologies.map((t) => (
+                    <span key={t} className="rounded-full border border-gray-200 px-3 py-1 text-sm text-gray-700">{t}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {request.additionalNotes && (
+              <div className="mt-6 rounded-2xl bg-gray-50 p-4">
+                <p className="text-xs text-gray-500">Additional notes</p>
+                <p className="mt-1.5 whitespace-pre-line break-words text-sm leading-relaxed text-gray-700">{request.additionalNotes}</p>
+              </div>
+            )}
+          </Card>
+
+          <Card className="p-6">
+            <CardHeader title="Progress" subtitle="Where this request is" icon={CheckCircle2} />
+            <ol className="relative">
+              {steps.map((s, i) => {
+                const red = s.tone === 'red' && s.done;
+                return (
+                  <li key={s.label} className="relative flex gap-4 pb-6 last:pb-0">
+                    {i < steps.length - 1 && <span className={`absolute left-[11px] top-7 bottom-1 w-px ${s.done ? 'bg-[#004fa2]/30' : 'bg-gray-200'}`} aria-hidden="true" />}
+                    <span className={`relative z-10 mt-0.5 w-6 h-6 shrink-0 rounded-full flex items-center justify-center ${
+                      red ? 'bg-red-50 text-red-600' : s.done ? 'bg-[#004fa2] text-white' : 'bg-gray-100 text-gray-300'
+                    }`}>
+                      {red ? <XCircle size={14} aria-hidden="true" /> : s.done ? <Check size={13} aria-hidden="true" /> : <Circle size={8} aria-hidden="true" />}
+                    </span>
+                    <div className="min-w-0">
+                      <p className={`text-sm font-medium ${s.done ? 'text-gray-900' : 'text-gray-400'}`}>{s.label}</p>
+                      {s.at && <p className="text-xs text-gray-400 mt-0.5">{s.at}</p>}
+                      {s.note && <p className="mt-2 rounded-2xl bg-gray-50 px-4 py-3 text-sm text-gray-700 whitespace-pre-line break-words">“{s.note}”</p>}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </Card>
+        </div>
+
+        {/* Right */}
+        <div className="lg:col-span-4 space-y-5">
+          <Card className="p-6">
+            <div className="flex items-center gap-4">
+              <Avatar name={request.fullName} size="lg" />
+              <div className="min-w-0">
+                <p className="text-xs text-gray-400">Client</p>
+                <p className="text-lg font-medium text-gray-900 truncate">{request.fullName}</p>
+              </div>
+            </div>
+            <ul className="mt-4 divide-y divide-gray-100">
+              <ContactRow icon={Mail} label="Email" value={request.email} href={`mailto:${request.email}`} />
+              {request.phone && <ContactRow icon={Phone} label="Phone" value={request.phone} href={`tel:${request.phone}`} />}
+              {request.company && <ContactRow icon={Building2} label="Company" value={request.company} />}
+            </ul>
+            <a
+              href={`mailto:${request.email}?subject=${encodeURIComponent(`Your project request: ${request.projectTitle}`)}`}
+              className="mt-4 flex items-center justify-center gap-2 rounded-full border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-700 hover:border-[#004fa2]/30 hover:text-[#004fa2] outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/30 transition-colors"
+            >
+              <Mail size={15} aria-hidden="true" /> Email client
+            </a>
+          </Card>
+
+          {/* Payment */}
+          {paymentState === 'loading' && <div className="h-56 rounded-3xl bg-white animate-pulse" aria-label="Loading payment" />}
+          {paymentState === 'error' && (
+            <Card className="p-6">
+              <CardHeader title="Payment" icon={CreditCard} />
+              <p className="text-sm text-gray-500">Couldn't load the payment.</p>
+              <button type="button" onClick={() => loadPayments(request)} className="mt-3 rounded-full border border-gray-200 px-4 py-2 text-sm text-gray-700 hover:text-[#004fa2] outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/30">Try again</button>
+            </Card>
+          )}
+          {paymentState === 'done' && !payment && (
+            <Card className="p-6">
+              <CardHeader title="Payment" icon={CreditCard} />
+              <p className="text-sm text-gray-500">No deposit has been paid for this request yet.</p>
+            </Card>
+          )}
+          {paymentState === 'done' && payment && (
+            <section className="rounded-3xl bg-[#004fa2] p-6 text-white">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-sm text-white/70">{paid ? 'Deposit paid' : PAY_STATUS[payment.status] || 'Payment'}</p>
+                <Link
+                  to={`/admin/payments/${payment.reference}`}
+                  aria-label="Open payment"
+                  title="Open payment"
+                  className="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center hover:bg-white/25 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/90"
+                >
+                  <ArrowUpRight size={16} aria-hidden="true" />
+                </Link>
+              </div>
+              <p className="mt-2 text-4xl font-medium tracking-tight tabular-nums">
+                <span className="text-xl text-white/60 mr-1">GHS</span>{whole}<span className="text-white/50">{cents}</span>
+              </p>
+              <p className="mt-1 text-xs text-white/60">Total {paid ? 'paid' : 'to pay'}, including the processing fee</p>
+
+              <dl className="mt-5 space-y-2 rounded-2xl bg-white/10 p-4 text-sm">
+                {payment.depositAmount != null && (
+                  <div className="flex justify-between gap-3"><dt className="text-white/70">Deposit</dt><dd className="tabular-nums">{money(payment.depositAmount)}</dd></div>
+                )}
+                {Number(payment.processingFee) > 0 && (
+                  <div className="flex justify-between gap-3"><dt className="text-white/70">Processing fee</dt><dd className="tabular-nums">{money(payment.processingFee)}</dd></div>
+                )}
+                {Number(payment.balanceDue) > 0 && (
+                  <div className="flex justify-between gap-3 border-t border-white/15 pt-2 font-medium"><dt>Balance due later</dt><dd className="tabular-nums">{money(payment.balanceDue)}</dd></div>
+                )}
+              </dl>
+
+              <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/70">
+                {payment.paymentMethod && <span>{METHOD[payment.paymentMethod] || pretty(payment.paymentMethod)}</span>}
+                {payment.paidAt && <span>{when(payment.paidAt)}</span>}
+                <span className="font-mono">{payment.reference}</span>
+              </div>
+              {payments.length > 1 && (
+                <p className="mt-3 text-xs text-white/60">{payments.length - 1} other payment attempt{payments.length > 2 ? 's' : ''} for this request.</p>
+              )}
+            </section>
+          )}
+
+          <Card className="p-6">
+            <CardHeader title="Request ID" subtitle={`Last updated ${when(request.updatedAt) || '—'}`} icon={FileText} />
+            <CopyId value={request.id} />
+          </Card>
+        </div>
+
+        <div className="lg:col-span-12">
+          <ActivityPanel entity="ProjectRequest" entityId={id} />
+        </div>
+      </div>
+
+      {review && (
+        <ReviewDialog request={request} decision={review} saving={saving} onCancel={() => setReview(null)} onConfirm={confirmReview} />
+      )}
+    </AdminLayout>
+  );
 };
 
 export default ProjectRequestDetailsPage;
-

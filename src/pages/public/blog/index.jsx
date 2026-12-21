@@ -1,14 +1,23 @@
-import React, { useState, useMemo, useEffect } from 'react';
+/**
+ * Public blog (C-079). Shows only real published articles from the API: no sample articles when
+ * the API is empty or down (empty state, or error with Try again).
+ * The featured story leads when nobody is searching or filtering; a search covers every article,
+ * the featured one included.
+ */
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import BlogHero from '../../../components/pages/blog/BlogHero';
 import FeaturedPost from '../../../components/pages/blog/FeaturedPost';
 import CategoryFilter from '../../../components/pages/blog/CategoryFilter';
 import BlogCard from '../../../components/pages/blog/BlogCard';
-import { articlesData } from '../../../data/articlesData';
-import blogService, { normalizeArticle } from '../../../services/blogService';
-import { Search, Loader2 } from 'lucide-react';
+import blogService from '../../../services/blogService';
 import NewsletterHero from '../../../components/pages/home/NewsletterHero';
 import HrContactSection from '../../../components/common/HrContactSection';
 import useSEO from '../../../hooks/useSEO';
+import { DataState, SkeletonCards } from '../../../components/states';
+import { blogCategories, byNewest, matchesSearch, pickFeatured } from '../../../utils/blogView';
+
+const PER_PAGE = 9;
 
 const BlogPage = () => {
   useSEO({
@@ -20,199 +29,117 @@ const BlogPage = () => {
 
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [activeCategory, setActiveCategory] = useState('all');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [currentPage, setCurrentPage] = useState(1);
-  const articlesPerPage = 6;
+  const [error, setError] = useState(null);
+  const [category, setCategory] = useState('all');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
 
-  // Load published articles from live backend API, falling back to mock data
-  useEffect(() => {
-    let isMounted = true;
-
-    const loadPublicArticles = async () => {
-      setLoading(true);
-      try {
-        const res = await blogService.getPublicArticles({ limit: 50 });
-        if (isMounted) {
-          if (res.data && res.data.length > 0) {
-            setArticles(res.data);
-          } else {
-            // Fallback to initial mock articles if database is currently empty
-            setArticles(articlesData.map(normalizeArticle));
-          }
-        }
-      } catch (err) {
-        console.warn('API unavailable, falling back to mock articles:', err);
-        if (isMounted) {
-          setArticles(articlesData.map(normalizeArticle));
-        }
-      } finally {
-        if (isMounted) setLoading(false);
-      }
-    };
-
-    loadPublicArticles();
-    return () => { isMounted = false; };
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await blogService.getPublicArticles({ limit: 100 });
+      setArticles(byNewest(res.data || []));
+    } catch (err) {
+      setError(err);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+  useEffect(() => { load(); }, [load]);
 
-  // Compute categories from active articles
-  const categories = useMemo(() => {
-    const set = new Set();
-    articles.forEach(a => {
-      if (a.category) set.add(a.category);
-    });
-    return ['all', ...Array.from(set)];
-  }, [articles]);
+  const categories = useMemo(() => blogCategories(articles), [articles]);
+  const featured = useMemo(() => pickFeatured(articles), [articles]);
+  const browsing = !search.trim() && category === 'all';
 
-  // Featured article is either explicitly marked as featured, or the newest article
-  const featuredArticle = useMemo(() => {
-    if (articles.length === 0) return null;
-    return articles.find(a => a.featured) || articles[0];
-  }, [articles]);
+  const list = useMemo(() => articles
+    .filter((a) => !browsing || a.id !== featured?.id)
+    .filter((a) => category === 'all' || a.category === category)
+    .filter((a) => matchesSearch(a, search)), [articles, browsing, featured, category, search]);
 
-  // Filter articles (excluding the hero featured article)
-  const filteredArticles = useMemo(() => {
-    let filtered = articles.filter(article => article.id !== featuredArticle?.id);
+  const pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
+  const shown = list.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+  const reset = () => { setSearch(''); setCategory('all'); setPage(1); };
 
-    // Category filter
-    if (activeCategory !== 'all') {
-      filtered = filtered.filter(article => article.category === activeCategory);
-    }
-
-    // Search filter
-    if (searchTerm.trim()) {
-      const searchLower = searchTerm.toLowerCase();
-      filtered = filtered.filter(article =>
-        article.title.toLowerCase().includes(searchLower) ||
-        article.excerpt.toLowerCase().includes(searchLower) ||
-        article.category.toLowerCase().includes(searchLower)
-      );
-    }
-
-    return filtered;
-  }, [articles, featuredArticle, activeCategory, searchTerm]);
-
-  // Pagination
-  const totalPages = Math.ceil(filteredArticles.length / articlesPerPage);
-  const startIndex = (currentPage - 1) * articlesPerPage;
-  const paginatedArticles = filteredArticles.slice(startIndex, startIndex + articlesPerPage);
+  const heading = search.trim()
+    ? `Results for "${search.trim()}"`
+    : category !== 'all' ? category : 'Latest articles';
+  const countText = browsing
+    ? `${articles.length} article${articles.length === 1 ? '' : 's'} in all`
+    : `${list.length} found`;
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Hero Section */}
-      <BlogHero />
+    <div className="min-h-screen bg-[#f6f8fb]">
+      <BlogHero search={search} onSearch={(v) => { setSearch(v); setPage(1); }} total={articles.length} />
 
-      {/* Featured Post */}
-      {featuredArticle && <FeaturedPost article={featuredArticle} />}
-
-      {/* Category Filter */}
-      <CategoryFilter
-        categories={categories}
-        activeCategory={activeCategory}
-        onCategoryChange={(category) => {
-          setActiveCategory(category);
-          setCurrentPage(1);
-        }}
-      />
-
-      {/* Blog Grid */}
-      <section className="py-12 sm:py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Results Header */}
-          <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h2 className="text-2xl sm:text-3xl font-bold text-gray-900">
-                {activeCategory === 'all' ? 'All Articles' : activeCategory}
-              </h2>
-              <p className="text-gray-600 mt-2">
-                {filteredArticles.length} {filteredArticles.length === 1 ? 'article' : 'articles'} found
-                {searchTerm && ` for "${searchTerm}"`}
-              </p>
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+        <DataState
+          loading={loading}
+          error={error}
+          isEmpty={articles.length === 0}
+          onRetry={load}
+          skeleton={<SkeletonCards count={6} withImage />}
+          empty={{ message: 'No articles yet. Check back soon.' }}
+        >
+          {browsing && featured && (
+            <div className="mb-14">
+              <FeaturedPost article={featured} />
             </div>
+          )}
 
-            {/* Quick Search */}
-            <div className="relative w-full sm:w-72">
-              <Search size={16} className="absolute left-3.5 top-1/2 transform -translate-y-1/2 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Search articles..."
-                value={searchTerm}
-                onChange={(e) => {
-                  setSearchTerm(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="w-full pl-9 pr-4 py-2 text-sm bg-white border border-gray-200 rounded-xl shadow-xs focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] outline-none transition-all"
-              />
+          {!(browsing && list.length === 0) && (<>
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">{heading}</h2>
+              <p className="mt-1 text-sm text-gray-500" aria-live="polite">{countText}</p>
             </div>
           </div>
-
-          {/* Loading state */}
-          {loading ? (
-            <div className="text-center py-20">
-              <Loader2 size={36} className="animate-spin text-[#004fa2] mx-auto mb-3" />
-              <p className="text-sm font-semibold text-gray-700">Loading latest articles...</p>
+          {categories.length > 1 && (
+            <div className="mt-5">
+              <CategoryFilter
+                categories={categories}
+                total={articles.length}
+                activeCategory={category}
+                onCategoryChange={(c) => { setCategory(c); setPage(1); }}
+              />
             </div>
-          ) : filteredArticles.length === 0 ? (
-            <div className="text-center py-16 bg-white rounded-2xl border border-gray-100 p-8">
-              <div className="text-gray-400 mb-4">
-                <Search size={48} className="mx-auto" />
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">No articles found</h3>
-              <p className="text-gray-600 text-sm">Try adjusting your search or category filter.</p>
-            </div>
-          ) : (
-            <>
-              {/* Articles Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-                {paginatedArticles.map((article) => (
-                  <BlogCard key={article.id} article={article} />
-                ))}
-              </div>
-
-              {/* Pagination */}
-              {totalPages > 1 && (
-                <div className="flex justify-center items-center gap-2 mt-12">
-                  <button
-                    onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-                    disabled={currentPage === 1}
-                    className="px-3 sm:px-4 py-2 text-sm border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 transition-colors"
-                  >
-                    <span className="hidden sm:inline">Previous</span>
-                    <span className="sm:hidden">Prev</span>
-                  </button>
-
-                  <div className="flex gap-1 sm:gap-2">
-                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                      const pageNum = i + 1;
-                      return (
-                        <button
-                          key={pageNum}
-                          onClick={() => setCurrentPage(pageNum)}
-                          className={`w-8 h-8 sm:w-10 sm:h-10 rounded-lg text-sm transition-colors ${
-                            currentPage === pageNum
-                              ? 'bg-[#004fa2] text-white'
-                              : 'border border-gray-300 hover:bg-gray-50'
-                          }`}
-                        >
-                          {pageNum}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <button
-                    onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-                    disabled={currentPage === totalPages}
-                    className="px-3 sm:px-4 py-2 text-sm border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 transition-colors"
-                  >
-                    Next
-                  </button>
-                </div>
-              )}
-            </>
           )}
-        </div>
-      </section>
+
+          <div className="mt-8">
+            {list.length === 0 ? (
+              <div className="rounded-3xl bg-white px-6 py-14 text-center ring-1 ring-gray-100">
+                <p className="font-medium text-gray-900">No articles match your search.</p>
+                {(
+                  <button type="button" onClick={reset} className="mt-4 rounded-full bg-[#004fa2] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#003f82] outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/40 focus-visible:ring-offset-2">
+                    Show all articles
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {shown.map((a) => <BlogCard key={a.id} article={a} />)}
+              </div>
+            )}
+          </div>
+
+          {pages > 1 && (
+            <nav aria-label="Article pages" className="mt-12 flex items-center justify-center gap-2">
+              <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1} aria-label="Previous page" className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-gray-700 ring-1 ring-gray-200 disabled:opacity-40 outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/40">
+                <ChevronLeft size={18} aria-hidden="true" />
+              </button>
+              {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
+                <button key={n} type="button" onClick={() => setPage(n)} aria-current={n === page ? 'page' : undefined} className={`h-10 min-w-10 rounded-full px-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/40 ${n === page ? 'bg-[#004fa2] text-white' : 'bg-white text-gray-700 ring-1 ring-gray-200'}`}>
+                  {n}
+                </button>
+              ))}
+              <button type="button" onClick={() => setPage((p) => Math.min(pages, p + 1))} disabled={page === pages} aria-label="Next page" className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-gray-700 ring-1 ring-gray-200 disabled:opacity-40 outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/40">
+                <ChevronRight size={18} aria-hidden="true" />
+              </button>
+            </nav>
+          )}
+          </>)}
+        </DataState>
+      </div>
 
       <HrContactSection />
       <NewsletterHero />

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Building2, Mail, Phone, User, Globe, MessageSquare, CheckCircle2, ArrowRight, ArrowLeft, AlertCircle, Loader } from 'lucide-react';
 import { PUBLIC_PARTNERSHIP_TYPES, PARTNERSHIP_INTERESTS } from '../../../data/partnershipsData';
@@ -22,6 +22,7 @@ const PartnershipApplicationPage = () => {
   const [currentStep, setCurrentStep] = useState(0);
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   const [formData, setFormData] = useState({
     // Organization Info
@@ -150,7 +151,10 @@ const PartnershipApplicationPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    // Only the last step may send, and only once per click (C-062).
+    if (currentStep !== steps.length - 1 || submittingRef.current) return;
     if (validateStep(currentStep)) {
+      submittingRef.current = true;
       setIsSubmitting(true);
       try {
         // Create FormData for file upload
@@ -201,6 +205,7 @@ const PartnershipApplicationPage = () => {
         }));
         console.error('Partnership application error:', error);
       } finally {
+        submittingRef.current = false;
         setIsSubmitting(false);
       }
     }
@@ -600,6 +605,7 @@ const PartnershipApplicationPage = () => {
 
             {currentStep < steps.length - 1 ? (
               <button
+                key="next"
                 type="button"
                 onClick={handleNext}
                 className="flex items-center justify-center gap-2 px-5 sm:px-6 py-2.5 sm:py-3 text-sm sm:text-base bg-[#004fa2] text-white rounded-lg font-semibold hover:bg-[#003a7a] transition-colors duration-200"
@@ -609,6 +615,7 @@ const PartnershipApplicationPage = () => {
               </button>
             ) : (
               <button
+                key="submit"
                 type="submit"
                 disabled={isSubmitting}
                 className={`flex items-center justify-center gap-2 px-5 sm:px-7 py-2.5 sm:py-3 text-sm sm:text-base rounded-lg font-semibold transition-colors duration-200 ${

@@ -35,6 +35,7 @@ import contentService from '../../../services/contentService';
 import { addNotification } from '../../../store/slices/uiSlice';
 import { useActivityLogger } from '../../../hooks/useActivityLogger';
 
+import { DelayedSkeleton, ErrorState, SkeletonForm } from '../../../components/states';
 const ICON_OPTIONS = [
     { value: 'Code2', label: 'Code / Development', icon: Code2 },
     { value: 'ServerCog', label: 'Server / Infrastructure', icon: ServerCog },
@@ -77,6 +78,8 @@ const ServiceFormPage = () => {
     const { logAction } = useActivityLogger();
     
     const [loading, setLoading] = useState(!!id);
+    
+    const [loadError, setLoadError] = useState(null);
     const [saving, setSaving] = useState(false);
     const [formData, setFormData] = useState({
         title: '',
@@ -93,6 +96,7 @@ const ServiceFormPage = () => {
     }, [id]);
 
     const fetchService = async () => {
+        setLoadError(null);
         try {
             setLoading(true);
             // contentService.getService already returns the service object directly
@@ -104,8 +108,8 @@ const ServiceFormPage = () => {
                 highlights: Array.isArray(service.highlights) ? service.highlights.join('\n') : ''
             });
         } catch (err) {
+            setLoadError(err);
             console.error('Error fetching service:', err);
-            setError('Failed to load service');
         } finally {
             setLoading(false);
         }
@@ -189,11 +193,8 @@ const ServiceFormPage = () => {
                 </div>
 
                 {/* Loading State */}
-                {loading && (
-                    <div className="bg-white rounded-xl border border-gray-200 p-12 flex items-center justify-center">
-                        <Loader className="animate-spin text-[#004fa2]" size={32} />
-                    </div>
-                )}
+                {loading && <DelayedSkeleton minHeight="min-h-[16rem]"><SkeletonForm /></DelayedSkeleton>}
+                {!loading && loadError && <ErrorState error={loadError} onRetry={() => fetchService()} />}
 
                 {/* Error Message */}
                 {error && (
@@ -203,7 +204,7 @@ const ServiceFormPage = () => {
                 )}
 
                 {/* Form */}
-                {!loading && (
+                {!loading && !loadError && (
                     <form onSubmit={handleSubmit} className="space-y-6">
                         <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm space-y-6">
                             {/* Title */}

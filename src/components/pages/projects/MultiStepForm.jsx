@@ -14,6 +14,7 @@ const MultiStepForm = ({ onSubmit }) => {
   const [step, setStep] = useState(1);
   const [error, setError] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [quoteRequested, setQuoteRequested] = useState(false); // C-066: custom budget -> quote, no payment
   const dispatch = useDispatch();
 
   const packageConfig = {
@@ -120,40 +121,35 @@ const MultiStepForm = ({ onSubmit }) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const validateStep = () => {
+  // Lists what the current step still needs, so the form can say why Next is not available.
+  const getMissingFields = () => {
+    const missing = [];
     if (step === 1) {
-      if (!formData.fullName.trim() || !formData.email.trim() || !formData.phone.trim() || !formData.company.trim()) {
-        return false;
-      }
-      const phoneValidation = validatePhoneNumber(formData.phone);
-      return phoneValidation.isValid;
+      if (!formData.fullName.trim()) missing.push('Full name');
+      if (!formData.email.trim()) missing.push('Email');
+      if (!formData.phone.trim()) missing.push('Phone number');
+      else if (!validatePhoneNumber(formData.phone).isValid) missing.push('A valid phone number');
+      if (!formData.company.trim()) missing.push('Company');
     }
     if (step === 2) {
-      if (!formData.projectTitle.trim() || !formData.description.trim() || !formData.projectType) {
-        return false;
+      if (!formData.projectTitle.trim()) missing.push('Project title');
+      if (!formData.description.trim()) missing.push('Project description');
+      if (!formData.projectType) missing.push('Project type');
+      if (!formData.budget) missing.push('Budget');
+      else if (formData.budget === 'custom' ? !formData.budgetCustom.trim() : !formData.exactBudgetAmount) {
+        missing.push(formData.budget === 'custom' ? 'Your custom budget' : 'Exact budget amount');
       }
-      const finalBudget = formData.budget === 'custom' ? formData.budgetCustom : formData.exactBudgetAmount;
-      if (!finalBudget || !finalBudget.toString().trim()) {
-        return false;
-      }
-      const finalTimeline = formData.timeline === 'custom' ? formData.timelineCustom : formData.timeline;
-      if (!finalTimeline || !finalTimeline.trim()) {
-        return false;
-      }
-      const technologiesArray = formData.technologies
-        .split(',')
-        .map(t => t.trim())
-        .filter(t => t.length > 0);
-      if (technologiesArray.length === 0) {
-        return false;
-      }
-      if (!formData.additionalNotes.trim()) {
-        return false;
-      }
-      return true;
+      if (!formData.timeline) missing.push('Timeline');
+      else if (formData.timeline === 'custom' && !formData.timelineCustom.trim()) missing.push('Your custom timeline');
+      const hasTechnology = formData.technologies.split(',').some((t) => t.trim().length > 0);
+      if (!hasTechnology) missing.push('Technologies');
+      if (!formData.additionalNotes.trim()) missing.push('Additional notes');
     }
-    return true;
+    return missing;
   };
+
+  const validateStep = () => getMissingFields().length === 0;
+  const missingFields = getMissingFields();
 
   const handleNext = () => {
     if (!validateStep()) return;
@@ -166,6 +162,8 @@ const MultiStepForm = ({ onSubmit }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    // Only the review step may send, and only once.
+    if (step !== totalSteps || isSubmitting) return;
     setIsSubmitting(true);
     setError(null);
 
@@ -203,6 +201,12 @@ const MultiStepForm = ({ onSubmit }) => {
         throw new Error('No project request ID received from server');
       }
       
+      // C-066: a custom budget has no amount to charge; the team sends a quote instead
+      if (formData.budget === 'custom') {
+        setQuoteRequested(true);
+        return;
+      }
+
       navigate(`/projects/payment/${projectRequestId}`, {
         state: {
           projectData: result,
@@ -227,6 +231,20 @@ const MultiStepForm = ({ onSubmit }) => {
       setIsSubmitting(false);
     }
   };
+
+  if (quoteRequested) {
+    return (
+      <div className="bg-white rounded-xl shadow-lg p-6 md:p-8 text-center" role="status">
+        <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-green-100 flex items-center justify-center">
+          <Check className="w-7 h-7 text-green-600" />
+        </div>
+        <h2 className="text-2xl font-bold text-gray-900 mb-2">Request received</h2>
+        <p className="text-gray-600 max-w-md mx-auto">
+          Thank you, {formData.fullName.split(' ')[0] || 'there'}. Our team will review your project and send you a quote at <strong>{formData.email}</strong>. No payment is needed now.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white rounded-xl shadow-lg p-6 md:p-8">
@@ -372,15 +390,20 @@ const MultiStepForm = ({ onSubmit }) => {
             <ChevronLeft className="w-4 h-4" /> Previous
           </button>
           {step < totalSteps ? (
-            <button type="button" onClick={handleNext} disabled={!validateStep() || isSubmitting} className="flex-1 px-6 py-3 bg-[#004fa2] text-white rounded-lg hover:bg-[#003d7a] disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-semibold flex items-center justify-center gap-2">
+            <button key="next" type="button" onClick={handleNext} disabled={!validateStep() || isSubmitting} className="flex-1 px-6 py-3 bg-[#004fa2] text-white rounded-lg hover:bg-[#003d7a] disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-semibold flex items-center justify-center gap-2">
               Next <ChevronRight className="w-4 h-4" />
             </button>
           ) : (
-            <button type="submit" disabled={isSubmitting} className="flex-1 px-6 py-3 bg-[#004fa2] text-white rounded-lg hover:bg-[#003d7a] disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-semibold flex items-center justify-center gap-2">
+            <button key="submit" type="submit" disabled={isSubmitting} className="flex-1 px-6 py-3 bg-[#004fa2] text-white rounded-lg hover:bg-[#003d7a] disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-semibold flex items-center justify-center gap-2">
               {isSubmitting ? 'Submitting...' : 'Submit Request'}
             </button>
           )}
         </div>
+        {step < totalSteps && missingFields.length > 0 && (
+          <p className="text-sm text-gray-600 text-right" role="status">
+            To continue, fill in: {missingFields.join(', ')}.
+          </p>
+        )}
       </form>
     </div>
   );

@@ -7,31 +7,22 @@
  * Permission: super_admin_only
  */
 
-import axios from 'axios';
+import mainApi from './api';
 
 // Activity Logs API base URL (different from main API)
-const ACTIVITY_LOGS_API_BASE = 'https://api.zyratechhub.com/api/admin/logs';
 
 /**
  * Get the authentication token
  */
-const getAuthToken = () => {
-    return localStorage.getItem('adminToken') || localStorage.getItem('token') || null;
-};
 
 /**
  * Create axios instance for activity logs API
  */
-const createApiClient = () => {
-    const token = getAuthToken();
-    return axios.create({
-        baseURL: ACTIVITY_LOGS_API_BASE,
-        headers: {
-            'Content-Type': 'application/json',
-            ...(token && { 'Authorization': `Bearer ${token}` })
-        }
-    });
-};
+const createApiClient = () => ({
+    // Goes through the main client, so the access token is restored and renewed from the
+    // httpOnly cookie like every other call (D-025)
+    get: (path, config) => mainApi.get(`/admin/logs${path === '/' ? '' : path}`, config),
+});
 
 /**
  * Transform backend log to match frontend format
@@ -44,8 +35,8 @@ const transformLog = (backendLog) => {
         user: {
             id: backendLog.userId || 'SYSTEM',
             name: backendLog.user?.name || 'System',
-            email: backendLog.user?.email || 'system@zyratechhub.com',
-            role: 'Admin',
+            email: backendLog.user?.email || null,
+            role: backendLog.user?.role || null,
             avatar: backendLog.user?.avatar || backendLog.user?.profilePicture || null
         },
         description: generateDescription(backendLog),
@@ -98,6 +89,7 @@ const mapActionToType = (action) => {
     const mapping = {
         'LOGIN': 'login',
         'LOGOUT': 'logout',
+        'LOGIN_FAILED': 'login_failed',
         'CHANGE_PASSWORD': 'password_reset',
         'UPDATE_USER': 'user_updated',
         'ACTIVATE_USER': 'user_created',
@@ -113,7 +105,12 @@ const mapActionToType = (action) => {
         'PAYMENT_REFUNDED': 'refund_processed',
         'UPDATE_SETTINGS': 'settings_changed'
     };
-    return mapping[action] || 'system';
+    if (mapping[action]) return mapping[action];
+    // Actions written by the automatic activity trail (e.g. CREATE_GALLERY_ALBUM)
+    if (/^CREATE_/.test(action)) return 'content_created';
+    if (/^UPDATE_/.test(action)) return 'content_updated';
+    if (/^DELETE_/.test(action)) return 'content_deleted';
+    return 'system';
 };
 
 /**
@@ -129,12 +126,26 @@ const getSeverityFromAction = (action) => {
 /**
  * Generate human-readable description from backend log
  */
+const PLAIN_ACTIONS = {
+    LOGIN: 'signed in',
+    LOGOUT: 'signed out',
+    LOGIN_FAILED: 'failed to sign in',
+    CHANGE_PASSWORD: 'changed their password',
+    UPDATE_PERMISSIONS: "changed an administrator's access",
+    DEACTIVATE_USER: 'deactivated an administrator',
+    ACTIVATE_USER: 'reactivated an administrator',
+};
+
 const generateDescription = (log) => {
     const user = log.user?.name || 'System';
+    if (PLAIN_ACTIONS[log.action]) return `${user} ${PLAIN_ACTIONS[log.action]}`;
+    const entity = (log.entity || '').replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
+    const verbs = { CREATE: 'created', UPDATE: 'edited', DELETE: 'deleted' };
+    const verb = verbs[String(log.action).split('_')[0]];
+    if (verb && entity) return `${user} ${verb} a ${entity}`;
+
     const action = log.action.toLowerCase().replace(/_/g, ' ');
-    const entity = log.entity || '';
-    
-    return `${user} performed ${action} on ${entity}`.trim();
+    return `${user} performed ${action} on ${log.entity || ''}`.trim();
 };
 
 const activityLogService = {
@@ -150,7 +161,9 @@ const activityLogService = {
                 limit: params.limit || 50,
                 ...(params.action && { action: params.action }),
                 ...(params.entity && { entity: params.entity }),
-                ...(params.userId && { userId: params.userId })
+                ...(params.userId && { userId: params.userId }),
+                ...(params.from && { from: params.from }),
+                ...(params.to && { to: params.to })
             };
             
             console.log('[activityLogService] Fetching logs from API:', queryParams);
@@ -175,6 +188,16 @@ const activityLogService = {
                 error: error.response?.data?.message || error.message
             };
         }
+    },
+
+    /**
+     * Who created / last edited one record, plus its full history (super admin only).
+     * Throws on failure so the caller can show the error state.
+     */
+    getRecordHistory: async (entity, entityId) => {
+        const api = createApiClient();
+        const response = await api.get(`/record/${encodeURIComponent(entity)}/${encodeURIComponent(entityId)}`);
+        return response.data?.data || { created: null, lastEdited: null, entries: [] };
     },
 
     getStats: async () => {

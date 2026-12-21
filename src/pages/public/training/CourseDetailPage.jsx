@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { coursePriceInfo, formatCourseDate } from '../../../utils/courseSchedule';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Clock, Users, Star, Award, Check, CheckCircle, Calendar, Briefcase, TrendingUp, UsersRound, Target, BookOpen } from 'lucide-react';
@@ -11,6 +12,8 @@ import trainingService from '../../../services/trainingService.js';
 import { normalizeImageUrl } from '../../../utils/imageUrl';
 import useSEO from '../../../hooks/useSEO';
 
+import { DelayedSkeleton, ErrorState } from '../../../components/states';
+import { FUNNEL_EVENTS, trackFunnel } from '../../../utils/funnelEvents';
 const CourseDetailPage = () => {
   const { courseId } = useParams();
   const navigate = useNavigate();
@@ -20,11 +23,19 @@ const CourseDetailPage = () => {
   // Fetch course from API only (no mock data)
   const [course, setCourse] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  // GA4 funnel (C-089): one 'view_course' when the course has loaded
+  useEffect(() => {
+    if (course?.title) trackFunnel(FUNNEL_EVENTS.viewCourse, { course_id: courseId, course_title: course.title });
+  }, [courseId, course?.title]);
 
   // Fetch course from live backend API
   useEffect(() => {
     let isMounted = true;
     const loadCourse = async () => {
+      setLoadError(null);
       try {
         const res = await trainingService.getCourse(courseId);
         const liveCourse = res?.course || res?.data || res;
@@ -41,11 +52,11 @@ const CourseDetailPage = () => {
             heroImage: normalizedImage || liveCourse.heroImage || null,
             programOverview: liveCourse.programOverview || liveCourse.description || prev?.programOverview,
             longDescription: liveCourse.longDescription || liveCourse.description || prev?.longDescription,
-            duration: liveCourse.duration || prev?.duration || '12 Weeks',
+            duration: liveCourse.duration || prev?.duration || '', // C-063: no made-up values
             format: liveCourse.format || prev?.format || 'Hybrid',
             certificate: liveCourse.certificate || prev?.certificate || 'Professional Certificate',
-            price: liveCourse.price || prev?.price || 'GHS 2,800',
-            deadline: liveCourse.deadline || prev?.deadline || 'Rolling Admissions',
+            price: liveCourse.price || prev?.price || '',
+            deadline: liveCourse.deadline || prev?.deadline || '',
             programmeObjectives: Array.isArray(liveCourse.programmeObjectives) && liveCourse.programmeObjectives.length > 0
               ? liveCourse.programmeObjectives
               : (prev?.programmeObjectives || []),
@@ -59,6 +70,7 @@ const CourseDetailPage = () => {
           }));
         }
       } catch (err) {
+        setLoadError(err);
         console.warn('Could not load course from live API, using fallback if available:', err);
       } finally {
         if (isMounted) setLoading(false);
@@ -67,7 +79,7 @@ const CourseDetailPage = () => {
 
     loadCourse();
     return () => { isMounted = false; };
-  }, [courseId]);
+  }, [courseId, reloadKey]);
 
   const heroImage = normalizeImageUrl(course?.image) || null;
   const parallaxImage1 = "/images/parallax9.webp";
@@ -78,17 +90,25 @@ const CourseDetailPage = () => {
   useSEO({
     title: course ? course.title : 'Course Details',
     description: course
-      ? `${course.title} - ${course.duration} training program at Zyra Tech Hub. ${course.tagline || 'Build practical skills for your tech career.'}`
+      ? `${course.title} - ${course.duration ? course.duration + " " : ""}training program at Zyra Tech Hub. ${course.tagline || 'Build practical skills for your tech career.'}`
       : 'Explore training course details at Zyra Tech Hub.',
     url: `/training/course/${courseId}`
   });
 
   if (loading) {
-    return (
-      <TrainingLayout>
-        <DetailPageSkeleton />
-      </TrainingLayout>
-    );
+      return (
+          <TrainingLayout>
+              <DelayedSkeleton><DetailPageSkeleton /></DelayedSkeleton>
+          </TrainingLayout>
+      );
+  }
+
+  if (loadError) {
+      return (
+          <TrainingLayout>
+              <ErrorState error={loadError} onRetry={() => { setLoadError(null); setLoading(true); setReloadKey((n) => n + 1); }} />
+          </TrainingLayout>
+      );
   }
 
   if (!course) {
@@ -111,6 +131,10 @@ const CourseDetailPage = () => {
   }
 
   const programmeObjectives = course.programmeObjectives || [];
+  // C-065: deadline, price with any discount, and the course's own cohorts
+  const applicationDeadline = formatCourseDate(course.applicationDeadline || course.deadline);
+  const priceInfo = coursePriceInfo(course);
+  const cohorts = Array.isArray(course.cohorts) ? course.cohorts : [];
 
   const pillars = [
     {
@@ -161,7 +185,8 @@ const CourseDetailPage = () => {
   const handleEnroll = () => {
     navigate(`/training/course/${course.id}/apply`, {
       state: {
-        courseTitle: course.title
+        courseTitle: course.title,
+        category: course.category
       }
     });
   };
@@ -234,6 +259,14 @@ const CourseDetailPage = () => {
                 <Clock size={16} className="text-[#004fa2] flex-shrink-0" />
                 <div className="text-xs sm:text-sm font-semibold text-gray-900">{course.duration}</div>
               </div>
+              {applicationDeadline && (
+                <div className="flex items-center gap-2 sm:gap-3">
+                  <Calendar size={16} className="text-[#004fa2] flex-shrink-0" />
+                  <div className="text-xs sm:text-sm font-semibold text-gray-900">
+                    <span className="font-normal text-gray-600">Apply by </span>{applicationDeadline}
+                  </div>
+                </div>
+              )}
               <div className="flex items-center gap-2 sm:gap-3">
                 <BookOpen size={16} className="text-[#004fa2] flex-shrink-0" />
                 <div className="text-xs sm:text-sm font-semibold text-gray-900">{course.format}</div>
@@ -248,12 +281,21 @@ const CourseDetailPage = () => {
               </div>
             </div>
 
-            <button
-              onClick={handleEnroll}
-              className="cta-btn px-6 sm:px-8 py-3 sm:py-4 rounded font-bold w-full sm:w-auto"
-            >
-              Enroll Now - {course.price}
-            </button>
+            <div className="flex flex-col items-stretch sm:items-end gap-1">
+              {priceInfo.percent > 0 && (
+                <div className="text-xs sm:text-sm text-right">
+                  <span className="inline-block px-2 py-0.5 mr-2 rounded-full bg-red-600 text-white font-bold">{priceInfo.percent}% off</span>
+                  <span className="text-gray-500 line-through mr-1">{priceInfo.was}</span>
+                  {priceInfo.endsAt && <span className="text-gray-600">until {formatCourseDate(priceInfo.endsAt)}</span>}
+                </div>
+              )}
+              <button
+                onClick={handleEnroll}
+                className="cta-btn px-6 sm:px-8 py-3 sm:py-4 rounded font-bold w-full sm:w-auto"
+              >
+                {priceInfo.pay ? `Enroll Now - ${priceInfo.pay}` : 'Enroll Now'}
+              </button>
+            </div>
           </div>
         </div>
       </section>
@@ -408,12 +450,13 @@ const CourseDetailPage = () => {
         </div>
       </section>
 
-      {/* Available Cohorts Section */}
+      {/* Available Cohorts Section (C-065: set per course by the admin) */}
+      {cohorts.length > 0 && (
       <section className="py-12 sm:py-16 bg-[#004fa2]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white mb-6">Available cohorts for 2026</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 md:gap-8">
-            {['January to April', 'April to July', 'July to October'].map((cohort, idx) => (
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white mb-6">Available cohorts</h2>
+          <div className={`grid grid-cols-1 ${cohorts.length >= 3 ? 'md:grid-cols-3' : cohorts.length === 2 ? 'md:grid-cols-2' : ''} gap-4 sm:gap-6 md:gap-8`}>
+            {cohorts.map((cohort, idx) => (
               <motion.div
                 key={cohort}
                 initial={{ opacity: 0, y: 40, scale: 0.95 }}
@@ -428,6 +471,7 @@ const CourseDetailPage = () => {
           </div>
         </div>
       </section>
+      )}
       {/* Parallax Divider Section */}
       <section
         className="hidden md:block relative md:h-96 md:bg-fixed bg-center bg-cover"
@@ -443,7 +487,7 @@ const CourseDetailPage = () => {
             Become part of a community shaping the future of technology. This is more than training—it's your launchpad to a tech career.
           </p>
           <p className="text-base sm:text-lg font-medium mb-8 sm:mb-10">
-            <span className="text-white/80">Deadline:</span> <span className="font-bold">{course.deadline || 'Rolling Admissions'}</span>
+            {applicationDeadline && (<><span className="text-white/80">Application deadline:</span> <span className="font-bold">{applicationDeadline}</span></>)}
           </p>
           <button
             onClick={handleEnroll}

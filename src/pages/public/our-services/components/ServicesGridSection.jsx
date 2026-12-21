@@ -9,6 +9,7 @@ import {
 import contentService from '../../../../services/contentService';
 import { containerVariants, itemVariants } from '../motionVariants';
 
+import { DelayedSkeleton, ErrorState, SkeletonCards } from '../../../../components/states';
 // Icon mapping - MUST match ServiceFormPage ICON_OPTIONS
 const ICON_MAP = {
   'Code2': Code2,
@@ -34,29 +35,41 @@ const ICON_MAP = {
 const ServicesGridSection = () => {
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     const fetchServices = async () => {
+      setLoadError(null);
       try {
         // Use public endpoint (no authentication required)
         const response = await contentService.getPublicServices();
         // getPublicServices already returns array directly
         setServices(Array.isArray(response) ? response : []);
       } catch (error) {
+        setLoadError(error);
         console.error("Failed to fetch services:", error);
       } finally {
         setLoading(false);
       }
     };
     fetchServices();
-  }, []);
+  }, [reloadKey]);
 
   if (loading) {
-    return (
-      <div className="py-20 flex justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#004fa2]"></div>
-      </div>
-    );
+      return (
+          <div className="max-w-7xl mx-auto px-4 py-10">
+              <DelayedSkeleton><SkeletonCards count={6} /></DelayedSkeleton>
+          </div>
+      );
+  }
+
+  if (loadError) {
+      return (
+          <div className="max-w-7xl mx-auto px-4 py-10">
+              <ErrorState error={loadError} onRetry={() => { setLoadError(null); setLoading(true); setReloadKey((n) => n + 1); }} />
+          </div>
+      );
   }
 
   const topServices = services.slice(0, 6);

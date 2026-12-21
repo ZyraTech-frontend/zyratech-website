@@ -13,6 +13,7 @@ import {
   createEmailAddress 
 } from '../../../../services/emailService';
 
+import { DelayedSkeleton, ErrorState, SkeletonList } from '../../../../components/states';
 const EMAIL_TYPES = [
   { value: 'admin', label: 'Admin', description: 'Administrative notifications and alerts' },
   { value: 'careers', label: 'Careers (HR)', description: 'Job applications and career opportunities' },
@@ -30,6 +31,7 @@ const EmailAddressesPage = () => {
   const dispatch = useDispatch();
   const { userPermissions, userRole } = useAuth();
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
   const [addresses, setAddresses] = useState([]);
   const [editingId, setEditingId] = useState(null);
   const [isCreating, setIsCreating] = useState(false);
@@ -53,6 +55,7 @@ const EmailAddressesPage = () => {
   }, [canManageSettings]);
 
   const loadAddresses = async () => {
+    setLoadError(null);
     try {
       const list = await getAllEmailAddresses();
       console.log('[EmailAddressesPage] Loaded addresses:', list);
@@ -64,6 +67,7 @@ const EmailAddressesPage = () => {
       });
       setAddresses(addressList);
     } catch (error) {
+      setLoadError(error);
       console.error('[EmailAddressesPage] Error loading addresses:', error);
       setAddresses([]);
       dispatch(addNotification({
@@ -243,11 +247,19 @@ const EmailAddressesPage = () => {
   }
 
   if (loading) {
-    return (
-      <AdminLayout>
-        <LoadingSpinner text="Loading email addresses..." />
-      </AdminLayout>
-    );
+      return (
+          <AdminLayout>
+              <DelayedSkeleton><SkeletonList /></DelayedSkeleton>
+          </AdminLayout>
+      );
+  }
+
+  if (loadError) {
+      return (
+          <AdminLayout>
+              <ErrorState error={loadError} onRetry={() => loadAddresses()} />
+          </AdminLayout>
+      );
   }
 
   return (

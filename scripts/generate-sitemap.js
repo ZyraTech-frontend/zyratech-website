@@ -10,13 +10,59 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 // Import data files
-import { articlesData } from '../src/data/articlesData.js';
-import { jobsData } from '../src/data/jobsData.js';
 import { trainingCourses } from '../src/data/trainingCourses.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DOMAIN = 'https://zyratechhub.com';
 const TODAY = new Date().toISOString().split('T')[0]; // YYYY-MM-DD format
+
+// Same default + env var as vite.config.js, so this script talks to whichever API that build is
+// actually pointed at (the staging API on a dev build, the live one on main/production) - C-080.
+const API_BASE_URL = readApiBaseUrl();
+
+function readApiBaseUrl() {
+  if (process.env.VITE_API_BASE_URL) return process.env.VITE_API_BASE_URL.trim();
+  try {
+    const envFile = fs.readFileSync(path.join(__dirname, '../.env'), 'utf-8');
+    const match = envFile.match(/^VITE_API_BASE_URL=(.*)$/m);
+    if (match && match[1].trim()) return match[1].trim();
+  } catch {
+    // no .env file in this environment - fall through to the default
+  }
+  return 'https://api.zyratechhub.com/api';
+}
+
+/**
+ * A best-effort GET against the API with a timeout. Returns null (never throws) on any failure -
+ * a slow or unreachable API at build time must not fail the whole site build; it just means the
+ * sitemap falls back to the static routes only, same as before this change.
+ */
+async function fetchJSON(urlPath) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    const res = await fetch(`${API_BASE_URL}${urlPath}`, { signal: controller.signal });
+    if (!res.ok) {
+      console.warn(`  (sitemap) ${urlPath} returned ${res.status} - skipping those routes`);
+      return null;
+    }
+    return await res.json();
+  } catch (error) {
+    console.warn(`  (sitemap) couldn't reach ${urlPath} (${error.message}) - skipping those routes`);
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+/** Handles the API's several response shapes ({data:[...]}, {data:{data:[...]}}, a bare array). */
+function extractList(payload) {
+  if (!payload) return [];
+  const data = payload.data !== undefined ? payload.data : payload;
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.data)) return data.data;
+  return [];
+}
 
 // Static routes with their priorities and change frequencies
 const staticRoutes = [
@@ -58,14 +104,20 @@ const generateTrainingCourseRoutes = () => {
 };
 
 /**
- * Generate individual blog post routes
+ * Blog articles (C-080): fetched from the API at build time, so the sitemap lists whatever is
+ * actually published instead of the old hard-coded sample articles (removed in C-079, which led
+ * nowhere) or nothing at all. GET /blog/articles is the public, published-only endpoint.
  */
-const generateBlogRoutes = () => {
-  return articlesData.map(article => ({
-    path: `/blog/${article.slug}`,
-    priority: 0.7,
-    changefreq: 'monthly'
-  }));
+const generateBlogRoutes = async () => {
+  const payload = await fetchJSON('/blog/articles?limit=100');
+  const articles = extractList(payload);
+  return articles
+    .filter((a) => a && a.slug)
+    .map((article) => ({
+      path: `/blog/${article.slug}`,
+      priority: 0.7,
+      changefreq: 'monthly'
+    }));
 };
 
 /**
@@ -85,21 +137,18 @@ const generateGalleryRoutes = () => {
 };
 
 /**
- * Generate job listing routes
+ * Job listing routes (C-080): fetched from the API at build time. GET /jobs is the public
+ * endpoint and only ever returns jobs visitors can see, so nothing here needs an extra status
+ * filter. Replaces the old hard-coded `jobsData` sample list, which `jobsData.js` confirms is no
+ * longer used anywhere else in the app.
  */
-const generateJobRoutes = () => {
+const generateJobRoutes = async () => {
+  const payload = await fetchJSON('/jobs?limit=100');
+  const jobs = extractList(payload);
   const routes = [];
-  jobsData.forEach(job => {
-    routes.push({
-      path: `/jobs/${job.id}`,
-      priority: 0.7,
-      changefreq: 'weekly'
-    });
-    routes.push({
-      path: `/jobs/${job.id}/apply`,
-      priority: 0.7,
-      changefreq: 'weekly'
-    });
+  jobs.filter((job) => job && job.id).forEach((job) => {
+    routes.push({ path: `/jobs/${job.id}`, priority: 0.7, changefreq: 'weekly' });
+    routes.push({ path: `/jobs/${job.id}/apply`, priority: 0.7, changefreq: 'weekly' });
   });
   return routes;
 };
@@ -119,14 +168,19 @@ const generateUrlEntry = (route) => {
 /**
  * Generate complete sitemap
  */
-const generateSitemap = () => {
+const generateSitemap = async () => {
   // Combine all routes
+  const [blogRoutes, jobRoutes] = await Promise.all([
+    generateBlogRoutes(),
+    generateJobRoutes()
+  ]);
+
   const allRoutes = [
     ...staticRoutes,
     ...generateTrainingCourseRoutes(),
-    ...generateBlogRoutes(),
     ...generateGalleryRoutes(),
-    ...generateJobRoutes()
+    ...blogRoutes,
+    ...jobRoutes
   ];
 
   // Generate XML entries
@@ -144,8 +198,9 @@ ${urlEntries}
 /**
  * Main function - write sitemap to file
  */
-const main = () => {
-  const sitemap = generateSitemap();
+const main = async () => {
+  console.log(`  (sitemap) fetching articles and jobs from ${API_BASE_URL}`);
+  const sitemap = await generateSitemap();
   const outputPath = path.join(__dirname, '../public/sitemap.xml');
 
   try {

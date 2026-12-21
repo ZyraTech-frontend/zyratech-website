@@ -15,11 +15,12 @@ import useDetailPageData from '../../../hooks/useDetailPageData';
 import projectsService from '../../../services/projectsService';
 import useSEO from '../../../hooks/useSEO';
 
+import { DelayedSkeleton, ErrorState } from '../../../components/states';
 const ProjectDetailPage = () => {
   const { id } = useParams();
 
   // Fetch project data
-  const { data: project, loading, error } = useDetailPageData(
+  const { data: project, loading, error, retry } = useDetailPageData(
     projectsService.getProjectById,
     id
   );
@@ -57,14 +58,31 @@ const ProjectDetailPage = () => {
       <div className="min-h-screen bg-white">
         <Navbar />
         <div className="flex items-center justify-center py-32">
-          <DetailSkeleton variant="project" />
+          <DelayedSkeleton><DetailSkeleton variant="project" /></DelayedSkeleton>
         </div>
         <Footer />
       </div>
     );
   }
 
-  // Error State
+  // Error State (service problem) — kept apart from "not found" (five states)
+  if (error && error.response?.status !== 404) {
+    return (
+      <div className="min-h-screen bg-white">
+        <Navbar />
+        <div className="max-w-5xl mx-auto px-4 py-16">
+          <Link to="/projects" className="inline-flex items-center gap-2 text-[#004fa2] hover:text-[#003d7a] mb-8 font-semibold">
+            <ArrowLeft size={18} />
+            Back to Projects
+          </Link>
+          <ErrorState error={error} onRetry={retry} />
+        </div>
+        <Footer />
+      </div>
+    );
+  }
+
+  // Not found
   if (error || !normalizedProject) {
     return (
       <div className="min-h-screen bg-white">
@@ -76,7 +94,7 @@ const ProjectDetailPage = () => {
           </Link>
           <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
             <h2 className="font-bold text-red-900 mb-2 text-lg">Project Not Found</h2>
-            <p className="text-red-700 mb-4">{error || 'This project could not be loaded.'}</p>
+            <p className="text-red-700 mb-4">This project doesn’t exist or is no longer published.</p>
             <Link to="/projects" className="text-red-700 hover:text-red-900 font-semibold">
               Return to Projects
             </Link>

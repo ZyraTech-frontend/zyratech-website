@@ -383,31 +383,6 @@ const contentService = {
 
   // ===== QUALITY ASSURANCE PAGE (4 endpoints) =====
 
-  getQAHero: async () => {
-    const response = await api.get('/admin/content/items/section/qa-hero');
-    return response.data?.data || response.data;
-  },
-
-  getAllQAItems: async () => {
-    const response = await api.get('/admin/content/items/section/qa');
-    return response.data?.data || response.data;
-  },
-
-  createQAItem: async (data) => {
-    const response = await api.post('/admin/content/items', {
-      ...data,
-      section: 'qa'
-    });
-    return response.data?.data || response.data;
-  },
-
-  updateQAItem: async (id, data) => {
-    const response = await api.put(`/admin/content/items/${id}`, {
-      ...data,
-      section: 'qa'
-    });
-    return response.data?.data || response.data;
-  },
 
   // Backward compatible methods for pages using old names
   getWorkWithUs: async () => {
@@ -454,17 +429,17 @@ const contentService = {
     }
   },
 
+  // QA page (Q-002): the whole page is one content page, section 'qa'
+  // { hero, intro: { howItWorks, standards: { items } }, tools, features, faq }
   getQA: async () => {
-    const response = await api.get('/admin/content/items/section/qa');
-    return response.data?.data || response.data;
+    const response = await api.get('/admin/content/pages/qa');
+    const content = response.data?.data?.content;
+    return content && typeof content === 'object' ? content : {};
   },
 
-  updateQA: async (section, data) => {
-    const response = await api.put(`/admin/content/items`, {
-      ...data,
-      section: 'qa'
-    });
-    return response.data?.data || response.data;
+  saveQA: async (content) => {
+    const response = await api.put('/admin/content/pages', { section: 'qa', content });
+    return response.data?.data?.content || content;
   },
 
   // ===== ABOUT QUOTE (MISSION + STATISTICS) =====
@@ -566,8 +541,9 @@ const contentService = {
 
   // PUBLIC: Get published QA page
   getPublicQA: async () => {
-    const response = await api.get('/content/items/qa');
-    return response.data?.data || response.data;
+    const response = await api.get('/content/pages/qa');
+    const content = response.data?.data?.content;
+    return content && typeof content === 'object' ? content : {};
   },
 
   // PUBLIC: Get published work with us
@@ -576,11 +552,6 @@ const contentService = {
     return response.data?.data || response.data;
   },
 
-  // PUBLIC: Get published impact
-  getPublicImpact: async () => {
-    const response = await api.get('/content/items/impact');
-    return response.data?.data || response.data;
-  },
 };
 
 export default contentService;

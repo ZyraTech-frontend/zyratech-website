@@ -6,7 +6,7 @@
 
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import authService from '../../services/authService';
-import { clearAuthStorage, storeAuthTokens, getStoredToken } from '../../services/api';
+import { clearAuthStorage, storeAuthTokens, getStoredToken, refreshAccessToken } from '../../services/api';
 import activityLogService from '../../services/activityLogService';
 import { normalizeAvatarUrl } from '../../utils/avatar';
 
@@ -116,9 +116,9 @@ export const verifySession = createAsyncThunk(
   'auth/verifySession',
   async (_, { rejectWithValue }) => {
     try {
-      const token = getStoredToken();
-      if (!token) {
-        return rejectWithValue('No token found');
+      // After a reload the access token is only in memory if renewed; restore it from the cookie (D-025)
+      if (!getStoredToken()) {
+        await refreshAccessToken();
       }
       const data = await authService.getCurrentUser();
       const rawUser = data.user || data;
@@ -212,6 +212,43 @@ export const verify2FACode = createAsyncThunk(
       return { user, token };
     } catch (err) {
       return rejectWithValue(err.userMessage || err.message || 'Invalid 2FA code. Please try again.');
+    }
+  }
+);
+
+// ─── Mandatory 2FA setup (forced at login for every admin, D-0??) ────
+export const generateTwoFactorSetup = createAsyncThunk(
+  'auth/generateTwoFactorSetup',
+  async (_, { rejectWithValue }) => {
+    try {
+      const data = await authService.generate2FA();
+      return { secret: data?.secret, qrCode: data?.qrCode };
+    } catch (err) {
+      return rejectWithValue(err.userMessage || err.message || 'Could not start two-factor setup. Please try again.');
+    }
+  }
+);
+
+export const enableTwoFactor = createAsyncThunk(
+  'auth/enableTwoFactor',
+  async (code, { getState, rejectWithValue }) => {
+    try {
+      const result = await authService.enable2FA(code);
+      const { auth } = getState();
+      const updatedUser = { ...auth.user, twoFactorEnabled: true, ...(result?.user || result || {}) };
+      localStorage.setItem('user', JSON.stringify(updatedUser));
+
+      activityLogService.logAction({
+        user: updatedUser,
+        type: 'settings_changed',
+        severity: 'info',
+        description: `${updatedUser.name || updatedUser.email} turned on two-factor sign-in`,
+        details: { settingCategory: 'Two-factor sign-in' }
+      });
+
+      return { user: updatedUser };
+    } catch (err) {
+      return rejectWithValue(err.userMessage || err.message || 'That code didn\'t match. Check your authenticator app and try again.');
     }
   }
 );
@@ -384,15 +421,19 @@ const authSlice = createSlice({
   name: 'auth',
   initialState: {
     user: getInitialUser(),
-    token: getStoredToken(),
+    token: null, // access token lives in services/api.js memory (D-025)
     loading: false,
     error: null,
-    isAuthenticated: !!getStoredToken(),
+    // A remembered user means a session may exist; verifySession confirms it via the cookie
+    isAuthenticated: !!getInitialUser(),
     requires2FA: false,
     passwordChangeLoading: false,
     passwordChangeError: null,
     kycLoading: false,
     kycError: null,
+    twoFactorSetup: null, // { secret, qrCode } once generated
+    twoFactorSetupLoading: false,
+    twoFactorSetupError: null,
     sessions: [],
     sessionsLoading: false,
     sessionsError: null
@@ -402,6 +443,7 @@ const authSlice = createSlice({
       state.error = null;
       state.passwordChangeError = null;
       state.kycError = null;
+      state.twoFactorSetupError = null;
       state.sessionsError = null;
     },
     clearAuth: (state) => {
@@ -501,6 +543,33 @@ const authSlice = createSlice({
         state.kycError = action.payload;
       })
 
+      // Mandatory 2FA setup
+      .addCase(generateTwoFactorSetup.pending, (state) => {
+        state.twoFactorSetupLoading = true;
+        state.twoFactorSetupError = null;
+      })
+      .addCase(generateTwoFactorSetup.fulfilled, (state, action) => {
+        state.twoFactorSetupLoading = false;
+        state.twoFactorSetup = action.payload;
+      })
+      .addCase(generateTwoFactorSetup.rejected, (state, action) => {
+        state.twoFactorSetupLoading = false;
+        state.twoFactorSetupError = action.payload;
+      })
+      .addCase(enableTwoFactor.pending, (state) => {
+        state.twoFactorSetupLoading = true;
+        state.twoFactorSetupError = null;
+      })
+      .addCase(enableTwoFactor.fulfilled, (state, action) => {
+        state.twoFactorSetupLoading = false;
+        state.user = action.payload.user;
+        state.twoFactorSetup = null;
+      })
+      .addCase(enableTwoFactor.rejected, (state, action) => {
+        state.twoFactorSetupLoading = false;
+        state.twoFactorSetupError = action.payload;
+      })
+
       // Update Profile
       .addCase(updateUserProfile.fulfilled, (state, action) => {
         state.user = action.payload.user;
@@ -541,6 +610,8 @@ const authSlice = createSlice({
         state.passwordChangeError = null;
         state.kycError = null;
         state.requires2FA = false;
+        state.twoFactorSetup = null;
+        state.twoFactorSetupError = null;
         state.sessions = [];
       });
   }

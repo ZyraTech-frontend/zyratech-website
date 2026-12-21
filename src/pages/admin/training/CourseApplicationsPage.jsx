@@ -1,503 +1,300 @@
 /**
- * Course Applications Management Page
- * Standalone page for managing course enrollment applications
- * Now with backend-aware pagination for better scalability
+ * Course applications (admin) - C-085 redesign in the dashboard style.
+ * Loads GET /admin/enrollments page by page (the API allows 100 a page) so the numbers on top are
+ * for every application, not just the page on screen. The date is the API's `submittedAt`.
+ * Reads ?course=<title> and ?status=<pending|approved|rejected> so other screens can link here.
+ * Assignment (D-023) stays super-admin only. Five states: loading, empty, error, populated, offline.
  */
-
-import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
-import { useAuth } from '../../../hooks/useAuth';
+import { CheckCircle2, Eye, Mail, XCircle } from 'lucide-react';
 import { openConfirmDialog, addNotification } from '../../../store/slices/uiSlice';
-import trainingApplicationService from '../../../services/trainingApplicationService';
-import api from '../../../services/api';
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
+import { useAuth } from '../../../hooks/useAuth';
+import useAdminAccess from '../../../hooks/useAdminAccess';
+import api from '../../../services/api';
+import trainingApplicationService from '../../../services/trainingApplicationService';
+import AssignedTo from '../../../components/admin/assignment/AssignedTo';
+import BulkAssignBar from '../../../components/admin/assignment/BulkAssignBar';
 import RejectApplicationDialog from '../../../components/admin/training/RejectApplicationDialog';
+import { DataState, SkeletonTable } from '../../../components/states';
 import {
-    Users,
-    Search,
-    Filter,
-    Eye,
-    CheckCircle,
-    XCircle,
-    Clock,
-    ChevronLeft,
-    ChevronRight,
-    X,
-    Mail,
-    Phone,
-    BookOpen,
-    Calendar,
-    Loader
-} from 'lucide-react';
+  ActionsMenu, Avatar, Button, PageHeader, Pager, Pill, SearchInput, Select, StatRow, Tabs, Toolbar,
+} from '../../../components/admin/ui/AdminKit';
+import { APP_STATUS, appStats, matchesApplication, normalizeEnrollment } from '../../../utils/trainingAdmin';
+import { timeAgo } from '../../../utils/activityLogView';
 
-// Status configuration
-const STATUS_CONFIG = {
-    pending: { label: 'Pending Review', color: 'bg-amber-100 text-amber-700', icon: Clock },
-    approved: { label: 'Approved', color: 'bg-green-100 text-green-700', icon: CheckCircle },
-    in_progress: { label: 'In Progress', color: 'bg-blue-100 text-blue-700', icon: BookOpen },
-    completed: { label: 'Completed', color: 'bg-purple-100 text-purple-700', icon: CheckCircle },
-    rejected: { label: 'Rejected', color: 'bg-red-100 text-red-700', icon: XCircle }
-};
-
-const StatusBadge = ({ status }) => {
-    const config = STATUS_CONFIG[status] || STATUS_CONFIG.pending;
-    const Icon = config.icon;
-    
-    return (
-        <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${config.color}`}>
-            <Icon size={12} />
-            {config.label}
-        </span>
-    );
-};
+const PER_PAGE = 15;
+const PAGE_SIZE = 100;
+const MAX_PAGES = 10;
+const NO_ACCESS = 'You need the Course applications permission';
 
 const CourseApplicationsPage = () => {
-    const navigate = useNavigate();
-    const dispatch = useDispatch();
-    const { userPermissions, userRole } = useAuth();
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const { userPermissions, userRole } = useAuth();
+  const { isSuper } = useAdminAccess();
+  const canManage = userRole === 'super_admin' || (userPermissions || []).includes('enrollments');
 
-    // Permission checks
-    const canManageEnrollments = userRole === 'super_admin' || (userPermissions?.includes('enrollments') ?? false);
-    const handlePermissionDenied = () => {
-        dispatch(addNotification({
-            type: 'error',
-            title: 'Permission Required',
-            message: 'You do not have permission to manage course enrollments.',
-            description: 'Contact Super Admin at admin@zyratechhub.com',
-            duration: 6000
-        }));
-    };
-    
-    const [applications, setApplications] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [totalRevenue, setTotalRevenue] = useState(0);
-    const [searchQuery, setSearchQuery] = useState('');
-    const [selectedStatus, setSelectedStatus] = useState('all');
-    const [selectedCourse, setSelectedCourse] = useState('all');
-    const [currentPage, setCurrentPage] = useState(1);
-    const [totalApplications, setTotalApplications] = useState(0);
-    const [totalPages, setTotalPages] = useState(1);
-    const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
-    const [selectedApplication, setSelectedApplication] = useState(null);
-    const [paymentInfo, setPaymentInfo] = useState(null);
-    
-    const itemsPerPage = 10;
-    
-    // Fetch applications with backend pagination
-    useEffect(() => {
-        loadApplications();
-    }, [currentPage, selectedStatus, selectedCourse, searchQuery]);
-    
-    const loadApplications = async () => {
+  const [apps, setApps] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [status, setStatus] = useState(['pending', 'approved', 'rejected'].includes(params.get('status')) ? params.get('status') : 'all');
+  const [course, setCourse] = useState(params.get('course') || 'all');
+  const [search, setSearch] = useState('');
+  const [assigned, setAssigned] = useState('all');
+  const [page, setPage] = useState(1);
+  const [picked, setPicked] = useState([]);
+  const [rejecting, setRejecting] = useState(null);
+  const [paymentInfo, setPaymentInfo] = useState(null);
+
+  const load = useCallback(async () => {
+    setError(null);
+    setLoading(true);
+    try {
+      const all = [];
+      for (let p = 1; p <= MAX_PAGES; p += 1) {
+        const res = await api.get('/admin/enrollments', { params: { page: p, limit: PAGE_SIZE } });
+        const body = res.data?.data || {};
+        const list = Array.isArray(body.data) ? body.data : (Array.isArray(body) ? body : []);
+        all.push(...list);
+        if (p >= (body.pagination?.totalPages || 1)) break;
+      }
+      setApps(all.map(normalizeEnrollment));
+      setPicked([]);
+    } catch (e) {
+      setError({ message: e?.response?.data?.message || e?.message || 'Could not load applications.', code: e?.response?.data?.requestId });
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const denied = () => dispatch(addNotification({ type: 'error', title: 'Permission required', message: 'You do not have permission to manage course applications.' }));
+
+  const stats = useMemo(() => appStats(apps), [apps]);
+  const courseTitles = useMemo(() => [...new Set(apps.map((a) => a.courseTitle))].sort((a, b) => a.localeCompare(b)), [apps]);
+
+  const rows = useMemo(() => apps.filter((a) => (
+    (status === 'all' || a.status === status)
+    && (course === 'all' || a.courseTitle === course)
+    && (assigned === 'all' || !a.assignedToId)
+    && matchesApplication(a, search)
+  )), [apps, status, course, assigned, search]);
+
+  const pages = Math.max(1, Math.ceil(rows.length / PER_PAGE));
+  const current = Math.min(page, pages);
+  const pageRows = rows.slice((current - 1) * PER_PAGE, current * PER_PAGE);
+  const filtered = search || status !== 'all' || course !== 'all' || assigned !== 'all';
+  const reset = () => { setSearch(''); setStatus('all'); setCourse('all'); setAssigned('all'); setPage(1); setPicked([]); };
+
+  const approve = (a) => {
+    if (!canManage) { denied(); return; }
+    dispatch(openConfirmDialog({
+      title: 'Approve application',
+      message: `Approve ${a.name}'s application for ${a.courseTitle}?`,
+      confirmLabel: 'Approve',
+      onConfirm: async () => {
         try {
-            setLoading(true);
-            
-            // Build query params
-            const params = {
-                page: currentPage,
-                limit: itemsPerPage
-            };
-            
-            // Add filters to backend request
-            if (selectedStatus !== 'all') params.status = selectedStatus;
-            if (selectedCourse !== 'all') params.courseId = selectedCourse;
-            if (searchQuery) params.search = searchQuery;
-            
-            // Call API with pagination params
-            const response = await api.get('/admin/enrollments', { params });
-            
-            // Extract data and pagination info
-            // Handle nested structure: response.data.data (array) and response.data.pagination
-            const responseData = response.data || {};
-            const wrappedData = responseData.data || {};
-            const list = Array.isArray(wrappedData.data) ? wrappedData.data : (Array.isArray(wrappedData) ? wrappedData : []);
-            const pagination = wrappedData.pagination || {};
-            
-            setApplications(list);
-            setTotalApplications(pagination.total || 0);
-            setTotalPages(pagination.totalPages || 1);
-            
-            // Calculate total revenue from completed payments
-            await calculateTotalRevenue();
-        } catch (error) {
-            console.error('Failed to load applications:', error);
-            dispatch(addNotification({
-                type: 'error',
-                message: 'Failed to load applications'
-            }));
-            setApplications([]);
-            setTotalApplications(0);
-            setTotalPages(1);
-        } finally {
-            setLoading(false);
+          await trainingApplicationService.updateApplicationStatus(a.id, 'approved');
+          dispatch(addNotification({ type: 'success', message: 'Application approved' }));
+          await load();
+        } catch (e) {
+          dispatch(addNotification({ type: 'error', message: e?.response?.data?.message || 'Could not approve this application' }));
         }
-    };
-    
-    const calculateTotalRevenue = async () => {
-        try {
-            const response = await api.get('/admin/transactions', {
-                params: {
-                    status: 'completed',
-                    limit: 1000
-                }
-            });
-            
-            const transactions = response.data?.data?.data || response.data?.data || [];
-            const trainingPayments = transactions.filter(t => t.paymentType === 'training');
-            
-            const total = trainingPayments.reduce((sum, payment) => {
-                return sum + (parseFloat(payment.amount) || 0);
-            }, 0);
-            
-            setTotalRevenue(total);
-        } catch (error) {
-            console.error('Failed to calculate revenue:', error);
-            setTotalRevenue(0);
-        }
-    };
-    
-    // Get stats from current page data (or track separately if needed)
-    const stats = useMemo(() => ({
-        total: totalApplications,
-        pending: applications.filter(a => a.status === 'pending').length,
-        approved: applications.filter(a => a.status === 'approved').length,
-        rejected: applications.filter(a => a.status === 'rejected').length,
-        completed: applications.filter(a => a.status === 'completed').length
-    }), [applications, totalApplications]);
-    
-    // Unique courses for filter
-    const uniqueCourses = useMemo(() => {
-        const courseMap = new Map();
-        applications.forEach(app => {
-            const id = app.courseId || app.course?.id;
-            const title = app.courseTitle || app.courseName || app.course?.title;
-            if (id && title) {
-                courseMap.set(id, title);
-            }
-        });
-        return Array.from(courseMap.entries()).map(([id, title]) => ({ id, title }));
-    }, [applications]);
-    
-    // Handlers
-    const handleViewApplication = (application) => {
-        navigate(`/admin/training/applications/${application.id || application.applicationId}`);
-    };
-    
-    const handleApprove = (application) => {
-        if (!canManageEnrollments) {
-            handlePermissionDenied();
-            return;
-        }
-        dispatch(openConfirmDialog({
-            title: 'Approve Application',
-            message: `Approve ${application.fullName || application.applicantName}'s application?`,
-            confirmLabel: 'Approve',
-            onConfirm: async () => {
-                try {
-                    const appId = application.id || application.applicationId;
-                    await trainingApplicationService.updateApplicationStatus(appId, 'approved');
-                    await loadApplications();
-                    dispatch(addNotification({
-                        type: 'success',
-                        message: 'Application approved successfully'
-                    }));
-                } catch (error) {
-                    dispatch(addNotification({
-                        type: 'error',
-                        message: 'Failed to approve application'
-                    }));
-                }
-            }
-        }));
-    };
-    
-    const handleReject = async (application) => {
-        if (!canManageEnrollments) {
-            handlePermissionDenied();
-            return;
-        }
-        try {
-            const appId = application.id || application.applicationId;
-            const paymentStatus = await trainingApplicationService.checkPaymentStatus(appId);
-            
-            setSelectedApplication(application);
-            setPaymentInfo(paymentStatus);
-            setRejectDialogOpen(true);
-        } catch (error) {
-            console.error('Failed to check payment status:', error);
-            dispatch(addNotification({
-                type: 'error',
-                message: 'Failed to check payment status. Please try again.'
-            }));
-        }
-    };
-    
-    const handleConfirmReject = async (shouldRefund, reviewNotes) => {
-        try {
-            const appId = selectedApplication.id || selectedApplication.applicationId;
-            
-            await trainingApplicationService.updateApplicationStatus(
-                appId,
-                'rejected',
-                { shouldRefund, reviewNotes }
-            );
-            
-            await loadApplications();
-            
-            dispatch(addNotification({
-                type: 'success',
-                message: shouldRefund 
-                    ? 'Application rejected and refund processed ?'
-                    : 'Application rejected'
-            }));
-            
-            setRejectDialogOpen(false);
-            setSelectedApplication(null);
-            setPaymentInfo(null);
-        } catch (error) {
-            dispatch(addNotification({
-                type: 'error',
-                message: error.response?.data?.message || 'Failed to reject application'
-            }));
-            throw error;
-        }
-    };
-    
-    const handlePageChange = (newPage) => {
-        if (newPage >= 1 && newPage <= totalPages) {
-            setCurrentPage(newPage);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-    };
-    
-    return (
-        <AdminLayout>
-            <div className="space-y-6">
-                {/* Header */}
-                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                    <div>
-                        <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-3">
-                            <div className="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center">
-                                <Users className="text-blue-600" size={22} />
-                            </div>
-                            Course Applications
-                        </h1>
-                        <p className="text-sm text-gray-500 mt-1 ml-[52px]">
-                            Review and manage course enrollment applications
-                        </p>
-                    </div>
-                </div>
+      },
+    }));
+  };
 
-                {/* Statistics Cards */}
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-                    {[
-                        { label: 'Total Applications', value: stats.total, color: 'bg-blue-50 text-blue-700 border-blue-200' },
-                        { label: 'Pending Review', value: stats.pending, color: 'bg-amber-50 text-amber-700 border-amber-200' },
-                        { label: 'Approved', value: stats.approved, color: 'bg-green-50 text-green-700 border-green-200' },
-                        { label: 'Completed', value: stats.completed, color: 'bg-purple-50 text-purple-700 border-purple-200' },
-                        { label: 'Rejected', value: stats.rejected, color: 'bg-red-50 text-red-700 border-red-200' },
-                        { 
-                            label: 'Total Revenue', 
-                            value: `GHS ${totalRevenue.toFixed(2)}`, 
-                            color: 'bg-gray-50 text-gray-900 border-gray-200'
-                        }
-                    ].map((stat, idx) => (
-                        <div key={idx} className={`${stat.color} rounded-lg border p-4`}>
-                            <div className="text-2xl font-bold">
-                                {stat.value}
-                            </div>
-                            <div className="text-xs mt-1 opacity-75">{stat.label}</div>
-                        </div>
-                    ))}
-                </div>
+  const startReject = async (a) => {
+    if (!canManage) { denied(); return; }
+    try {
+      const info = await trainingApplicationService.checkPaymentStatus(a.id);
+      setPaymentInfo(info);
+      setRejecting(a);
+    } catch {
+      dispatch(addNotification({ type: 'error', message: 'Could not check the payment. Please try again.' }));
+    }
+  };
 
-                {/* Filters */}
-                <div className="bg-white rounded-xl border border-gray-200 p-4">
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        {/* Search */}
-                        <div className="relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-                            <input
-                                type="text"
-                                placeholder="Search applications..."
-                                value={searchQuery}
-                                onChange={(e) => {
-                                    setSearchQuery(e.target.value);
-                                    setCurrentPage(1); // Reset to first page on search
-                                }}
-                                className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                            />
-                        </div>
+  const confirmReject = async (shouldRefund, reviewNotes) => {
+    try {
+      await trainingApplicationService.updateApplicationStatus(rejecting.id, 'rejected', { shouldRefund, reviewNotes });
+      dispatch(addNotification({ type: 'success', message: shouldRefund ? 'Application rejected and refund started' : 'Application rejected' }));
+      setRejecting(null);
+      setPaymentInfo(null);
+      await load();
+    } catch (e) {
+      dispatch(addNotification({ type: 'error', message: e?.response?.data?.message || 'Could not reject this application' }));
+      throw e;
+    }
+  };
 
-                        {/* Status Filter */}
-                        <select
-                            value={selectedStatus}
-                            onChange={(e) => {
-                                setSelectedStatus(e.target.value);
-                                setCurrentPage(1); // Reset to first page on filter change
-                            }}
-                            className="px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                        >
-                            <option value="all">All Statuses</option>
-                            <option value="pending">Pending</option>
-                            <option value="approved">Approved</option>
-                            <option value="in_progress">In Progress</option>
-                            <option value="completed">Completed</option>
-                            <option value="rejected">Rejected</option>
-                        </select>
+  const menu = (a) => [
+    { label: 'Open application', icon: Eye, onClick: () => navigate(`/admin/training/applications/${a.id}`) },
+    a.status === 'pending' && { label: 'Approve', icon: CheckCircle2, onClick: () => approve(a), disabled: !canManage, reason: !canManage ? NO_ACCESS : undefined },
+    a.status === 'pending' && { label: 'Reject', icon: XCircle, danger: true, onClick: () => startReject(a), disabled: !canManage, reason: !canManage ? NO_ACCESS : undefined },
+    a.email && { label: 'Email applicant', icon: Mail, onClick: () => { window.location.href = `mailto:${a.email}`; } },
+  ].filter(Boolean);
 
-                        {/* Course Filter */}
-                        <select
-                            value={selectedCourse}
-                            onChange={(e) => {
-                                setSelectedCourse(e.target.value);
-                                setCurrentPage(1); // Reset to first page on filter change
-                            }}
-                            className="px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                        >
-                            <option value="all">All Courses</option>
-                            {uniqueCourses.map(course => (
-                                <option key={course.id} value={course.id}>{course.title}</option>
-                            ))}
-                        </select>
-                    </div>
-                </div>
+  const allPicked = pageRows.length > 0 && pageRows.every((a) => picked.includes(a.id));
+  const showStats = !loading && !error && apps.length > 0;
 
-                {/* Applications Table */}
-                <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-                    {loading ? (
-                        <div className="flex items-center justify-center py-12">
-                            <Loader className="animate-spin text-blue-600" size={32} />
-                        </div>
-                    ) : applications.length === 0 ? (
-                        <div className="text-center py-12 text-gray-500">
-                            <Users size={48} className="mx-auto mb-3 opacity-30" />
-                            <p className="font-medium">No applications found</p>
-                        </div>
-                    ) : (
-                        <>
-                            <div className="overflow-x-auto">
-                                <table className="w-full">
-                                    <thead className="bg-gray-50 border-b border-gray-200">
-                                        <tr>
-                                            <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Applicant</th>
-                                            <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Course</th>
-                                            <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Status</th>
-                                            <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Applied</th>
-                                            <th className="px-6 py-3 text-right text-xs font-semibold text-gray-600 uppercase">Actions</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-gray-200">
-                                        {applications.map((app) => (
-                                            <tr key={app.id || app.applicationId} onClick={() => handleViewApplication(app)} className="hover:bg-gray-50 transition cursor-pointer">
-                                                <td className="px-6 py-4">
-                                                    <div>
-                                                        <div className="font-medium text-gray-900">{app.fullName || app.applicantName}</div>
-                                                        <div className="text-sm text-gray-500 flex items-center gap-1 mt-1">
-                                                            <Mail size={12} />
-                                                            {app.emailAddress || app.email}
-                                                        </div>
-                                                    </div>
-                                                </td>
-                                                <td className="px-6 py-4">
-                                                    <div className="text-sm font-medium text-gray-900">
-                                                        {app.courseTitle || app.courseName || 'N/A'}
-                                                    </div>
-                                                </td>
-                                                <td className="px-6 py-4">
-                                                    <StatusBadge status={app.status} />
-                                                </td>
-                                                <td className="px-6 py-4">
-                                                    <div className="text-sm text-gray-600 flex items-center gap-1">
-                                                        <Calendar size={12} />
-                                                        {app.appliedDate || app.createdAt ? new Date(app.appliedDate || app.createdAt).toLocaleDateString() : 'N/A'}
-                                                    </div>
-                                                </td>
-                                                <td className="px-6 py-4">
-                                                    <div className="flex items-center justify-end gap-2">
-                                                        <button
-                                                            onClick={(e) => { e.stopPropagation(); handleViewApplication(app); }}
-                                                            className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition"
-                                                            title="View Details"
-                                                        >
-                                                            <Eye size={18} />
-                                                        </button>
-                                                        {app.status === 'pending' && (
-                                                            <>
-                                                                <button
-                                                                    onClick={(e) => { e.stopPropagation(); handleApprove(app); }}
-                                                                    className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition"
-                                                                    title="Approve"
-                                                                >
-                                                                    <CheckCircle size={18} />
-                                                                </button>
-                                                                <button
-                                                                    onClick={(e) => { e.stopPropagation(); handleReject(app); }}
-                                                                    className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition"
-                                                                    title="Reject"
-                                                                >
-                                                                    <XCircle size={18} />
-                                                                </button>
-                                                            </>
-                                                        )}
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
+  return (
+    <AdminLayout>
+      <PageHeader title="Course applications" subtitle="People who applied for a training course. Review each one, approve or reject." />
 
-                            {/* Backend Pagination */}
-                            {totalPages > 1 && (
-                                <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
-                                    <div className="text-sm text-gray-600">
-                                        Showing page {currentPage} of {totalPages} ({totalApplications} total applications)
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <button
-                                            onClick={() => handlePageChange(currentPage - 1)}
-                                            disabled={currentPage === 1}
-                                            className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                                        >
-                                            <ChevronLeft size={18} />
-                                        </button>
-                                        <span className="text-sm font-medium">
-                                            Page {currentPage} of {totalPages}
-                                        </span>
-                                        <button
-                                            onClick={() => handlePageChange(currentPage + 1)}
-                                            disabled={currentPage === totalPages}
-                                            className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                                        >
-                                            <ChevronRight size={18} />
-                                        </button>
-                                    </div>
-                                </div>
-                            )}
-                        </>
-                    )}
-                </div>
-            </div>
-            
-            {/* Rejection Dialog */}
-            {selectedApplication && (
-                <RejectApplicationDialog
-                    isOpen={rejectDialogOpen}
-                    onClose={() => {
-                        setRejectDialogOpen(false);
-                        setSelectedApplication(null);
-                        setPaymentInfo(null);
-                    }}
-                    onConfirm={handleConfirmReject}
-                    paymentInfo={paymentInfo}
-                    applicantName={selectedApplication.fullName || selectedApplication.applicantName}
-                />
+      <div className="max-w-[1480px] space-y-5 pb-8">
+        {showStats && (
+          <StatRow items={[
+            { label: 'Applications', value: stats.total, sub: `${courseTitles.length} course${courseTitles.length === 1 ? '' : 's'}`, onClick: reset },
+            { label: 'To review', value: stats.pending, sub: stats.pending ? 'Waiting for a decision' : 'All caught up', onClick: () => { setStatus('pending'); setPage(1); }, active: status === 'pending' },
+            { label: 'Approved', value: stats.approved, onClick: () => { setStatus('approved'); setPage(1); }, active: status === 'approved' },
+            { label: 'Rejected', value: stats.rejected, onClick: () => { setStatus('rejected'); setPage(1); }, active: status === 'rejected' },
+          ]} />
+        )}
+
+        <Toolbar>
+          <Tabs
+            label="Filter by status"
+            value={status}
+            onChange={(v) => { setStatus(v); setPage(1); }}
+            items={[
+              { value: 'all', label: 'All', count: stats.total },
+              { value: 'pending', label: 'To review', count: stats.pending },
+              { value: 'approved', label: 'Approved', count: stats.approved },
+              { value: 'rejected', label: 'Rejected', count: stats.rejected },
+            ]}
+          />
+          <div className="flex flex-1 flex-wrap items-center gap-2 xl:justify-end">
+            <SearchInput value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder="Search name, email, course…" />
+            <Select label="Course" value={course} onChange={(v) => { setCourse(v); setPage(1); }} options={[{ value: 'all', label: 'All courses' }, ...courseTitles.map((t) => ({ value: t, label: t }))]} />
+            {isSuper && (
+              <Select label="Assignment" value={assigned} onChange={(v) => { setAssigned(v); setPage(1); setPicked([]); }} options={[{ value: 'all', label: 'Anyone' }, { value: 'unassigned', label: `Unassigned (${stats.unassigned})` }]} />
             )}
-        </AdminLayout>
-    );
+            {filtered && <Button variant="ghost" className="px-3" onClick={reset}>Clear</Button>}
+          </div>
+        </Toolbar>
+
+        {isSuper && picked.length > 0 && (
+          <BulkAssignBar
+            kind="course"
+            selectedIds={picked}
+            onClear={() => setPicked([])}
+            onDone={(text, isError) => {
+              dispatch(addNotification({ type: isError ? 'error' : 'success', message: text }));
+              if (!isError) { setPicked([]); load(); }
+            }}
+          />
+        )}
+
+        <DataState
+          loading={loading}
+          error={error}
+          isEmpty={rows.length === 0}
+          onRetry={load}
+          skeleton={<SkeletonTable />}
+          empty={apps.length > 0
+            ? { message: 'No applications match these filters.', actionLabel: 'Clear filters', onAction: reset }
+            : { message: 'No applications yet. People who apply on the website will appear here.' }}
+        >
+          <section className="bg-white rounded-3xl shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden">
+            <div className="hidden lg:block overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs text-gray-400">
+                    {isSuper && (
+                      <th className="w-12 px-5 py-3">
+                        <input
+                          type="checkbox"
+                          aria-label="Select all on this page"
+                          checked={allPicked}
+                          onChange={(e) => setPicked(e.target.checked ? [...new Set([...picked, ...pageRows.map((a) => a.id)])] : picked.filter((id) => !pageRows.some((a) => a.id === id)))}
+                          className="h-4 w-4 rounded border-gray-300 text-[#004fa2] focus:ring-[#004fa2]/30"
+                        />
+                      </th>
+                    )}
+                    <th className="px-5 py-3 font-medium">Applicant</th>
+                    <th className="px-5 py-3 font-medium">Course</th>
+                    {isSuper && <th className="px-5 py-3 font-medium">Assigned to</th>}
+                    <th className="px-5 py-3 font-medium">Applied</th>
+                    <th className="px-5 py-3 font-medium">Status</th>
+                    <th className="px-5 py-3"><span className="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pageRows.map((a) => (
+                    <tr key={a.id} className="border-t border-gray-100 hover:bg-gray-50/70">
+                      {isSuper && (
+                        <td className="px-5 py-3.5">
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${a.name}`}
+                            checked={picked.includes(a.id)}
+                            onChange={(e) => setPicked(e.target.checked ? [...picked, a.id] : picked.filter((id) => id !== a.id))}
+                            className="h-4 w-4 rounded border-gray-300 text-[#004fa2] focus:ring-[#004fa2]/30"
+                          />
+                        </td>
+                      )}
+                      <td className="px-5 py-3.5">
+                        <Link to={`/admin/training/applications/${a.id}`} className="flex items-center gap-3 min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/30 rounded-xl">
+                          <Avatar name={a.name} />
+                          <span className="min-w-0">
+                            <span className="block font-medium text-gray-900 truncate max-w-[240px]">{a.name}</span>
+                            <span className="block text-xs text-gray-500 truncate max-w-[240px]">{a.email}</span>
+                          </span>
+                        </Link>
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <p className="text-gray-900 truncate max-w-[260px]">{a.courseTitle}</p>
+                        {a.learningMode && <p className="text-xs text-gray-500 capitalize">{String(a.learningMode).replace(/[-_]/g, ' ')}</p>}
+                      </td>
+                      {isSuper && <td className="px-5 py-3.5"><AssignedTo name={a.assignedToName} avatar={a.assignedToAvatar} size={22} /></td>}
+                      <td className="px-5 py-3.5 text-gray-600 whitespace-nowrap" title={a.appliedAt ? new Date(a.appliedAt).toLocaleString('en-GB') : undefined}>{timeAgo(a.appliedAt)}</td>
+                      <td className="px-5 py-3.5"><Pill config={APP_STATUS[a.status] || APP_STATUS.pending} /></td>
+                      <td className="px-5 py-3.5"><div className="flex justify-end"><ActionsMenu items={menu(a)} label={`Actions for ${a.name}`} /></div></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <ul className="lg:hidden divide-y divide-gray-100">
+              {pageRows.map((a) => (
+                <li key={a.id} className="flex items-start gap-3 p-4">
+                  <Avatar name={a.name} />
+                  <Link to={`/admin/training/applications/${a.id}`} className="min-w-0 flex-1">
+                    <span className="block font-medium text-gray-900 truncate">{a.name}</span>
+                    <span className="block text-xs text-gray-500 truncate">{a.courseTitle}</span>
+                    <span className="mt-2 flex flex-wrap items-center gap-2">
+                      <Pill config={APP_STATUS[a.status] || APP_STATUS.pending} />
+                      <span className="text-xs text-gray-400">{timeAgo(a.appliedAt)}</span>
+                    </span>
+                  </Link>
+                  <ActionsMenu items={menu(a)} label={`Actions for ${a.name}`} />
+                </li>
+              ))}
+            </ul>
+
+            <div className="border-t border-gray-100 px-5 py-4">
+              <Pager page={current} total={rows.length} perPage={PER_PAGE} onPage={setPage} />
+            </div>
+          </section>
+        </DataState>
+      </div>
+
+      <RejectApplicationDialog
+        isOpen={!!rejecting}
+        onClose={() => { setRejecting(null); setPaymentInfo(null); }}
+        onConfirm={confirmReject}
+        paymentInfo={paymentInfo}
+        applicantName={rejecting?.name}
+      />
+    </AdminLayout>
+  );
 };
 
 export default CourseApplicationsPage;
-

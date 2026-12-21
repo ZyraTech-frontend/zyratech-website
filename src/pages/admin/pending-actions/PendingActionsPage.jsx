@@ -25,9 +25,11 @@ import {
 } from 'lucide-react';
 import dashboardService from '../../../services/dashboardService';
 
+import { DelayedSkeleton, ErrorState, SkeletonList } from '../../../components/states';
 const PendingActionsPage = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
   const [error, setError] = useState(null);
   const [pendingActions, setPendingActions] = useState([]);
   const [filteredActions, setFilteredActions] = useState([]);
@@ -38,7 +40,7 @@ const PendingActionsPage = () => {
   const categoryRoutes = {
     'Projects': '/admin/project-requests',
     'Applications': '/admin/jobs',
-    'KYC': '/admin/users',
+    'KYC': '/admin/users?kyc=pending',
     'Payments': '/admin/payments',
     'Contact Form': '/admin/contact-inquiries',
     'Training': '/admin/training-applications',
@@ -84,12 +86,14 @@ const PendingActionsPage = () => {
   }, [searchTerm, selectedCategory, pendingActions]);
 
   const fetchPendingActions = async () => {
+    setLoadError(null);
     try {
       setLoading(true);
       setError(null);
       const data = await dashboardService.getDashboardData();
       setPendingActions(data.pendingActions || []);
     } catch (err) {
+      setLoadError(err);
       console.error('Error fetching pending actions:', err);
       setError('Failed to load pending actions. Please try again.');
     } finally {
@@ -126,14 +130,19 @@ const PendingActionsPage = () => {
   const categories = ['all', ...new Set(pendingActions.map(a => a.category))];
 
   if (loading) {
-    return (
-      <div className="p-6">
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="animate-spin text-[#004fa2] mr-2" size={24} />
-          <span className="text-gray-600">Loading pending actions...</span>
-        </div>
-      </div>
-    );
+      return (
+          <div className="max-w-7xl mx-auto px-4 py-10">
+              <DelayedSkeleton><SkeletonList /></DelayedSkeleton>
+          </div>
+      );
+  }
+
+  if (loadError) {
+      return (
+          <div className="max-w-7xl mx-auto px-4 py-10">
+              <ErrorState error={loadError} onRetry={() => fetchPendingActions()} />
+          </div>
+      );
   }
 
   return (

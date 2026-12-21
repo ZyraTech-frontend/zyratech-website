@@ -7,6 +7,8 @@ import ScrollToTop from './components/ScrollToTop';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import CookieConsentBanner from './components/CookieConsentBanner';
+import AnalyticsTracker from './components/AnalyticsTracker';
+import OfflineBanner from './components/states/OfflineBanner';
 import NotificationSystem from './components/admin/shared/NotificationSystem';
 import ProtectedRoute from './components/admin/layout/ProtectedRoute';
 import ConfirmDialog from './components/admin/shared/ConfirmDialog';
@@ -31,6 +33,7 @@ const ProjectDetailPage = lazy(() => import('./pages/public/projects/ProjectDeta
 const ProjectPaymentPage = lazy(() => import('./pages/public/projects/ProjectPaymentPage'));
 const ProjectPaymentSuccessPage = lazy(() => import('./pages/public/projects/ProjectPaymentSuccessPage'));
 const ContactPage = lazy(() => import('./pages/public/contact'));
+const NewsletterUnsubscribe = lazy(() => import('./pages/public/newsletter/Unsubscribe'));
 const AdminPage = lazy(() => import('./pages/admin/DashboardPage'));
 const LoginPage = lazy(() => import('./pages/admin/LoginPage'));
 const ResetPasswordPage = lazy(() => import('./pages/admin/ResetPasswordPage'));
@@ -171,6 +174,7 @@ function App() {
       <Provider store={store}>
         <div className="flex flex-col min-h-screen">
           <ScrollToTop />
+          <OfflineBanner />
 
           <main className="flex-grow">
             <Suspense fallback={<FullPageSkeleton />}>
@@ -330,6 +334,10 @@ function App() {
 
         {/* Cookie Consent Banner */}
         <CookieConsentBanner />
+        <AnalyticsTracker />
+
+        {/* Five states — Offline banner (public site) */}
+        <OfflineBanner />
 
         {/* Only show main Navbar if NOT on projects / training / job-apply pages */}
         {!hideMainNavbar && <Navbar />}
@@ -345,6 +353,7 @@ function App() {
               <Route path="/projects/payment-success" element={<Suspense fallback={<RouteSkeleton variant="projects" />}><ProjectPaymentSuccessPage /></Suspense>} />
               <Route path="/projects/:id" element={<Suspense fallback={<RouteSkeleton variant="projects" />}><ProjectDetailPage /></Suspense>} />
               <Route path="/contact" element={<Suspense fallback={<RouteSkeleton variant="default" />}><ContactPage /></Suspense>} />
+              <Route path="/newsletter/unsubscribe" element={<Suspense fallback={<RouteSkeleton variant="default" />}><NewsletterUnsubscribe /></Suspense>} />
 
               {/* Service Pages – legacy redirects */}
               <Route path="/services/education" element={<Navigate to="/training" replace />} />

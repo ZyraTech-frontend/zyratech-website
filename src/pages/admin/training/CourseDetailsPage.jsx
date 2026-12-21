@@ -4,12 +4,15 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { formatCourseDate } from '../../../utils/courseSchedule';
 import { useParams, useNavigate } from 'react-router-dom';
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import { getCourseImageUrl } from '../../../utils/imageUrl';
 import { ArrowLeft, Edit, Clock, Users, BookOpen, Tag, Calendar, Award, Target, CheckCircle, User } from 'lucide-react';
 import trainingService from '../../../services/trainingService';
 
+import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
+import ActivityPanel from '../../../components/admin/common/ActivityPanel';
 // Helper to extract numeric price from string like "GHS 500.00"
 const getPriceValue = (priceStr) => {
     if (!priceStr) return 0;
@@ -30,22 +33,26 @@ const CourseDetailsPage = () => {
     const navigate = useNavigate();
     const [course, setCourse] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
+    const [reloadKey, setReloadKey] = useState(0);
 
     useEffect(() => {
         const loadCourse = async () => {
+            setLoadError(null);
             try {
                 setLoading(true);
                 const response = await trainingService.getCourse(id);
                 const courseData = response?.course || response?.data || response;
                 setCourse(courseData);
             } catch (error) {
+                setLoadError(error);
                 console.error('Error loading course:', error);
             } finally {
                 setLoading(false);
             }
         };
         loadCourse();
-    }, [id]);
+    }, [id, reloadKey]);
 
     const handleEdit = () => navigate(`/admin/training/edit/${id}`);
     const handleBack = () => navigate('/admin/training');
@@ -53,12 +60,15 @@ const CourseDetailsPage = () => {
     if (loading) {
         return (
             <AdminLayout>
-                <div className="flex items-center justify-center min-h-[60vh]">
-                    <div className="text-center">
-                        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                        <p className="text-gray-600">Loading course details...</p>
-                    </div>
-                </div>
+                <DelayedSkeleton><SkeletonDetail /></DelayedSkeleton>
+            </AdminLayout>
+        );
+    }
+
+    if (loadError) {
+        return (
+            <AdminLayout>
+                <ErrorState error={loadError} onRetry={() => { setLoadError(null); setLoading(true); setReloadKey((n) => n + 1); }} />
             </AdminLayout>
         );
     }
@@ -149,6 +159,12 @@ const CourseDetailsPage = () => {
                                     <span className="text-sm font-medium">Price</span>
                                 </div>
                                 <p className="text-lg font-bold text-gray-900">{formatPrice(course.price) || 'FREE'}</p>
+                                {course.discountPercent ? (
+                                    <p className={`text-xs mt-1 ${course.activeDiscountPercent ? 'text-green-700 font-semibold' : 'text-gray-500'}`}>
+                                        {course.discountPercent}% discount{course.discountEndsAt ? ` until ${formatCourseDate(course.discountEndsAt)}` : ''}
+                                        {course.activeDiscountPercent ? ` · students pay ${course.discountedPrice}` : ' · not active'}
+                                    </p>
+                                ) : null}
                             </div>
                             <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
                                 <div className="flex items-center gap-2 text-gray-500 mb-1">
@@ -254,37 +270,29 @@ const CourseDetailsPage = () => {
                                         <p className="text-gray-900 font-semibold">{course.certificate}</p>
                                     </div>
                                 )}
-                                {course.schedule && (
-                                    <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
-                                        <div className="flex items-center gap-2 text-gray-500 mb-1">
-                                            <Calendar size={16} />
-                                            <span className="text-sm font-medium">Schedule</span>
-                                        </div>
-                                        <p className="text-gray-900 font-semibold">{course.schedule}</p>
+                                <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                                    <div className="flex items-center gap-2 text-gray-500 mb-1">
+                                        <Calendar size={16} />
+                                        <span className="text-sm font-medium">Application Deadline</span>
                                     </div>
-                                )}
-                                {course.deadline && (
-                                    <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
-                                        <div className="flex items-center gap-2 text-gray-500 mb-1">
-                                            <Calendar size={16} />
-                                            <span className="text-sm font-medium">Application Deadline</span>
-                                        </div>
-                                        <p className="text-gray-900 font-semibold">{course.deadline}</p>
+                                    <p className={`font-semibold ${course.isExpired ? 'text-red-600' : 'text-gray-900'}`}>
+                                        {course.applicationDeadline
+                                            ? `${formatCourseDate(course.applicationDeadline)}${course.isExpired ? ' · closed' : ''}`
+                                            : 'Not set: add a date before publishing'}
+                                    </p>
+                                </div>
+                                <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                                    <div className="flex items-center gap-2 text-gray-500 mb-1">
+                                        <Users size={16} />
+                                        <span className="text-sm font-medium">Available Cohorts</span>
                                     </div>
-                                )}
-                                {course.participants && (
-                                    <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
-                                        <div className="flex items-center gap-2 text-gray-500 mb-1">
-                                            <Users size={16} />
-                                            <span className="text-sm font-medium">Max Participants</span>
-                                        </div>
-                                        <p className="text-gray-900 font-semibold">{course.participants}</p>
-                                    </div>
-                                )}
+                                    <p className="text-gray-900 font-semibold">{course.cohorts?.length ? course.cohorts.join(' · ') : 'None'}</p>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
+                <ActivityPanel entity="TrainingCourse" entityId={id} />
             </div>
         </AdminLayout>
     );

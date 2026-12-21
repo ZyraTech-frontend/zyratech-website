@@ -41,6 +41,7 @@ import {
     EyeOff
 } from 'lucide-react';
 
+import { DataState } from '../../../components/states';
 // Category badge component
 const CategoryBadge = ({ category }) => {
     const categoryStyles = {
@@ -111,6 +112,7 @@ const GalleryManagementPage = () => {
     const [uploadQueue, setUploadQueue] = useState([]);
     const [uploadProgress, setUploadProgress] = useState(0);
     const [isLoading, setIsLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
     const [isUploading, setIsUploading] = useState(false);
     const [albumFormData, setAlbumFormData] = useState({ 
         title: '', 
@@ -139,6 +141,7 @@ const GalleryManagementPage = () => {
 
     // Load albums from API
     const loadAlbums = async (page = 1) => {
+        setLoadError(null);
         try {
             setIsLoading(true);
             const response = await galleryService.getAllAlbums(page, itemsPerPage);
@@ -146,6 +149,7 @@ const GalleryManagementPage = () => {
             setPagination(response.pagination || { page, limit: itemsPerPage, total: 0, pages: 1 });
             setCurrentPage(page);
         } catch (error) {
+            setLoadError(error);
             console.error('Error loading albums:', error);
             dispatch(addNotification({
                 type: 'error',
@@ -562,32 +566,15 @@ const GalleryManagementPage = () => {
                 </div>
 
                 {/* Albums Grid/List */}
-                {isLoading ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-                        {[...Array(itemsPerPage)].map((_, i) => (
-                            <AlbumSkeleton key={i} />
-                        ))}
-                    </div>
-                ) : filteredAlbums.length === 0 ? (
-                    <div className="bg-white rounded-xl p-12 text-center shadow-sm border border-gray-100">
-                        <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                            <Image className="text-gray-400" size={28} />
-                        </div>
-                        <h3 className="text-lg font-semibold text-gray-900 mb-2">No albums found</h3>
-                        <p className="text-sm text-gray-500 mb-4">
-                            {searchQuery ? 'Try adjusting your search criteria' : 'Create your first album to get started'}
-                        </p>
-                        <button
-                            onClick={() => {
-                                if (searchQuery) resetFilters();
-                                else handleAddNew();
-                            }}
-                            className="px-4 py-2 text-sm text-[#004fa2] hover:bg-blue-50 rounded-lg transition-colors font-medium"
-                        >
-                            {searchQuery ? 'Reset Search' : 'Create Album'}
-                        </button>
-                    </div>
-                ) : viewMode === 'grid' ? (
+                <DataState
+                    loading={isLoading}
+                    error={loadError}
+                    isEmpty={filteredAlbums.length === 0}
+                    onRetry={() => loadAlbums()}
+                    skeleton={<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">{[...Array(itemsPerPage)].map((_, i) => <AlbumSkeleton key={i} />)}</div>}
+                    empty={searchQuery ? { message: 'No albums match your search.', actionLabel: 'Reset search', onAction: resetFilters } : { message: 'No albums yet.', actionLabel: 'Create album', onAction: handleAddNew }}
+                >
+{viewMode === 'grid' ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
                         {filteredAlbums.map((album) => (
                             <div key={album.id} className="bg-white rounded-xl shadow-sm border border-gray-100 flex flex-col hover:border-[#004fa2] hover:shadow-md transition-all group p-2">
@@ -796,6 +783,7 @@ const GalleryManagementPage = () => {
                         </table>
                     </div>
                 )}
+                </DataState>
 
                 {/* Pagination */}
                 {pagination.pages > 1 && (
@@ -1070,7 +1058,7 @@ const GalleryManagementPage = () => {
                                                 <Image className="text-gray-400 group-hover:text-[#004fa2]" size={24} />
                                             </div>
                                             <p className="text-gray-700 font-medium">Choose cover photo</p>
-                                            <p className="text-xs text-gray-500">JPG, PNG, WEBP â€¢ Max 5MB</p>
+                                            <p className="text-xs text-gray-500">JPG, PNG, WEBP • Max 5MB</p>
                                         </div>
                                     )}
                                 </div>
@@ -1145,7 +1133,7 @@ const GalleryManagementPage = () => {
                                     Browse Photos
                                 </button>
                                 <p className="text-xs text-gray-400 mt-4">
-                                    JPG, PNG, WEBP, GIF â€¢ Max 10MB each â€¢ Upload up to 100+ photos at once
+                                    JPG, PNG, WEBP, GIF • Max 10MB each • Upload up to 100+ photos at once
                                 </p>
                             </div>
 

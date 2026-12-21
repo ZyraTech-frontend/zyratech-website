@@ -19,8 +19,11 @@ import { useAuth } from '../../../hooks/useAuth';
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import LinkPicker from '../../../components/admin/common/LinkPicker';
 import heroService from '../../../services/heroService';
+import FocalPointPicker from '../../../components/admin/content/FocalPointPicker';
+import { DEFAULT_FOCUS, focusOf, withFocus } from '../../../utils/heroFocus';
 import contentService from '../../../services/contentService';
 
+import { DelayedSkeleton, ErrorState, SkeletonForm } from '../../../components/states';
 const HeroSlideFormPage = () => {
     const dispatch = useDispatch();
     const { userPermissions, userRole } = useAuth();
@@ -44,6 +47,8 @@ const HeroSlideFormPage = () => {
     const abortControllerRef = React.useRef(null);
     
     const [loading, setLoading] = useState(!!id);
+    
+    const [loadError, setLoadError] = useState(null);
     const [saving, setSaving] = useState(false);
     const [uploading, setUploading] = useState(false);
     const [formData, setFormData] = useState({
@@ -55,8 +60,10 @@ const HeroSlideFormPage = () => {
         cta1Link: '',
         cta2Text: '',
         cta2Link: '',
-        isVisible: true
+        isVisible: true,
+        content: null
     });
+    const [focus, setFocus] = useState(DEFAULT_FOCUS);
     const [error, setError] = useState(null);
     const [showPassword1, setShowPassword1] = useState(false);
     const [showPassword2, setShowPassword2] = useState(false);
@@ -75,6 +82,7 @@ const HeroSlideFormPage = () => {
     }, [id]);
 
     const fetchSlide = async () => {
+        setLoadError(null);
         try {
             setLoading(true);
             // heroService.getSlide returns { data: slide }, so extract data
@@ -89,11 +97,13 @@ const HeroSlideFormPage = () => {
                 cta1Link: slide.cta1Link || '',
                 cta2Text: slide.cta2Text || '',
                 cta2Link: slide.cta2Link || '',
-                isVisible: slide.isVisible !== undefined ? slide.isVisible : true
+                isVisible: slide.isVisible !== undefined ? slide.isVisible : true,
+                content: slide.content ?? null
             });
+            setFocus(focusOf(slide));
         } catch (err) {
+            setLoadError(err);
             console.error('Error fetching slide:', err);
-            setError('Failed to load slide');
         } finally {
             setLoading(false);
         }
@@ -126,9 +136,9 @@ const HeroSlideFormPage = () => {
             setError(null);
 
             if (id) {
-                await heroService.updateSlide(id, formData);
+                await heroService.updateSlide(id, { ...formData, content: withFocus(formData.content, focus) });
             } else {
-                await heroService.createSlide(formData);
+                await heroService.createSlide({ ...formData, content: withFocus(formData.content, focus) });
             }
 
             navigate('/admin/content/hero');
@@ -163,11 +173,8 @@ const HeroSlideFormPage = () => {
                 </div>
 
                 {/* Loading State */}
-                {loading && (
-                    <div className="bg-white rounded-xl border border-gray-200 p-12 flex items-center justify-center">
-                        <Loader className="animate-spin text-[#004fa2]" size={32} />
-                    </div>
-                )}
+                {loading && <DelayedSkeleton minHeight="min-h-[16rem]"><SkeletonForm /></DelayedSkeleton>}
+                {!loading && loadError && <ErrorState error={loadError} onRetry={() => fetchSlide()} />}
 
                 {/* Error Message */}
                 {error && (
@@ -177,7 +184,7 @@ const HeroSlideFormPage = () => {
                 )}
 
                 {/* Form */}
-                {!loading && (
+                {!loading && !loadError && (
                     <form onSubmit={handleSubmit} className="space-y-6">
                         <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm space-y-6">
                             {/* Title */}
@@ -302,15 +309,7 @@ const HeroSlideFormPage = () => {
                                 </div>
                                 {formData.backgroundImage && (
                                     <div className="mt-4">
-                                        <p className="text-xs text-gray-500 mb-2">Preview:</p>
-                                        <div className="relative overflow-hidden rounded-lg border border-gray-200 max-h-48">
-                                            <img 
-                                                src={formData.backgroundImage} 
-                                                alt="Preview" 
-                                                className="w-full h-auto object-cover"
-                                                onError={(e) => { e.target.style.display = 'none'; }}
-                                            />
-                                        </div>
+                                        <FocalPointPicker src={formData.backgroundImage} value={focus} onChange={setFocus} />
                                     </div>
                                 )}
                             </div>

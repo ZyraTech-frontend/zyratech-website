@@ -46,6 +46,7 @@ import {
     Send
 } from 'lucide-react';
 
+import { DataState, SkeletonCards } from '../../../components/states';
 // Status badge component
 const StatusBadge = ({ status }) => {
     const statusStyles = {
@@ -59,21 +60,6 @@ const StatusBadge = ({ status }) => {
         <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide ${statusStyles[status] || statusStyles.draft}`}>
             {status}
         </span>
-    );
-};
-
-// Star rating component - GOLD STARS
-const StarRating = ({ rating, size = 14 }) => {
-    return (
-        <div className="flex items-center gap-0.5">
-            {[1, 2, 3, 4, 5].map((star) => (
-                <Star
-                    key={star}
-                    size={size}
-                    className={star <= rating ? 'text-[#FFD700] fill-[#FFD700]' : 'text-gray-300'}
-                />
-            ))}
-        </div>
     );
 };
 
@@ -134,6 +120,8 @@ const TestimonialsManagementPage = () => {
     // State management - Initialize as empty array to prevent undefined errors
     const [testimonials, setTestimonials] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
+    const [reloadKey, setReloadKey] = useState(0);
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedStatus, setSelectedStatus] = useState('all');
     const [currentPage, setCurrentPage] = useState(1);
@@ -147,6 +135,7 @@ const TestimonialsManagementPage = () => {
     // Fetch Testimonials
     React.useEffect(() => {
         const fetchTestimonials = async () => {
+            setLoadError(null);
             try {
                 const response = await testimonialsService.getAdminTestimonials(1, 100);
                 
@@ -170,6 +159,7 @@ const TestimonialsManagementPage = () => {
                 // Ensure we always set an array, even if API returns unexpected structure
                 setTestimonials(Array.isArray(testimonialsList) ? testimonialsList : []);
             } catch (error) {
+                setLoadError(error);
                 console.error('[TestimonialsManagement] Error fetching testimonials:', error);
                 // Set empty array on error to prevent crashes
                 setTestimonials([]);
@@ -178,7 +168,7 @@ const TestimonialsManagementPage = () => {
             }
         };
         fetchTestimonials();
-    }, []);
+    }, [reloadKey]);
 
 
 
@@ -227,8 +217,7 @@ const TestimonialsManagementPage = () => {
             published: safeTestimonials.filter(t => t.status === 'published').length,
             pending: safeTestimonials.filter(t => t.status === 'pending').length,
             drafts: safeTestimonials.filter(t => t.status === 'draft').length,
-            featured: safeTestimonials.filter(t => t.isFeatured).length,
-            avgRating: safeTestimonials.length > 0 ? (safeTestimonials.reduce((acc, t) => acc + (t.rating || 0), 0) / safeTestimonials.length).toFixed(1) : 0
+            featured: safeTestimonials.filter(t => t.isFeatured).length
         };
     }, [testimonials]);
 
@@ -319,14 +308,13 @@ const TestimonialsManagementPage = () => {
                 </div>
 
                 {/* Statistics Cards */}
-                <div className="grid grid-cols-3 md:grid-cols-6 gap-2 md:gap-3 mb-4">
+                <div className="grid grid-cols-3 md:grid-cols-5 gap-2 md:gap-3 mb-4">
                     {[
                         { title: 'Total', count: stats.total, icon: MessageCircle, color: 'text-blue-600', bg: 'bg-blue-50', onClick: () => { setSelectedStatus('all'); setCurrentPage(1); } },
                         { title: 'Published', count: stats.published, icon: CheckCircle, color: 'text-green-600', bg: 'bg-green-50', onClick: () => { setSelectedStatus('published'); setCurrentPage(1); } },
                         { title: 'Pending', count: stats.pending, icon: Clock, color: 'text-amber-600', bg: 'bg-amber-50', onClick: () => { setSelectedStatus('pending'); setCurrentPage(1); } },
                         { title: 'Drafts', count: stats.drafts, icon: AlertCircle, color: 'text-gray-600', bg: 'bg-gray-100', onClick: () => { setSelectedStatus('draft'); setCurrentPage(1); } },
-                        { title: 'Featured', count: stats.featured, icon: Sparkles, color: 'text-purple-600', bg: 'bg-purple-50', onClick: () => {} },
-                        { title: 'Avg Rating', count: stats.avgRating, icon: Star, color: 'text-amber-600', bg: 'bg-amber-50', onClick: () => {} }
+                        { title: 'Featured', count: stats.featured, icon: Sparkles, color: 'text-purple-600', bg: 'bg-purple-50', onClick: () => {} }
                     ].map((stat, i) => (
                         <div key={i} onClick={stat.onClick} className={`bg-white border border-gray-100 rounded-xl p-2 md:p-2.5 flex flex-col md:flex-row items-center md:items-start justify-center md:justify-start gap-1 md:gap-2 shadow-sm hover:border-[#004fa2] transition-colors text-center md:text-left ${stat.onClick ? 'cursor-pointer' : ''} group`}>
                             <div className={`w-6 h-6 md:w-7 md:h-7 rounded-md shrink-0 flex items-center justify-center ${stat.bg}`}>
@@ -411,12 +399,6 @@ const TestimonialsManagementPage = () => {
                                                 )}
                                             </div>
                                             <StatusBadge status={testimonial.status} />
-                                        </div>
-                                        
-                                        {/* Star Rating */}
-                                        <div className="flex items-center gap-2">
-                                            <StarRating rating={testimonial.rating} size={16} />
-                                            <span className="text-sm font-bold text-gray-700">{testimonial.rating}.0</span>
                                         </div>
                                     </div>
                                     
@@ -504,7 +486,6 @@ const TestimonialsManagementPage = () => {
                                         "{testimonial.content}"
                                     </p>
                                     <div className="flex items-center justify-between md:justify-end gap-3 md:w-1/3 shrink-0">
-                                        <StarRating rating={testimonial.rating} size={10} />
                                         <StatusBadge status={testimonial.status} />
                                         <div className="flex items-center gap-0.5 border-l border-gray-100 pl-2">
                                             <button onClick={() => handleView(testimonial)} className="p-1.5 hover:bg-blue-50 rounded text-gray-400 hover:text-[#004fa2] transition-colors" title="View"><Eye size={14} /></button>
@@ -521,23 +502,18 @@ const TestimonialsManagementPage = () => {
                     </div>
                 )}
 
-                {/* Empty State */}
-                {filteredTestimonials.length === 0 && (
-                    <div className="bg-white rounded-xl p-12 text-center shadow-sm border border-gray-100">
-                        <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                            <MessageCircle className="text-gray-400" size={28} />
-                        </div>
-                        <h3 className="text-lg font-semibold text-gray-900 mb-2">No testimonials found</h3>
-                        <p className="text-sm text-gray-500 mb-4">
-                            Try adjusting your search or filter criteria
-                        </p>
-                        <button
-                            onClick={resetFilters}
-                            className="px-4 py-2 text-sm text-[#004fa2] hover:bg-blue-50 rounded-lg transition-colors font-medium"
-                        >
-                            Reset Filters
-                        </button>
-                    </div>
+                {/* Five states: loading / error / empty (cards above are the populated state) */}
+                {(filteredTestimonials.length === 0 || loadError) && (
+                    <DataState
+                        loading={loading}
+                        error={loadError}
+                        isEmpty={true}
+                        onRetry={() => { setLoadError(null); setLoading(true); setReloadKey((n) => n + 1); }}
+                        skeleton={<SkeletonCards />}
+                        empty={testimonials.length > 0 ? { message: 'No testimonials match these filters.', actionLabel: 'Reset filters', onAction: resetFilters } : { message: 'No testimonials yet.', actionLabel: 'Add testimonial', onAction: handleAddNew }}
+                    >
+                        {null}
+                    </DataState>
                 )}
 
                 {/* Pagination */}
@@ -637,12 +613,6 @@ const TestimonialsManagementPage = () => {
                                     <p className="text-lg text-gray-700 leading-relaxed pl-8 italic">
                                         "{viewingTestimonial.content}"
                                     </p>
-                                </div>
-
-                                {/* Rating */}
-                                <div className="flex items-center justify-center gap-2">
-                                    <StarRating rating={viewingTestimonial.rating} size={24} />
-                                    <span className="text-lg font-bold text-gray-900 ml-2">{viewingTestimonial.rating}/5</span>
                                 </div>
 
                                 {/* Stats Grid */}

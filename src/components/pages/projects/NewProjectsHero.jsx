@@ -1,39 +1,37 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import ImageWithSkeleton from '../../common/ImageWithSkeleton';
-import metricsService from '../../../services/metricsService';
+import projectsService from '../../../services/projectsService';
+
+// Student success rate and delivery time aren't tracked as a single real metric anywhere yet
+// (Q-011) - these two stay as the fixed marketing figures until there's a real number to show
+// instead of an invented one.
+const FALLBACK_PROJECTS_DELIVERED = 50;
+const FIXED_SUCCESS_PERCENT = 100;
+const FIXED_DELIVERY_WEEKS = '2-8';
 
 const NewProjectsHero = () => {
   const [projects, setProjects] = useState(0);
   const [success, setSuccess] = useState(0);
-  const [deliveryWeeks, setDeliveryWeeks] = useState('2-8');
-  const [loading, setLoading] = useState(true);
-  const [targetProjects, setTargetProjects] = useState(50);
-  const [targetSuccess, setTargetSuccess] = useState(100);
+  const [targetProjects, setTargetProjects] = useState(FALLBACK_PROJECTS_DELIVERED);
+  const deliveryWeeks = FIXED_DELIVERY_WEEKS;
+  const targetSuccess = FIXED_SUCCESS_PERCENT;
 
-  // Fetch metrics from API
+  // Q-011: "Projects Delivered" is a real count (published case studies) - a single row is
+  // enough, the total comes from pagination, not from counting what's returned.
   useEffect(() => {
-    const fetchMetrics = async () => {
-      try {
-        const response = await metricsService.getImpactSummary();
-        const data = response.data || response;
-        
-        // Extract metrics from response
-        setTargetProjects(data.projectsDelivered || 50);
-        setTargetSuccess(data.studentSuccess || 100);
-        setDeliveryWeeks(data.deliveryWeeks || '2-8');
-        setLoading(false);
-      } catch (error) {
-        console.error('Failed to fetch metrics:', error);
-        // Fallback to defaults if API fails
-        setTargetProjects(50);
-        setTargetSuccess(100);
-        setDeliveryWeeks('2-8');
-        setLoading(false);
-      }
+    let cancelled = false;
+    projectsService
+      .getAllProjects({ limit: 1 })
+      .then(({ pagination }) => {
+        if (!cancelled && pagination?.total > 0) setTargetProjects(pagination.total);
+      })
+      .catch(() => {
+        // Keep the fallback figure - a visitor should never see a blank hero over this.
+      });
+    return () => {
+      cancelled = true;
     };
-
-    fetchMetrics();
   }, []);
 
   // Animate metrics

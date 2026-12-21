@@ -5,12 +5,14 @@ import JobApplicationForm from '../../../components/pages/jobs/JobApplicationFor
 import jobsService from '../../../services/jobsService';
 import useSEO from '../../../hooks/useSEO';
 
+import { DataState, SkeletonForm } from '../../../components/states';
 const JobApplicationPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [job, setJob] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
@@ -25,7 +27,7 @@ const JobApplicationPage = () => {
       } catch (err) {
         console.error('Failed to fetch job:', err);
         if (isMounted) {
-          setError('Job not found or could not be loaded.');
+          setError(err);
           setJob(null);
         }
       } finally {
@@ -37,7 +39,7 @@ const JobApplicationPage = () => {
 
     loadJob();
     return () => { isMounted = false; };
-  }, [id]);
+  }, [id, reloadKey]);
 
   useSEO({
     title: job ? `Apply - ${job.title}` : 'Apply for Job',
@@ -50,24 +52,15 @@ const JobApplicationPage = () => {
     <div className="min-h-screen bg-gray-50">
       <Navbar />
       
-      {loading ? (
-        <section className="py-12">
-          <div className="flex justify-center">
-            <div className="w-12 h-12 border-4 border-[#004fa2]/20 border-t-[#004fa2] rounded-full animate-spin"></div>
-          </div>
-        </section>
-      ) : error || !job ? (
-        <section className="py-12">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
-              <p className="text-red-800 font-medium mb-4">{error || 'Job not found'}</p>
-              <button onClick={() => navigate('/jobs')} className="text-[#004fa2] font-medium hover:underline">
-                ← Back to all jobs
-              </button>
-            </div>
-          </div>
-        </section>
-      ) : (
+      <DataState
+          loading={loading}
+          error={error}
+          isEmpty={!job}
+          onRetry={() => { setLoading(true); setReloadKey((n) => n + 1); }}
+          skeleton={<section className="py-12 max-w-4xl mx-auto px-4"><SkeletonForm /></section>}
+          empty={{ message: 'This job is no longer open.', actionLabel: 'See all jobs', onAction: () => navigate('/jobs') }}
+      >
+        {() => (
         <>
           {/* Form Section */}
           <section className="py-8 sm:py-12">
@@ -91,7 +84,8 @@ const JobApplicationPage = () => {
             </div>
           </section>
         </>
-      )}
+        )}
+      </DataState>
     </div>
   );
 };
