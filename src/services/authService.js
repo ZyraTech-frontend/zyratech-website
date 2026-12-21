@@ -128,6 +128,35 @@ export const authService = {
     return response.data?.data || response.data;
   },
 
+  // 14. Verify 2FA with Recovery Code (Tier 1: Recovery mechanism)
+  verify2FAWithRecoveryCode: async (recoveryCode) => {
+    const tempToken = localStorage.getItem('tempToken');
+    const response = await api.post('/auth/2fa/verify-recovery', { tempToken, recoveryCode });
+    const payload = response.data?.data || response.data;
+    
+    // Clear temp token after successful verification
+    localStorage.removeItem('tempToken');
+    
+    // Store the real auth tokens
+    if (payload?.token) {
+      storeAuthTokens(payload.token, payload.refreshToken);
+    }
+    
+    return payload;
+  },
+
+  // 15. Get Recovery Code Status (Tier 1)
+  getRecoveryCodeStatus: async () => {
+    const response = await api.get('/auth/2fa/recovery-codes/status');
+    return response.data?.data || response.data;
+  },
+
+  // 16. Regenerate Recovery Codes (Tier 1)
+  regenerateRecoveryCodes: async (code) => {
+    const response = await api.post('/auth/2fa/recovery-codes/regenerate', { token: code });
+    return response.data?.data || response.data;
+  },
+
   // 14. Disable 2FA
   disable2FA: async (code) => {
     const response = await api.post('/auth/2fa/disable', { code });
