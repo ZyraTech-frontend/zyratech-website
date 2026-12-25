@@ -14,8 +14,6 @@ import useSEO from '../../../hooks/useSEO';
 import { DelayedSkeleton, ErrorState, SkeletonCards } from '../../../components/states';
 const ImpactPage = () => {
   useSEO({
-    title: 'Our Impact',
-    description: 'See how Zyra Tech Hub is transforming lives in Ghana through digital skills training, community development, and technology empowerment initiatives.',
     url: '/impact',
     keywords: 'social impact Ghana, tech education impact, community development, digital empowerment, Zyra Tech Hub impact'
   });

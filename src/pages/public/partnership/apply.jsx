@@ -11,8 +11,6 @@ import { addNotification } from '../../../store/slices/uiSlice';
 
 const PartnershipApplicationPage = () => {
   useSEO({
-    title: 'Apply for Partnership',
-    description: 'Submit your partnership application to Zyra Tech Hub. Join us in empowering communities through technology and digital skills training in Ghana.',
     url: '/partner/apply',
     keywords: 'partnership application, apply partner, Zyra Tech Hub partnership form'
   });

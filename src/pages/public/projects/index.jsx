@@ -13,8 +13,6 @@ import useSEO from '../../../hooks/useSEO';
 
 const ProjectsPage = () => {
   useSEO({
-    title: 'Projects',
-    description: 'Explore software projects built by Zyra Tech Hub — from web apps to mobile solutions. See what we build and request your own custom project.',
     url: '/projects',
     keywords: 'software projects Ghana, web development, mobile apps, custom software, Zyra Tech Hub projects'
   });

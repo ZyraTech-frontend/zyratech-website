@@ -14,8 +14,6 @@ import useSEO from '../../../hooks/useSEO';
 import { DelayedSkeleton, ErrorState } from '../../../components/states';
 const WorkWithUs = () => {
   useSEO({
-    title: 'Work With Us',
-    description: 'Learn how to work with Zyra Tech Hub — from organizational setup to project collaboration and intercultural partnerships. Join our growing team in Ghana.',
     url: '/work-with-us',
     keywords: 'work with Zyra Tech Hub, careers Ghana, tech jobs, intercultural collaboration, hiring Ghana'
   });

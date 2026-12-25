@@ -26,6 +26,7 @@ export default {
           value: "Located in the heart of Ghana's innovation district. We welcome visits for tours, meetings, and collaboration discussions.",
           rows: 3,
         },
+        visitText: { label: 'Button that goes to the contact form', value: 'Schedule Visit' },
         directionsPath: { label: 'Get Directions opens', value: 'https://maps.app.goo.gl/GUM8jHMNA1q3vUDr5?g_st=atm' },
       },
     },

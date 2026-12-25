@@ -5,8 +5,8 @@ import projectsService from '../../../services/projectsService';
 import useSection from '../../../content/pageText/useSection';
 import WORDS from '../../../content/pageText/projects';
 
-// Student success rate and delivery time aren't tracked as a single real metric anywhere yet
-// (Q-011) - admins type these two in the page editor; projects delivered is a real count.
+// Projects delivered is a real count (Q-011). The other two boxes are typed in Page text: use only what is true.
+// "100% Student Success" was removed because it was not (DIDY 2026-12-25).
 const FALLBACK_PROJECTS_DELIVERED = 50;
 
 const NewProjectsHero = ({ preview }) => {
@@ -97,15 +97,15 @@ const NewProjectsHero = ({ preview }) => {
             <div className="grid grid-cols-3 gap-2 sm:gap-8">
               <div className="text-center">
                 <div className="text-xl sm:text-4xl md:text-5xl font-bold text-[#004fa2] mb-1 sm:mb-2 break-words">{projects}+</div>
-                <div className="text-xs sm:text-base text-gray-700 font-medium">Projects Delivered</div>
+                <div className="text-xs sm:text-base text-gray-700 font-medium">{t.countLabel}</div>
               </div>
               <div className="text-center border-x-2 border-gray-200 px-1 sm:px-4">
                 <div className="text-xl sm:text-4xl md:text-5xl font-bold text-[#004fa2] mb-1 sm:mb-2 break-words">{t.success}</div>
-                <div className="text-xs sm:text-base text-gray-700 font-medium">Student Success</div>
+                <div className="text-xs sm:text-base text-gray-700 font-medium">{t.successLabel}</div>
               </div>
               <div className="text-center">
                 <div className="text-xl sm:text-4xl md:text-5xl font-bold text-[#004fa2] mb-1 sm:mb-2 break-words">{t.weeks}</div>
-                <div className="text-xs sm:text-base text-gray-700 font-medium">Weeks Delivery</div>
+                <div className="text-xs sm:text-base text-gray-700 font-medium">{t.weeksLabel}</div>
               </div>
             </div>
           </div>

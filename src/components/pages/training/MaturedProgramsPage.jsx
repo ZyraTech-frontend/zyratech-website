@@ -19,8 +19,6 @@ import WORDS from '../../../content/pageText/programs';
 const MaturedProgramsPage = ({ preview }) => {
   const t = useSection(WORDS, 'matured', preview);
   useSEO({
-    title: 'Matured Learner Programs',
-    description: 'Specialized tech training for working professionals and adults. Flexible schedules and practical skills for career advancement at Zyra Tech Hub.',
     url: '/training/programs/matured'
   });
 

@@ -19,8 +19,6 @@ import WORDS from '../../../content/pageText/programs';
 const IntermediateProgramsPage = ({ preview }) => {
   const t = useSection(WORDS, 'intermediate', preview);
   useSEO({
-    title: 'Intermediate Training Programs',
-    description: 'Advance your skills with intermediate-level courses in cloud computing, data analytics, and web development at Zyra Tech Hub.',
     url: '/training/programs/intermediate'
   });
 

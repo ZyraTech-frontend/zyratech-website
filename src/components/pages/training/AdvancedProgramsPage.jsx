@@ -19,8 +19,6 @@ import WORDS from '../../../content/pageText/programs';
 const AdvancedProgramsPage = ({ preview }) => {
   const t = useSection(WORDS, 'advanced', preview);
   useSEO({
-    title: 'Advanced Training Programs',
-    description: 'Master cutting-edge technologies with advanced courses in AI, machine learning, and full-stack development at Zyra Tech Hub.',
     url: '/training/programs/advanced'
   });
 

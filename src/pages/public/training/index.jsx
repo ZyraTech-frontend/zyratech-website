@@ -14,8 +14,6 @@ const TrainingPage = () => {
   const location = useLocation();
 
   useSEO({
-    title: 'Training Programs',
-    description: 'Explore hands-on tech training programs at Zyra Tech Hub. From beginner to advanced levels, gain practical skills in software development, data analytics, and more.',
     url: '/training'
   });
 

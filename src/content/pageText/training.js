@@ -123,7 +123,7 @@ export default {
         callTitle: { label: 'Blue banner heading', value: 'Ready to Transform Your Team?' },
         callText: {
           label: 'Blue banner text',
-          value: 'Join hundreds of companies that have elevated their teams through our professional training programs. Start your transformation journey today.',
+          value: 'Give your team practical skills through our professional training programs. Start your transformation journey today.',
           rows: 4,
         },
         buttonText: { label: 'Button', value: 'Get Started Now' },

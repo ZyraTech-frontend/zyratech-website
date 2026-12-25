@@ -6,8 +6,6 @@ import useSEO from '../../../hooks/useSEO';
 
 const FaqPage = () => {
   useSEO({
-    title: 'Frequently Asked Questions',
-    description: 'Find answers to common questions about Zyra Tech Hub training programs, courses, enrollment, partnerships, and IT services in Ghana.',
     url: '/faq',
     keywords: 'FAQ, frequently asked questions, Zyra Tech Hub help, training questions, IT courses FAQ Ghana'
   });

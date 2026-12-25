@@ -35,8 +35,6 @@ const AboutPage = () => {
   }, []);
 
   useSEO({
-    title: 'About Us',
-    description: 'Learn about Zyra Tech Hub\'s mission to empower Ghana through technology education, digital skills training, and community development in Koforidua.',
     url: '/about',
     keywords: 'about Zyra Tech, Ghana tech education, digital empowerment Ghana, Koforidua technology center'
   });

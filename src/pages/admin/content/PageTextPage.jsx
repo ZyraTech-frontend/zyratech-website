@@ -22,6 +22,7 @@ import contentService from '../../../services/contentService';
 import { addNotification } from '../../../store/slices/uiSlice';
 
 const MAX_ITEMS = 20;
+const MAX_TABS = 8; // more sections than this are easier to find in a dropdown
 const inputOf = (f, name = '') => ({
   maxLength: maxOf(f),
   ...(f.rows && { as: 'textarea', rows: f.rows }),
@@ -33,7 +34,7 @@ const PageTextPage = () => {
   const dispatch = useDispatch();
   const [params, setParams] = useSearchParams();
   const page = PAGES.find((p) => p.def.page === params.get('page')) || PAGES[0];
-  const { def, views = {} } = page;
+  const { def, views = {}, Preview } = page;
   const tab = def.sections[params.get('section')] ? params.get('section') : Object.keys(def.sections)[0];
   const [saved, setSaved] = useState(null); // what the API holds, for every page
   const [edits, setEdits] = useState({}); // pages with changes that are not saved yet
@@ -95,6 +96,8 @@ const PageTextPage = () => {
         <DataState loading={!saved && !loadError} error={loadError} isEmpty={!saved} onRetry={load} skeleton={<SkeletonForm />}>
           {() => {
             const section = def.sections[tab];
+            const sections = Object.entries(def.sections).map(([value, { label }]) => ({ value, label }));
+            const openSection = (next) => setParams({ page: def.page, section: next }, { replace: true });
             const t = words[tab];
             const View = views[tab];
             const original = pageText(def)[tab];
@@ -102,7 +105,9 @@ const PageTextPage = () => {
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center gap-3">
                   <Select label="Page" value={def.page} onChange={(p) => open({ page: p })} options={PAGES.map((p) => ({ value: p.def.page, label: p.def.title + (edits[p.def.page] ? ' (not saved)' : '') }))} />
-                  <Tabs label="Sections of the page" items={Object.entries(def.sections).map(([value, s]) => ({ value, label: s.label }))} value={tab} onChange={(s) => setParams({ page: def.page, section: s }, { replace: true })} />
+                  {sections.length > MAX_TABS
+                    ? <Select label="Section of the page" value={tab} onChange={openSection} options={sections} />
+                    : <Tabs label="Sections of the page" items={sections} value={tab} onChange={openSection} />}
                 </div>
                 <PageSuggestions />
                 <div className="grid gap-6 xl:grid-cols-2">
@@ -125,12 +130,12 @@ const PageTextPage = () => {
                       {dirty && saveButton({ className: 'ml-auto xl:hidden' })}
                     </div>
                   </div>
-                  {View ? (
+                  {Preview ? <Preview preview={t} path={section.path} /> : View ? (
                     <PagePreview note={t.hidden ? 'hidden from visitors' : undefined}>
                       <div className={t.hidden ? 'opacity-40' : ''}><View key={`${def.page}-${tab}`} preview={t} /></div>
                     </PagePreview>
                   ) : (
-                    <p className="text-sm text-gray-500">These words are spread over the whole page, so there is no preview here. Save, then open {def.path}{tab === 'all' ? '' : `/${tab}`} on the website to see them.</p>
+                    <p className="text-sm text-gray-500">These words are spread over the whole page, so there is no preview here. Save, then open {section.path || def.path} on the website to see them.</p>
                   )}
                 </div>
               </div>
