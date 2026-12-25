@@ -76,4 +76,21 @@ describe('Training screens (C-085)', () => {
     expect(screen.getByRole('menuitem', { name: /Approve/ })).toBeTruthy();
     expect(screen.getByRole('menuitem', { name: /Reject/ })).toBeTruthy();
   });
+
+  it('applications: an unpaid one is labelled and cannot be approved (C-109)', async () => {
+    mock.enrollments = [
+      { id: 'u1', applicantName: 'Yaw Test', emailAddress: 'yaw.test@example.com', courseTitle: 'Python', status: 'pending', paymentStatus: 'unpaid', submittedAt: '2026-12-16T10:00:00Z' },
+      { id: 'p1', applicantName: 'Ama Test', emailAddress: 'ama.test@example.com', courseTitle: 'Python', status: 'pending', paymentStatus: 'paid', submittedAt: '2026-12-16T10:00:00Z' },
+    ];
+    render(<MemoryRouter><CourseApplicationsPage /></MemoryRouter>);
+    const row = (await screen.findAllByText('Yaw Test'))[0].closest('tr');
+    expect(within(row).getByText('Not paid')).toBeTruthy();
+    fireEvent.click(within(row).getByRole('button', { name: 'Actions for Yaw Test' }));
+    const approve = screen.getByRole('menuitem', { name: 'Approve' });
+    expect(approve.disabled).toBe(true);
+    expect(approve.title).toMatch(/not paid yet/);
+    fireEvent.change(screen.getByLabelText('Payment'), { target: { value: 'paid' } });
+    expect(screen.queryByText('Yaw Test')).toBeNull();
+    expect(screen.getAllByText('Ama Test').length).toBeGreaterThan(0);
+  });
 });

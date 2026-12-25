@@ -5,6 +5,7 @@ import { openConfirmDialog, addNotification } from '../../../store/slices/uiSlic
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import trainingApplicationService from '../../../services/trainingApplicationService';
 import paymentService from '../../../services/paymentService';
+import { approveBlock } from '../../../utils/trainingAdmin';
 import { useAuth } from '../../../hooks/useAuth';
 import { canUseKey } from '../../../utils/adminAccess';
 import LoadingSpinner from '../../../components/admin/shared/LoadingSpinner';
@@ -128,7 +129,7 @@ const ApplicationDetailsPage = () => {
                 } catch (error) {
                     dispatch(addNotification({
                         type: 'error',
-                        message: error.response?.data?.message || 'Failed to approve application'
+                        message: error.userMessage || 'Failed to approve application'
                     }));
                 }
             }
@@ -258,7 +259,7 @@ const ApplicationDetailsPage = () => {
                                 <span>•</span>
                                 <span className="flex items-center gap-1">
                                     <Calendar size={14} />
-                                    Applied {new Date(application.appliedDate).toLocaleDateString()}
+                                    Applied {new Date(application.submittedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                                 </span>
                             </div>
                         </div>
@@ -276,7 +277,10 @@ const ApplicationDetailsPage = () => {
                                 </button>
                                 <button
                                     onClick={handleApprove}
-                                    className="px-4 py-2.5 bg-green-600 text-white rounded-xl hover:bg-green-700 transition-colors font-medium flex items-center gap-2 shadow-sm"
+                                    disabled={!!approveBlock(application)}
+                                    title={approveBlock(application) || undefined}
+                                    aria-describedby={approveBlock(application) ? 'approve-block' : undefined}
+                                    className="px-4 py-2.5 bg-green-600 text-white rounded-xl enabled:hover:bg-green-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors font-medium flex items-center gap-2 shadow-sm"
                                 >
                                     <CheckCircle size={18} />
                                     Approve Application
@@ -294,6 +298,13 @@ const ApplicationDetailsPage = () => {
                         )}
                     </div>
                 </div>
+
+                {application.status === 'pending' && approveBlock(application) && (
+                    <p id="approve-block" className="flex items-center gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-gray-800">
+                        <CreditCard size={18} className="shrink-0 text-amber-700" aria-hidden="true" />
+                        {approveBlock(application)}.
+                    </p>
+                )}
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     {/* Main Content */}
