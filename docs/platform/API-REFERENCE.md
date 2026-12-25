@@ -89,7 +89,7 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | PATCH | `/admin/training-courses/:id/publish` | Admin · `training_courses` | `publishCourse` |
 | DELETE | `/admin/training-courses/:id` | Admin · `training_courses` | `deleteCourse` |
 | GET | `/training-courses` | Public | `listPublicCourses` |
-| GET | `/training-courses/:id` | Public | `getCourse` |
+| GET | `/training-courses/:id` | Public · `410 COURSE_EXPIRED` with name and date after the deadline (C-107) | `getCourse` |
 
 ## Training applications & enrollments
 

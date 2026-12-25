@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { coursePriceInfo, formatCourseDate } from '../../../utils/courseSchedule';
+import { closedCourseOf, coursePriceInfo, formatCourseDate } from '../../../utils/courseSchedule';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Clock, Users, Star, Award, Check, CheckCircle, Calendar, Briefcase, TrendingUp, UsersRound, Target, BookOpen } from 'lucide-react';
 import TrainingLayout from '../../../components/TrainingLayout';
+import CourseClosed from '../../../components/pages/training/CourseClosed';
 import TrainingBreadcrumb from '../../../components/pages/training/TrainingBreadcrumb';
 import NewsletterHero from '../../../components/pages/home/NewsletterHero';
 import HrContactSection from '../../../components/common/HrContactSection';
@@ -103,7 +104,12 @@ const CourseDetailPage = () => {
       );
   }
 
-  if (loadError) {
+  // isExpired: the API still opens closed courses for signed-in admins
+  const closedCourse = closedCourseOf(loadError) || (course?.isExpired ? course : null);
+  if (closedCourse) return <TrainingLayout><CourseClosed course={closedCourse} /></TrainingLayout>;
+
+  // A course that doesn't exist gets "Program not found" below, not "Try again"
+  if (loadError && loadError.response?.status !== 404) {
       return (
           <TrainingLayout>
               <ErrorState error={loadError} onRetry={() => { setLoadError(null); setLoading(true); setReloadKey((n) => n + 1); }} />

@@ -53,3 +53,9 @@ export function isDeadlinePassed(course, now = new Date()) {
   const d = toDay(course?.applicationDeadline || null);
   return !!d && now.getTime() >= d.getTime() + DAY;
 }
+
+/** The API's answer for a course past its deadline (C-107): { title, applicationDeadline }, or null for any other error. */
+export function closedCourseOf(error) {
+  const e = error?.response?.data?.error;
+  return e?.code === 'COURSE_EXPIRED' ? { title: e.details?.title || '', applicationDeadline: e.details?.applicationDeadline || '' } : null;
+}

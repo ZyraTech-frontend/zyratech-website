@@ -16,6 +16,7 @@ vi.mock('../../../hooks/useSEO', () => ({ default: () => {} }));
 vi.mock('./TrainingBreadcrumb', () => ({ default: () => <nav /> }));
 
 import CourseApplicationForm from './CourseApplicationForm';
+import trainingService from '../../../services/trainingService';
 
 // Open the form on the "Professional Info" step (index 3) through its saved-draft feature.
 const openOnCvStep = (state) => {
@@ -35,6 +36,7 @@ const openOnFirstStep = (state) => render(
   <MemoryRouter initialEntries={[{ pathname: '/training/course/c1/apply', state }]}>
     <Routes>
       <Route path="/training/course/:courseId/apply" element={<CourseApplicationForm />} />
+      <Route path="/training/course/:courseId" element={<div>course page</div>} />
     </Routes>
   </MemoryRouter>
 );
@@ -89,5 +91,19 @@ describe('Course application form', () => {
       email: 'yaw.test@example.com',
       consent: true
     }));
+  });
+
+  it('sends a late visitor back to the course page before they fill anything in (C-107)', async () => {
+    trainingService.getCourse.mockRejectedValueOnce({ response: { status: 410, data: { error: { code: 'COURSE_EXPIRED', details: { title: 'Graphic Design', applicationDeadline: '2026-12-01' } } } } });
+    openOnFirstStep({ courseTitle: 'Graphic Design', category: 'basic' });
+    expect(await screen.findByText('course page')).toBeTruthy();
+  });
+
+  it('stays on the form when the course could not be loaded for another reason', async () => {
+    trainingService.getCourse.mockRejectedValueOnce({ response: { status: 500 } });
+    openOnFirstStep({ courseTitle: 'Graphic Design', category: 'basic' });
+    await vi.waitFor(() => expect(trainingService.getCourse).toHaveBeenCalled());
+    expect(screen.getByPlaceholderText('name@example.com')).toBeTruthy();
+    expect(screen.queryByText('course page')).toBeNull();
   });
 });
