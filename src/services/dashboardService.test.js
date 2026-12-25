@@ -80,4 +80,43 @@ describe('dashboardService.getDashboardData', () => {
     expect(callParams('/admin/contact-inquiries').limit).toBe(20);
     expect(callParams('/admin/newsletter/').limit).toBe(20);
   });
+
+  // 120 rows on the server; the preview returns 20 of them.
+  const rows = Array.from({ length: 120 }, (_, i) => mkRow(`r${i}`, 'pending'));
+  const mockApi = (trendsLive) => {
+    api.get.mockReset();
+    api.get.mockImplementation((url, { params } = {}) => {
+      if (url.endsWith('/trends')) {
+        return trendsLive ? Promise.resolve({ data: { data: { monthly: [], byCourse: [], byJob: [], byStatus: [] } } }) : Promise.reject(new Error('404'));
+      }
+      if (['/admin/enrollments', '/admin/job-applications', '/admin/project-requests'].includes(url)) {
+        if (params.status === 'pending') return Promise.resolve(page(rows.slice(0, 1), 47));
+        if (params.status === 'approved') return Promise.resolve(page(rows.slice(0, 1), 30));
+        return Promise.resolve(page(rows.slice(0, params.limit), 120));
+      }
+      return Promise.resolve(page([], 0));
+    });
+  };
+  const bigFetches = () => api.get.mock.calls.filter(([u, o]) => /enrollments|job-applications|project-requests/.test(u) && o?.params?.limit > 20);
+
+  it('uses the server trends and never loads the full lists when they are available', async () => {
+    mockApi(true);
+    const { stats, trends, lists } = await dashboardService.getDashboardData(null);
+    expect(bigFetches()).toHaveLength(0);
+    expect(trends.enrollments).toBeTruthy();
+    expect(lists.enrollments).toHaveLength(20);
+    expect(stats.enrollments).toEqual({ total: 120, pending: 47, approved: 30, rejected: 43 });
+    expect(stats.totalApplications).toBe(120);
+    expect(stats.pendingApplications).toBe(47);
+    expect(stats.pendingProjectRequests).toBe(47);
+  });
+
+  it('loads every row for the charts when the trend routes are missing, not just the preview', async () => {
+    mockApi(false);
+    const { lists, trends } = await dashboardService.getDashboardData(null);
+    expect(trends.enrollments).toBeNull();
+    expect(lists.enrollments).toHaveLength(120);
+    expect(lists.jobApplications).toHaveLength(120);
+    expect(lists.projectRequests).toHaveLength(120);
+  });
 });
