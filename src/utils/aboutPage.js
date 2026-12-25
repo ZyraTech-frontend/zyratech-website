@@ -30,7 +30,7 @@ export const DEFAULT_ABOUT = {
       { title: 'Expansions to New Regions', text: 'Expanding across Ghana represents a pivotal milestone in our mission to democratize digital opportunities for local talent. Through state-of-the-art facilities in Koforidua and beyond, we are cultivating the next generation of tech professionals and driving innovation across the region.' },
       { title: 'Successful Projects', text: 'We deliver transformative, cutting-edge solutions for clients across the globe. Our comprehensive service portfolio showcases deep technical expertise spanning multiple industries and emerging technology domains.' },
       { title: 'Strategic Partnerships', text: 'Strategic alliances with leading global organizations amplify our ability to deliver world-class services while creating valuable career pathways and industry networks for our trainees.' },
-      { title: 'Awards and Recognition', text: "Our commitment to excellence has garnered prestigious awards and international recognition, underscoring our transformative impact on Africa's tech ecosystem and our leadership in driving sustainable development across the continent." },
+      { title: 'Commitment to Excellence', text: 'We are committed to excellence in our work and to driving sustainable development across the continent.' },
     ],
   },
   story: {

@@ -7,12 +7,11 @@ import WORDS from '../../../content/pageText/projects';
 
 // Projects delivered is a real count (Q-011). The other two boxes are typed in Page text: use only what is true.
 // "100% Student Success" was removed because it was not (DIDY 2026-12-25).
-const FALLBACK_PROJECTS_DELIVERED = 50;
 
 const NewProjectsHero = ({ preview }) => {
   const t = useSection(WORDS, 'hero', preview);
   const [projects, setProjects] = useState(0);
-  const [targetProjects, setTargetProjects] = useState(FALLBACK_PROJECTS_DELIVERED);
+  const [targetProjects, setTargetProjects] = useState(0);
 
   // Q-011: "Projects Delivered" is a real count (published case studies) - a single row is
   // enough, the total comes from pagination, not from counting what's returned.
@@ -24,7 +23,7 @@ const NewProjectsHero = ({ preview }) => {
         if (!cancelled && pagination?.total > 0) setTargetProjects(pagination.total);
       })
       .catch(() => {
-        // Keep the fallback figure - a visitor should never see a blank hero over this.
+        // No count, no box: never show a number we don't know.
       });
     return () => {
       cancelled = true;
@@ -94,12 +93,12 @@ const NewProjectsHero = ({ preview }) => {
       <div className="absolute bottom-0 left-0 right-0 transform translate-y-1/2 z-10">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="bg-white rounded-2xl shadow-xl p-4 sm:p-8 md:p-12">
-            <div className="grid grid-cols-3 gap-2 sm:gap-8">
-              <div className="text-center">
+            <div className={`grid ${targetProjects ? 'grid-cols-3' : 'grid-cols-2'} gap-2 sm:gap-8`}>
+              {targetProjects > 0 && <div className="text-center">
                 <div className="text-xl sm:text-4xl md:text-5xl font-bold text-[#004fa2] mb-1 sm:mb-2 break-words">{projects}+</div>
                 <div className="text-xs sm:text-base text-gray-700 font-medium">{t.countLabel}</div>
-              </div>
-              <div className="text-center border-x-2 border-gray-200 px-1 sm:px-4">
+              </div>}
+              <div className={`text-center border-r-2 border-gray-200 px-1 sm:px-4 ${targetProjects ? 'border-l-2' : ''}`}>
                 <div className="text-xl sm:text-4xl md:text-5xl font-bold text-[#004fa2] mb-1 sm:mb-2 break-words">{t.success}</div>
                 <div className="text-xs sm:text-base text-gray-700 font-medium">{t.successLabel}</div>
               </div>
