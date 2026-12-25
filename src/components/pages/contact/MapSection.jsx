@@ -3,6 +3,12 @@ import useSiteDetails from '../../../hooks/useSiteDetails';
 import useSection from '../../../content/pageText/useSection';
 import WORDS from '../../../content/pageText/contact';
 
+// The contact form is above, on the same page
+const goToForm = () => {
+  document.getElementById('contact-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.getElementById('fullName')?.focus({ preventScroll: true });
+};
+
 const MapSection = ({ preview }) => {
   const t = useSection(WORDS, 'map', preview);
   const site = useSiteDetails();
@@ -53,8 +59,8 @@ const MapSection = ({ preview }) => {
                 >
                   Get Directions
                 </a>
-                <button className="bg-[#004fa2] text-white hover:bg-[#003a7a] px-4 py-2 rounded-lg text-sm font-medium transition-colors">
-                  Schedule Visit
+                <button type="button" onClick={goToForm} className="bg-[#004fa2] text-white hover:bg-[#003a7a] px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                  {t.visitText}
                 </button>
               </div>
             </div>

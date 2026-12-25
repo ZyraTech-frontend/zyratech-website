@@ -7,8 +7,6 @@ import useSEO from '../../../hooks/useSEO';
 
 const JobsPage = () => {
   useSEO({
-    title: 'Career Opportunities',
-    description: 'Join the Zyra Tech Hub team in Koforidua, Ghana. Explore career opportunities in tech education, IT services, and community development.',
     url: '/jobs',
     keywords: 'tech jobs Ghana, Koforidua jobs, IT careers Ghana, tech education jobs'
   });

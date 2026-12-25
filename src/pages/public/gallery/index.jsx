@@ -7,8 +7,6 @@ import ImageWithSkeleton from '../../../components/common/ImageWithSkeleton';
 
 const GalleryPage = () => {
   useSEO({
-    title: 'Gallery',
-    description: 'Explore photos and videos from Zyra Tech Hub\'s training programs, events, and student achievements in Koforidua, Ghana.',
     url: '/gallery',
     keywords: 'Zyra Tech gallery, Ghana tech training photos, student success photos, tech events Ghana'
   });

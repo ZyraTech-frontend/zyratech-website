@@ -78,6 +78,7 @@ export default {
       },
     },
     basic: {
+      path: '/training/programs/basic',
       label: 'Basic programmes',
       noHide: true,
       fields: {
@@ -124,6 +125,7 @@ export default {
       },
     },
     intermediate: {
+      path: '/training/programs/intermediate',
       label: 'Intermediate programmes',
       noHide: true,
       fields: {
@@ -163,6 +165,7 @@ export default {
       },
     },
     advanced: {
+      path: '/training/programs/advanced',
       label: 'Advanced programmes',
       noHide: true,
       fields: {
@@ -202,6 +205,7 @@ export default {
       },
     },
     internship: {
+      path: '/training/programs/internship',
       label: 'Internship',
       noHide: true,
       fields: {
@@ -242,6 +246,7 @@ export default {
       },
     },
     matured: {
+      path: '/training/programs/matured',
       label: 'Matured programmes',
       noHide: true,
       fields: {

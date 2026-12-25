@@ -12,8 +12,6 @@ import WORDS from '../../../content/pageText/programs';
 const ProgramsPage = ({ preview }) => {
   const t = useSection(WORDS, 'all', preview);
   useSEO({
-    title: 'All Training Programs',
-    description: 'Browse all training categories at Zyra Tech Hub - Basic, Intermediate, Advanced, Internship, and Matured programs for every skill level.',
     url: '/training/programs'
   });
 

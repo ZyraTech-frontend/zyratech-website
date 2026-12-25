@@ -19,8 +19,6 @@ import WORDS from '../../../content/pageText/programs';
 const BasicProgramsPage = ({ preview }) => {
   const t = useSection(WORDS, 'basic', preview);
   useSEO({
-    title: 'Basic Training Programs',
-    description: 'Start your tech journey with foundational courses in computer basics, digital literacy, and introductory programming at Zyra Tech Hub.',
     url: '/training/programs/basic'
   });
 

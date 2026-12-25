@@ -10,8 +10,6 @@ import useSEO from '../../../hooks/useSEO';
 
 const OurServices = () => {
   useSEO({
-    title: 'Our Services',
-    description: 'Explore Zyra Tech Hub\'s professional IT services including software development, quality assurance, digital training, and technology consulting in Ghana.',
     url: '/our-services',
     keywords: 'IT services Ghana, software development, quality assurance, digital training services, technology consulting Koforidua'
   });

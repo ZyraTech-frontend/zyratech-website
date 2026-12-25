@@ -13,6 +13,9 @@ import impact from '../../../content/pageText/impact';
 import services from '../../../content/pageText/services';
 import collaboration from '../../../content/pageText/collaboration';
 import partnership from '../../../content/pageText/partnership';
+import quality from '../../../content/pageText/quality';
+import search from '../../../content/pageText/search';
+import SearchPreview from './SearchPreview';
 import NewsletterHero from '../../pages/home/NewsletterHero';
 import HrContactSection from '../../common/HrContactSection';
 import PartnersShowcase from '../../pages/home/PartnersShowcase';
@@ -56,7 +59,7 @@ import PartnersRecognition from '../../pages/partnership/PartnersRecognition';
 import PartnershipCTA from '../../pages/partnership/PartnershipCTA';
 import PartnershipFAQ from '../../pages/partnership/PartnershipFAQ';
 
-// A page whose words sit all over it has no preview (no views): the editor links to the page instead
+// A section whose words sit all over a page has no view: the editor names the page to look at instead
 export const PAGES = [
   { def: home, views: { partners: PartnersShowcase, different: AboutShowcase, services: ServicesShowcase, benefits: BenefitsShowcase, testimonials: TestimonialsSection } },
   { def: training, views: { hero: TrainingHero, about: TrainingAbout, story: TrainingTestimonial, benefits: TrainingBenefits } },
@@ -67,9 +70,11 @@ export const PAGES = [
   { def: blog, views: { hero: BlogHero } },
   { def: gallery, views: { hero: GalleryHero } },
   { def: faq, views: { hero: FaqHero } },
+  { def: quality },
   { def: impact, views: { hero: ImpactHeroSection, stats: ImpactStats, community: ImpactCommunitySection, values: ImpactValuesSection, people: ImpactPeopleHighlightsSection, living: ImpactLivingSection } },
   { def: services, views: { hero: OurServicesHeroSection, list: ServicesGridSection, why: WhyPartnersChooseUsSection } },
   { def: collaboration, views: { hero: CollaborationHeroSection, models: CollaborationModelsNavSection, quote: CollaborationTestimonialSection, process: CollaborationProcessSection } },
   { def: partnership, views: { stories: PartnershipStories, partners: PartnersRecognition, call: PartnershipCTA, faq: PartnershipFAQ } },
   { def: shared, views: { newsletter: NewsletterHero, hr: HrContactSection } },
+  { def: search, Preview: SearchPreview },
 ];

@@ -2,7 +2,7 @@
  * Editable page text (C-114). Each file in this folder describes one page: its sections, their original words, and how
  * the admin form labels them. Only what an admin changed is stored by the API, so the words here stay the fallback.
  *
- * Section: { label, noHide, fields: { name: { label, value, rows, max, optional } }, lists: { name: { one, fixed, fields, values } } }
+ * Section: { label, path (when it is not the page's own), noHide, fields: { name: { label, value, rows, max, optional } }, lists: { name: { one, fixed, fields, values } } }
  * Field names decide the kind: "...Url" is a picture, "...Path" is a link, everything else is text.
  */
 export const DEFAULT_MAX = 200;

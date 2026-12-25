@@ -19,8 +19,6 @@ import WORDS from '../../../content/pageText/programs';
 const InternshipProgramsPage = ({ preview }) => {
   const t = useSection(WORDS, 'internship', preview);
   useSEO({
-    title: 'Immersive Internship Programmes',
-    description: 'Gain real-world experience with hands-on internship programs at Zyra Tech Hub. Build your portfolio while learning from industry professionals.',
     url: '/training/programs/internship'
   });
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import PageLink from '../../../components/common/PageLink';
 import { motion } from 'framer-motion';
 import { CheckCircle, ArrowRight } from 'lucide-react';
 import QAFaqSection from '../../../components/pages/quality-assurance/QAFaqSection';
@@ -11,10 +11,12 @@ import Loader from '../../../components/admin/shared/LoadingSpinner';
 import useSEO from '../../../hooks/useSEO';
 
 import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/quality';
 const QualityAssurance = () => {
+  const buttons = useSection(WORDS, 'buttons');
+  const tools = useSection(WORDS, 'tools');
   useSEO({
-    title: 'Quality Assurance Services',
-    description: 'Professional quality assurance and software testing services from Zyra Tech Hub. Ensure your software meets the highest standards with our QA expertise.',
     url: '/quality-assurance',
     keywords: 'quality assurance Ghana, software testing, QA services, test automation, Zyra Tech Hub QA'
   });
@@ -102,22 +104,22 @@ const QualityAssurance = () => {
               transition={{ duration: 0.5, delay: 0.12 }}
               className="mt-6 sm:mt-8 flex flex-col sm:flex-row flex-wrap gap-3 sm:gap-4"
             >
-              <Link
-                to="/contact"
+              <PageLink
+                to={buttons.buttonPath}
                 state={{ from: 'quality-assurance' }}
                 className="cta-btn rounded-xl px-6 py-3 sm:px-8 sm:py-4 text-sm sm:text-base md:text-lg transform hover:-translate-y-0.5"
               >
-                Start a QA review
+                {buttons.buttonText}
                 <ArrowRight className="w-5 h-5" />
-              </Link>
+              </PageLink>
 
-              <Link
-                to="/training/programs"
+              <PageLink
+                to={buttons.button2Path}
                 className="cta-ghost rounded-xl px-6 py-3 sm:px-8 sm:py-4 text-sm sm:text-base md:text-lg transform hover:-translate-y-0.5"
               >
-                QA Training
+                {buttons.button2Text}
                 <ArrowRight className="w-5 h-5" />
-              </Link>
+              </PageLink>
             </motion.div>
           </div>
         </div>
@@ -155,8 +157,8 @@ const QualityAssurance = () => {
       <section className="py-8 sm:py-12 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-4xl">
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-black mb-4 sm:mb-6">Tools We Work With</h2>
-            <p className="text-base sm:text-lg text-gray-700 leading-relaxed">Our comprehensive toolkit spans the entire software development lifecycle, from cloud infrastructure to quality assurance.</p>
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-black mb-4 sm:mb-6">{tools.title}</h2>
+            <p className="text-base sm:text-lg text-gray-700 leading-relaxed">{tools.text}</p>
           </div>
         </div>
         <ToolsOrbit tools={data.tools} />
@@ -185,9 +187,9 @@ const QualityAssurance = () => {
                 ))}
               </ul>
               <div className="mt-6 sm:mt-10">
-                <Link to="/our-services" className="inline-block bg-[#004fa2] text-white px-6 sm:px-8 py-2.5 sm:py-3 text-sm sm:text-base font-semibold rounded-sm">
-                  Our Services
-                </Link>
+                <PageLink to={buttons.servicesPath} className="inline-block bg-[#004fa2] text-white px-6 sm:px-8 py-2.5 sm:py-3 text-sm sm:text-base font-semibold rounded-sm">
+                  {buttons.servicesText}
+                </PageLink>
               </div>
             </motion.div>
 

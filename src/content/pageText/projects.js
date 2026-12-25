@@ -15,8 +15,11 @@ export default {
           value: 'Custom projects for students, startups, and businesses. From final year projects to full-scale applications, we build it with you.',
           rows: 3,
         },
-        success: { label: 'Student success figure', value: '100%', max: 12 },
-        weeks: { label: 'Delivery weeks figure', value: '2-8', max: 12 },
+        countLabel: { label: 'Under the number of projects', value: 'Projects Delivered', max: 30 },
+        success: { label: 'Middle box, big word', value: 'Full', max: 12 },
+        successLabel: { label: 'Middle box, words under it', value: 'Source Code Included', max: 30 },
+        weeks: { label: 'Last box, big word', value: '2-8', max: 12 },
+        weeksLabel: { label: 'Last box, words under it', value: 'Weeks Delivery', max: 30 },
       },
     },
     build: {
@@ -175,6 +178,36 @@ export default {
             {
               question: 'Can I be involved in the development process?',
               answer: "Definitely! We encourage collaboration. You'll receive regular updates, can review progress, provide feedback, and learn throughout the development process.",
+            },
+          ],
+        },
+      },
+    },
+    request: {
+      label: 'Request form headings',
+      noHide: true,
+      path: '/projects/request',
+      fields: {  },
+      lists: {
+        items: {
+          one: 'package',
+          fixed: true,
+          fields: { title: { label: 'Heading' }, subtitle: { label: 'Text', rows: 2 }, banner: { label: 'Blue note above the form', rows: 3 } },
+          values: [
+            {
+              title: 'Student Project Request',
+              subtitle: "Final year project? Capstone? We'll build it with you.",
+              banner: 'Special rates for students! We work with your academic timeline and provide documentation support.',
+            },
+            {
+              title: 'Business Project Request',
+              subtitle: 'Full-stack applications, IoT systems, and custom solutions for your business.',
+              banner: 'End-to-end project delivery with Agile methodology. Includes extended support and deployment assistance.',
+            },
+            {
+              title: 'Enterprise Solution Request',
+              subtitle: 'Large-scale systems with dedicated support and scalable architecture.',
+              banner: 'Dedicated account manager, custom timelines, and long-term maintenance packages available.',
             },
           ],
         },

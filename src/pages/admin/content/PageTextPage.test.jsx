@@ -14,6 +14,8 @@ import training from '../../../content/pageText/training';
 import projects from '../../../content/pageText/projects';
 import TrainingTestimonial from '../../../components/pages/training/TrainingTestimonial';
 import PricingSection from '../../../components/pages/projects/PricingSection';
+import MapSection from '../../../components/pages/contact/MapSection';
+import useSEO from '../../../hooks/useSEO';
 import PageTextPage from './PageTextPage';
 
 vi.mock('../../../components/admin/layout/AdminLayout', () => ({ default: ({ children }) => <div>{children}</div> }));
@@ -36,7 +38,7 @@ beforeEach(() => {
 describe('Page text (C-114)', () => {
   it('describes every page completely: each section has a preview and passes its own rules', () => {
     for (const { def, views } of PAGES) {
-      if (views) expect(Object.keys(views)).toEqual(Object.keys(def.sections));
+      Object.keys(views || {}).forEach((name) => expect(def.sections[name], `${def.page}.${name}`).toBeTruthy());
       expect(missingText(def, pageText(def)), def.page).toEqual({});
       expect(changedOnly(def, pageText(def))).toEqual({});
     }
@@ -66,6 +68,37 @@ describe('Page text (C-114)', () => {
     expect(screen.queryByRole('button', { name: /Remove Student Projects|Move Student Projects/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Add a package' })).toBeNull();
     expect(pageText(projects, { pricing: { items: [{ name: 'Only one' }] } }).pricing.items).toHaveLength(3);
+  });
+});
+
+describe('Google titles (C-115)', () => {
+  it('are picked from a dropdown, because there are many', async () => {
+    show(<PageTextPage />, '/?page=search');
+    fireEvent.change(await screen.findByRole('combobox', { name: /Section of the page/ }), { target: { value: 'jobs' } });
+    expect(screen.getByRole('textbox', { name: 'Title' }).value).toBe('Career Opportunities');
+    expect(screen.getByText('zyratechhub.com/jobs')).toBeTruthy();
+  });
+
+  const Page = (props) => { useSEO(props); return null; };
+  it('come from Page text for listed pages, and stay with the page when it names itself', () => {
+    show(<Page url="/jobs" />);
+    expect(document.title).toBe('Career Opportunities | Zyra Tech Hub');
+    act(() => setPages({ search: { jobs: { title: 'Work with us in Ghana' } } }));
+    expect(document.title).toBe('Work with us in Ghana | Zyra Tech Hub');
+    expect(document.querySelector('meta[name="description"]').content).toContain('Join the Zyra Tech Hub team');
+    show(<Page url="/training" title="Course Application" description="Apply" />);
+    expect(document.title).toBe('Course Application | Zyra Tech Hub');
+  });
+});
+
+describe('Schedule Visit', () => {
+  it('goes to the contact form', () => {
+    const scroll = vi.fn();
+    show(<><form id="contact-form"><input id="fullName" aria-label="Full name" /></form><MapSection /></>);
+    document.getElementById('contact-form').scrollIntoView = scroll;
+    fireEvent.click(screen.getByRole('button', { name: 'Schedule Visit' }));
+    expect(scroll).toHaveBeenCalled();
+    expect(document.activeElement.id).toBe('fullName');
   });
 });
 

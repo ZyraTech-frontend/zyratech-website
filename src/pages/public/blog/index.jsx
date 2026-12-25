@@ -21,8 +21,6 @@ const PER_PAGE = 9;
 
 const BlogPage = () => {
   useSEO({
-    title: 'Blog',
-    description: 'Read success stories, tech insights, and educational articles from Zyra Tech Hub. Discover how we\'re transforming lives through technology in Ghana.',
     url: '/blog',
     keywords: 'tech blog Ghana, student success stories, Ghana technology education, digital skills blog'
   });

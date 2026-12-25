@@ -2,8 +2,13 @@ import React from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Navbar from '../../../components/Navbar';
 import useSiteDetails from '../../../hooks/useSiteDetails';
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/projects';
 import MultiStepForm from '../../../components/pages/projects/MultiStepForm';
 import { GraduationCap, Briefcase, Building2 } from 'lucide-react';
+
+// Same order as the words in Page text; the first is used when the address names no package
+const PACKAGES = [{ id: 'student-projects', icon: GraduationCap }, { id: 'business-projects', icon: Briefcase }, { id: 'enterprise', icon: Building2 }];
 
 const RequestProjectPage = () => {
   const site = useSiteDetails();
@@ -11,29 +16,9 @@ const RequestProjectPage = () => {
   const [searchParams] = useSearchParams();
   const packageType = searchParams.get('package') || 'student-projects';
 
-  // Package-specific hero content
-  const heroContent = {
-    'student-projects': {
-      title: 'Student Project Request',
-      subtitle: 'Final year project? Capstone? We\'ll build it with you.',
-      icon: GraduationCap,
-      banner: 'Special rates for students! We work with your academic timeline and provide documentation support.'
-    },
-    'business-projects': {
-      title: 'Business Project Request',
-      subtitle: 'Full-stack applications, IoT systems, and custom solutions for your business.',
-      icon: Briefcase,
-      banner: 'End-to-end project delivery with Agile methodology. Includes extended support and deployment assistance.'
-    },
-    'enterprise': {
-      title: 'Enterprise Solution Request',
-      subtitle: 'Large-scale systems with dedicated support and scalable architecture.',
-      icon: Building2,
-      banner: 'Dedicated account manager, custom timelines, and long-term maintenance packages available.'
-    }
-  };
-
-  const content = heroContent[packageType] || heroContent['student-projects'];
+  const t = useSection(WORDS, 'request');
+  const position = Math.max(0, PACKAGES.findIndex((p) => p.id === packageType));
+  const content = { ...PACKAGES[position], ...t.items[position] };
   const Icon = content.icon;
 
   return (

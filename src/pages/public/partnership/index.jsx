@@ -14,8 +14,6 @@ import useSEO from '../../../hooks/useSEO';
 
 const PartnershipPage = () => {
   useSEO({
-    title: 'Partner With Us',
-    description: 'Partner with Zyra Tech Hub to empower Ghana\'s future through technology. Explore partnership opportunities for schools, businesses, and organizations.',
     url: '/partner',
     keywords: 'partnership, partner with Zyra Tech Hub, corporate partnership Ghana, NGO partnership, education partnership'
   });

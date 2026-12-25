@@ -11,8 +11,6 @@ const ContactPage = () => {
   const location = useLocation();
 
   useSEO({
-    title: 'Contact Us',
-    description: 'Get in touch with Zyra Tech Hub in Koforidua, Ghana. Contact us for training programs, partnerships, IT services, or any inquiries.',
     url: '/contact',
     keywords: 'contact Zyra Tech, Ghana tech hub contact, Koforidua IT services, training inquiries Ghana'
   });

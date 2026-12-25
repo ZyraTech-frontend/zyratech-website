@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import search from '../content/pageText/search';
+import useSection from '../content/pageText/useSection';
 
 const BASE_TITLE = 'Zyra Tech Hub';
 const BASE_URL = 'https://zyratechhub.com';
@@ -7,21 +9,30 @@ const DEFAULT_IMAGE = '/zyrateclogopng.webp';
 /**
  * Custom hook to set page title and meta tags for SEO.
  * @param {Object} options - SEO options
- * @param {string} options.title - Page title (will be appended with base title)
+ * Pages listed in content/pageText/search.js take their title and description from there (editable, C-115).
+ * @param {string} [options.title] - Page title (will be appended with base title)
  * @param {string} [options.description] - Meta description for the page
  * @param {string} [options.image] - Open Graph image URL
  * @param {string} [options.url] - Canonical URL (relative path)
  * @param {string} [options.type] - Open Graph type (default: 'website')
  * @param {string} [options.keywords] - SEO keywords
  */
+const SECTION_BY_PATH = Object.fromEntries(Object.entries(search.sections).map(([name, s]) => [s.path, name]));
+
 const useSEO = ({
-  title,
-  description,
+  title: ownTitle,
+  description: ownDescription,
   image = DEFAULT_IMAGE,
   url = '',
   type = 'website',
   keywords = 'tech training Ghana, IT courses Ghana, digital skills training, internships Ghana, Koforidua tech hub'
 }) => {
+  // A page that gives its own title keeps it; the hook still has to run every time, so it reads any section
+  const listed = SECTION_BY_PATH[url];
+  const words = useSection(search, listed || 'home');
+  const title = listed && !ownTitle ? words.title : ownTitle;
+  const description = listed && !ownDescription ? words.description : ownDescription;
+
   useEffect(() => {
     // Set document title
     const fullTitle = title ? `${title} | ${BASE_TITLE}` : BASE_TITLE;
