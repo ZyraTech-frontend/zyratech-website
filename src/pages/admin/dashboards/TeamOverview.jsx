@@ -9,7 +9,7 @@ import {
 import {
   InboxPreviewCard, MonthlyCountCard, PictureGridCard, PictureListCard, RankedBarsCard, StageSplitCard, TeamHeroCard,
 } from '../../../components/admin/dashboard/overview/TeamCards';
-import { deadlineText, imageOf, monthlyCounts, requestStages, topBy } from '../../../utils/dashboardOverview';
+import { deadlineText, imageOf, monthlyCounts, rankByCount, requestStages, requestStagesFromCounts, topBy } from '../../../utils/dashboardOverview';
 
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 const isLive = (x) => ['active', 'published'].includes(String(x?.status || '').toLowerCase());
@@ -23,7 +23,7 @@ const fullRows = (n) => (n >= 6 ? 6 : n >= 3 ? 3 : n);
 const Row = ({ children }) => <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">{children}</div>;
 const Col = ({ span, children }) => <div className={span === 12 ? 'lg:col-span-12' : span === 7 ? 'lg:col-span-7' : span === 6 ? 'lg:col-span-6' : 'lg:col-span-5'}>{children}</div>;
 
-const TeamOverview = ({ stats = {}, lists = {}, can, team, afterHero = null }) => {
+const TeamOverview = ({ stats = {}, lists = {}, trends = {}, can, team, afterHero = null }) => {
   const enrollments = lists.enrollments || [];
   const courses = lists.courses || [];
   const articles = lists.articles || [];
@@ -34,12 +34,21 @@ const TeamOverview = ({ stats = {}, lists = {}, can, team, afterHero = null }) =
   const requests = lists.projectRequests || [];
   const jobs = lists.activeJobs || [];
 
+  // Monthly trends and full-history rankings come from the server (C-098 follow-up), computed
+  // over every row rather than just the recent-rows preview the lists above now hold. A missing
+  // trend (no permission for that module, or the call failed) falls back to computing it
+  // client-side over whatever preview rows are on hand, rather than showing an empty chart.
+  const enrollmentsTrend = trends.enrollments;
+  const jobApplicationsTrend = trends.jobApplications;
+  const projectRequestsTrend = trends.projectRequests;
+  const articlesTrend = trends.articles;
+
   const series = useMemo(() => ({
-    enrollments: monthlyCounts(enrollments),
-    articles: monthlyCounts(articles.filter((a) => a.publishedAt || isLive(a)), (a) => a.publishedAt || a.createdAt),
-    jobApps: monthlyCounts(jobApps),
-    requests: monthlyCounts(requests),
-  }), [enrollments, articles, jobApps, requests]);
+    enrollments: enrollmentsTrend?.monthly || monthlyCounts(enrollments),
+    articles: articlesTrend?.monthly || monthlyCounts(articles.filter((a) => a.publishedAt || isLive(a)), (a) => a.publishedAt || a.createdAt),
+    jobApps: jobApplicationsTrend?.monthly || monthlyCounts(jobApps),
+    requests: projectRequestsTrend?.monthly || monthlyCounts(requests),
+  }), [enrollmentsTrend, articlesTrend, jobApplicationsTrend, projectRequestsTrend, enrollments, articles, jobApps, requests]);
 
   // The team card follows the admin's main area.
   let hero = null;
@@ -96,16 +105,27 @@ const TeamOverview = ({ stats = {}, lists = {}, can, team, afterHero = null }) =
     };
   }
 
+  // Per-course/per-job application counts for the badges on upcomingCourses/jobs below: from the
+  // server's full-history byCourse/byJob counts when available (covers every course/job, not just
+  // a top-N), falling back to counting the preview rows on hand.
   const appsByCourse = useMemo(() => {
     const m = new Map();
-    enrollments.forEach((e) => { const t = courseOf(e); if (t) m.set(t, (m.get(t) || 0) + 1); });
+    if (enrollmentsTrend?.byCourse) {
+      enrollmentsTrend.byCourse.forEach((c) => { if (c.courseTitle) m.set(c.courseTitle, (m.get(c.courseTitle) || 0) + c.count); });
+    } else {
+      enrollments.forEach((e) => { const t = courseOf(e); if (t) m.set(t, (m.get(t) || 0) + 1); });
+    }
     return m;
-  }, [enrollments]);
+  }, [enrollmentsTrend, enrollments]);
   const appsByJob = useMemo(() => {
     const m = new Map();
-    jobApps.forEach((a) => { const id = a.jobId || a.job?.id; if (id) m.set(id, (m.get(id) || 0) + 1); });
+    if (jobApplicationsTrend?.byJob) {
+      jobApplicationsTrend.byJob.forEach((j) => { if (j.jobId) m.set(j.jobId, (m.get(j.jobId) || 0) + j.count); });
+    } else {
+      jobApps.forEach((a) => { const id = a.jobId || a.job?.id; if (id) m.set(id, (m.get(id) || 0) + 1); });
+    }
     return m;
-  }, [jobApps]);
+  }, [jobApplicationsTrend, jobApps]);
 
   const upcomingCourses = [...courses]
     .sort((a, b) => (isLive(b) - isLive(a)) || (new Date(a.applicationDeadline || 8.64e15) - new Date(b.applicationDeadline || 8.64e15)))
@@ -120,7 +140,7 @@ const TeamOverview = ({ stats = {}, lists = {}, can, team, afterHero = null }) =
       {can('enrollments') && (
         <Row>
           <Col span={7}><MonthlyCountCard title="Course applications" subtitle="New applications per month" series={series.enrollments} linkTo="/admin/course-applications" /></Col>
-          <Col span={5}><RankedBarsCard title="Most applied courses" subtitle="All applications so far" rows={topBy(enrollments, courseOf)} linkTo="/admin/course-applications" empty="No applications yet." /></Col>
+          <Col span={5}><RankedBarsCard title="Most applied courses" subtitle="All applications so far" rows={enrollmentsTrend?.byCourse ? rankByCount(enrollmentsTrend.byCourse, (c) => c.courseTitle) : topBy(enrollments, courseOf)} linkTo="/admin/course-applications" empty="No applications yet." /></Col>
         </Row>
       )}
 
@@ -169,7 +189,7 @@ const TeamOverview = ({ stats = {}, lists = {}, can, team, afterHero = null }) =
       {can('job_applications') && (
         <Row>
           <Col span={7}><MonthlyCountCard title="Job applications" subtitle="New applications per month" series={series.jobApps} linkTo="/admin/jobs" /></Col>
-          <Col span={5}><RankedBarsCard title="Applicants per job" subtitle="All applications so far" rows={topBy(jobApps, jobOf)} linkTo="/admin/jobs" empty="No applications yet." /></Col>
+          <Col span={5}><RankedBarsCard title="Applicants per job" subtitle="All applications so far" rows={jobApplicationsTrend?.byJob ? rankByCount(jobApplicationsTrend.byJob, (j) => j.jobTitle) : topBy(jobApps, jobOf)} linkTo="/admin/jobs" empty="No applications yet." /></Col>
         </Row>
       )}
 
@@ -209,7 +229,7 @@ const TeamOverview = ({ stats = {}, lists = {}, can, team, afterHero = null }) =
               }))}
             />
           </Col>
-          <Col span={5}><StageSplitCard title="Project requests" subtitle="By stage" stages={requestStages(requests)} linkTo="/admin/project-requests" /></Col>
+          <Col span={5}><StageSplitCard title="Project requests" subtitle="By stage" stages={projectRequestsTrend?.byStatus ? requestStagesFromCounts(projectRequestsTrend.byStatus) : requestStages(requests)} linkTo="/admin/project-requests" /></Col>
         </Row>
       )}
     </div>

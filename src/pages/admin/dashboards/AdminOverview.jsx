@@ -183,7 +183,7 @@ const AdminOverview = ({ user: propUser }) => {
 
           {isSuper
             ? tilesGrid
-            : <TeamOverview stats={stats} lists={data?.lists} can={can} team={teamLabel(user, ROLE_PRESETS) ? `${teamLabel(user, ROLE_PRESETS)} team` : null} />}
+            : <TeamOverview stats={stats} lists={data?.lists} trends={data?.trends} can={can} team={teamLabel(user, ROLE_PRESETS) ? `${teamLabel(user, ROLE_PRESETS)} team` : null} />}
 
           {isSuper || seesMoney ? (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">

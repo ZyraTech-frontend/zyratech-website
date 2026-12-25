@@ -19,21 +19,21 @@ const getPendingActions = (payments, inquiries, enrollments, users, jobApplicati
     ? payments.filter(p => p.status === 'pending').length
     : 0;
 
-  const pendingJobAppsCount = Array.isArray(jobApplications)
+  const pendingJobAppsCount = counts.pendingJobApps ?? (Array.isArray(jobApplications)
     ? jobApplications.filter(app => app.status === 'pending').length
-    : 0;
+    : 0);
 
   const pendingInquiriesCount = counts.contactInquiries ?? (Array.isArray(inquiries) ? inquiries.length : 0);
 
-  const pendingEnrollmentsCount = Array.isArray(enrollments)
+  const pendingEnrollmentsCount = counts.pendingEnrollments ?? (Array.isArray(enrollments)
     ? enrollments.filter(e => e.status === 'pending').length
-    : 0;
+    : 0);
 
   const pendingPartnershipsCount = counts.pendingPartnerships ?? (Array.isArray(partnerships) ? partnerships.filter(p => p.status === 'pending').length : 0);
 
-  const pendingProjectRequestsCount = Array.isArray(projectRequests)
+  const pendingProjectRequestsCount = counts.pendingProjectRequests ?? (Array.isArray(projectRequests)
     ? projectRequests.filter(req => req.status === 'pending').length
-    : 0;
+    : 0);
 
   const newsletterSubscriptionsCount = counts.newsletterSubscriptions ?? (Array.isArray(newsletterSubscriptions) ? newsletterSubscriptions.length : 0);
 
@@ -301,20 +301,25 @@ const getDashboardData = async (access = null) => {
     // Backend confirmed ALL endpoints return: { success, data: { data: [...], pagination: {...} } }
     // A handful of these only ever needed a COUNT, not up to 1000 full rows (C-098): the backend
     // already returns pagination.total on every list call, so a small page gets the same number
-    // at a fraction of the payload. Reserved for the ones where the UI only shows a preview of a
-    // few recent rows plus a total - never a ranking or a monthly trend over the full history
-    // (those - enrollments, job applications, blog articles - still need the full set for now;
-    // see CARRY-FORWARD C-098 for the follow-up that moves them server-side too).
+    // at a fraction of the payload. Enrollments, job applications and project requests also now
+    // fetch only a small preview (recent rows) - their monthly charts and
+    // "most applied"/"applicants per job" rankings come from the new /trends endpoints below
+    // instead (C-098 follow-up), which aggregate server-side over the full history without ever
+    // sending the rows themselves to the browser.
     const PREVIEW_LIMIT = 20;
 
     const [
       usersRes,
       jobApplicationsRes,
+      jobApplicationsPendingRes,
       activeJobsRes,
       contactInquiriesRes,
       transactionsRes,
       enrollmentsRes,
+      enrollmentsPendingRes,
+      enrollmentsApprovedRes,
       projectRequestsRes,
+      projectRequestsPendingRes,
       newsletterSubscriptionsRes,
       partnershipsRes,
       partnershipsPendingRes,
@@ -322,14 +327,21 @@ const getDashboardData = async (access = null) => {
       coursesRes,
       blogRes,
       galleryRes,
-      projectsRes
+      projectsRes,
+      enrollmentsTrendsRes,
+      jobApplicationsTrendsRes,
+      projectRequestsTrendsRes,
+      blogArticlesTrendsRes
     ] = await Promise.allSettled([
       // 1. Users (for KYC count) - NOT SUBMITTED (haven't submitted KYC docs yet). The count comes
       // from pagination.total below, not from this array's length, so a small page is enough.
       gated(access, 'super', () => api.get('/admin/users', { params: { kycStatus: 'not_submitted', limit: PREVIEW_LIMIT } })),
 
-      // 2. Job Applications (NOT /admin/jobs!) - this is the CORRECT endpoint
-      gated(access, 'job_applications', () => api.get('/admin/job-applications', { params: { limit: 1000 } })),
+      // 2. Job Applications (NOT /admin/jobs!) - this is the CORRECT endpoint. Preview rows only
+      // (C-098); the pending count comes from the probe below, and the "applicants per job"
+      // ranking plus the monthly chart come from jobApplicationsTrendsRes.
+      gated(access, 'job_applications', () => api.get('/admin/job-applications', { params: { limit: PREVIEW_LIMIT } })),
+      gated(access, 'job_applications', () => api.get('/admin/job-applications', { params: { status: 'pending', limit: 1 } })),
 
       // 3. Active Jobs (for "from X active jobs" count) - already status-filtered, so
       // pagination.total is the count; a small page is enough for the "open jobs" preview.
@@ -342,11 +354,16 @@ const getDashboardData = async (access = null) => {
       // 5. Transactions (payments)
       gated(access, 'transactions', () => api.get('/admin/transactions', { params: { limit: 1000 } })),
 
-      // 6. Enrollments (training applications)
-      gated(access, 'enrollments', () => api.get('/admin/enrollments', { params: { limit: 1000 } })),
+      // 6. Enrollments (training applications) - preview rows only (C-098); the pending/approved
+      // breakdown comes from the two probes below (same pattern as partnerships), and the
+      // "most applied courses" ranking plus the monthly chart come from enrollmentsTrendsRes.
+      gated(access, 'enrollments', () => api.get('/admin/enrollments', { params: { limit: PREVIEW_LIMIT } })),
+      gated(access, 'enrollments', () => api.get('/admin/enrollments', { params: { status: 'pending', limit: 1 } })),
+      gated(access, 'enrollments', () => api.get('/admin/enrollments', { params: { status: 'approved', limit: 1 } })),
 
-      // 7. Project Requests
-      gated(access, 'projects', () => api.get('/admin/project-requests', { params: { limit: 100 } })),
+      // 7. Project Requests - preview rows only (C-098); pending count from the probe below.
+      gated(access, 'projects', () => api.get('/admin/project-requests', { params: { limit: PREVIEW_LIMIT } })),
+      gated(access, 'projects', () => api.get('/admin/project-requests', { params: { status: 'pending', limit: 1 } })),
 
       // 8. Newsletter Subscriptions - count is pagination.total, not the array length.
       gated(access, 'content', () => api.get('/admin/newsletter/', { params: { limit: PREVIEW_LIMIT } })),
@@ -361,13 +378,21 @@ const getDashboardData = async (access = null) => {
       gated(access, 'training_courses', () => api.get('/admin/training-courses', { params: { limit: 500 } })),
       gated(access, 'blog_articles', () => api.get('/admin/blog/articles', { params: { limit: 500 } })),
       gated(access, 'gallery', () => api.get('/admin/gallery/albums', { params: { page: 1, limit: PREVIEW_LIMIT } })),
-      gated(access, 'projects', () => api.get('/admin/projects', { params: { limit: 500 } }))
+      gated(access, 'projects', () => api.get('/admin/projects', { params: { limit: 500 } })),
+
+      // 14-17. Trends (C-098 follow-up): monthly counts + rankings, aggregated server-side.
+      gated(access, 'enrollments', () => api.get('/admin/enrollments/trends')),
+      gated(access, 'job_applications', () => api.get('/admin/job-applications/trends')),
+      gated(access, 'projects', () => api.get('/admin/project-requests/trends')),
+      gated(access, 'blog_articles', () => api.get('/admin/blog/articles/trends'))
     ]);
 
     // Every call this admin may make failed (e.g. API down): show the error state, not zeros.
-    const settled = [usersRes, jobApplicationsRes, activeJobsRes, contactInquiriesRes, transactionsRes,
-      enrollmentsRes, projectRequestsRes, newsletterSubscriptionsRes, partnershipsRes,
-      partnershipsPendingRes, partnershipsApprovedRes, coursesRes, blogRes, galleryRes, projectsRes];
+    const settled = [usersRes, jobApplicationsRes, jobApplicationsPendingRes, activeJobsRes, contactInquiriesRes,
+      transactionsRes, enrollmentsRes, enrollmentsPendingRes, enrollmentsApprovedRes, projectRequestsRes, projectRequestsPendingRes,
+      newsletterSubscriptionsRes, partnershipsRes, partnershipsPendingRes, partnershipsApprovedRes,
+      coursesRes, blogRes, galleryRes, projectsRes, enrollmentsTrendsRes, jobApplicationsTrendsRes,
+      projectRequestsTrendsRes, blogArticlesTrendsRes];
     const allowed = settled.filter((r) => !(r.status === 'rejected' && r.reason?.message === 'NO_ACCESS'));
     if (allowed.length > 0 && allowed.every((r) => r.status === 'rejected')) {
       const fatal = allowed[0].reason;
@@ -416,26 +441,44 @@ const getDashboardData = async (access = null) => {
     const partnershipsTotal = listOf(partnershipsRes).total;
     const partnershipsPendingTotal = listOf(partnershipsPendingRes).total;
     const partnershipsApprovedTotal = listOf(partnershipsApprovedRes).total;
+    // Enrollments/job applications are now a small preview page too (C-098); their totals and
+    // status breakdowns come from pagination.total on the main call and the two status probes
+    // (same pattern as partnerships above), not from filtering the (now-truncated) array.
+    const enrollmentsTotal = listOf(enrollmentsRes).total;
+    const enrollmentsPendingTotal = listOf(enrollmentsPendingRes).total;
+    const enrollmentsApprovedTotal = listOf(enrollmentsApprovedRes).total;
+    const jobApplicationsTotal = listOf(jobApplicationsRes).total;
+    const jobApplicationsPendingTotal = listOf(jobApplicationsPendingRes).total;
+    const projectRequestsPendingTotal = listOf(projectRequestsPendingRes).total;
+    // Trend payloads (C-098 follow-up): { monthly: [...], byCourse|byJob|byStatus: [...] }.
+    const trendOf = (res) => (res.status === 'fulfilled' ? res.value?.data?.data : null) || null;
+    const enrollmentsTrends = trendOf(enrollmentsTrendsRes);
+    const jobApplicationsTrends = trendOf(jobApplicationsTrendsRes);
+    const projectRequestsTrends = trendOf(projectRequestsTrendsRes);
+    const blogArticlesTrends = trendOf(blogArticlesTrendsRes);
+    // If a trend call failed (e.g. the API without these routes is still live), the charts are
+    // worked out from the rows instead. A 20-row preview would give wrong numbers without any
+    // sign of it, so load the full list in that case: slower, but right.
+    const rowsForCharts = async (trend, res, url) => {
+      const { items, total } = listOf(res);
+      if (trend || total <= items.length) return items;
+      try {
+        return listOf({ status: 'fulfilled', value: await api.get(url, { params: { limit: 1000 } }) }).items;
+      } catch {
+        return items;
+      }
+    };
+    const [enrollmentRows, jobApplicationRows, projectRequestRows] = await Promise.all([
+      rowsForCharts(enrollmentsTrends, enrollmentsRes, '/admin/enrollments'),
+      rowsForCharts(jobApplicationsTrends, jobApplicationsRes, '/admin/job-applications'),
+      rowsForCharts(projectRequestsTrends, projectRequestsRes, '/admin/project-requests'),
+    ]);
     const isLive = (x) => ['active', 'published'].includes(String(x?.status || '').toLowerCase());
 
     // ? CORRECT: Backend filters KYC server-side - showing NOT SUBMITTED (haven't uploaded docs)
     const notSubmittedKyc = usersData?.data?.pagination?.total || 0;  // Backend filters by kycStatus=not_submitted
 
     // Contact Inquiries status (already filtered to NEW on server)
-
-    // Enrollments status breakdown
-    const enrollmentStatuses = enrollments.map(e => e.status);
-    const enrollmentStatusCounts = {};
-    enrollmentStatuses.forEach(status => {
-      enrollmentStatusCounts[status] = (enrollmentStatusCounts[status] || 0) + 1;
-    });
-
-    // Project Requests status breakdown
-    const projectRequestStatuses = projectRequests.map(r => r.status);
-    const projectRequestStatusCounts = {};
-    projectRequestStatuses.forEach(status => {
-      projectRequestStatusCounts[status] = (projectRequestStatusCounts[status] || 0) + 1;
-    });
 
     // Calculate payment metrics
     const completedPayments = transactions.filter(t => t.status === 'completed' || t.status === 'success' || t.status === 'paid');
@@ -460,18 +503,18 @@ const getDashboardData = async (access = null) => {
       admins: users.filter(u => u.role === 'admin' || u.role === 'super_admin').length,
       pendingKYC: notSubmittedKyc,
 
-      // Enrollments
+      // Enrollments (C-098: totals from pagination, not the preview array's length)
       enrollments: {
-        total: enrollments.length,
-        pending: enrollments.filter(e => e.status === 'pending').length,
-        approved: enrollments.filter(e => e.status === 'approved').length,
-        rejected: enrollments.filter(e => e.status === 'rejected').length
+        total: enrollmentsTotal,
+        pending: enrollmentsPendingTotal,
+        approved: enrollmentsApprovedTotal,
+        rejected: Math.max(0, enrollmentsTotal - enrollmentsPendingTotal - enrollmentsApprovedTotal)
       },
 
       // Jobs & Applications - using CORRECT job-applications endpoint
       totalJobs: activeJobsTotal,
       activeJobs: activeJobsTotal,
-      pendingApplications: jobApplications.filter(app => app.status === 'pending').length,
+      pendingApplications: jobApplicationsPendingTotal,
 
       // Inquiries - already filtered to pending on server
       totalInquiries: contactInquiriesTotal,
@@ -485,11 +528,11 @@ const getDashboardData = async (access = null) => {
 
       // Project requests and newsletter (server totals when the list was cut by the limit)
       totalProjectRequests: projectRequestsData?.data?.pagination?.total ?? projectRequests.length,
-      pendingProjectRequests: projectRequests.filter(r => r.status === 'pending').length,
+      pendingProjectRequests: projectRequestsPendingTotal,
       newsletterSubscribers: newsletterSubscriptionsData?.data?.pagination?.total ?? newsletterSubscriptions.length,
 
       // Jobs
-      totalApplications: jobApplications.length,
+      totalApplications: jobApplicationsTotal,
 
       // Content the team looks after
       totalCourses: courses.total,
@@ -544,13 +587,26 @@ const getDashboardData = async (access = null) => {
         contactInquiries: contactInquiriesTotal,
         pendingPartnerships: partnershipsPendingTotal,
         newsletterSubscriptions: newsletterSubscriptionsData?.data?.pagination?.total ?? newsletterSubscriptions.length,
+        pendingEnrollments: enrollmentsPendingTotal,
+        pendingJobApps: jobApplicationsPendingTotal,
+        pendingProjectRequests: projectRequestsPendingTotal,
       }),
       revenueChart: getRevenueChart(transactions),
       recentPayments: transactions,
-      // Lists the team dashboards draw from (only what this admin was allowed to load)
+      // Lists the team dashboards draw from (only what this admin was allowed to load) - enrollments
+      // and jobApplications are now a small recent-rows preview (C-098), not the full history.
       lists: {
         courses: courses.items, articles: blog.items, albums: gallery.items, projects: projects.items,
-        enrollments, jobApplications, inquiries: contactInquiries, projectRequests, activeJobs
+        enrollments: enrollmentRows, jobApplications: jobApplicationRows, inquiries: contactInquiries,
+        projectRequests: projectRequestRows, activeJobs
+      },
+      // Server-aggregated monthly trends and rankings (C-098 follow-up) - each may be null if the
+      // admin lacks permission for that module or the call failed; the lists above then hold every row.
+      trends: {
+        enrollments: enrollmentsTrends,
+        jobApplications: jobApplicationsTrends,
+        projectRequests: projectRequestsTrends,
+        articles: blogArticlesTrends,
       },
       refundData,
       quickActions: [
@@ -594,6 +650,7 @@ const getDashboardData = async (access = null) => {
       revenueChart: [],
       recentPayments: [],
       lists: {},
+      trends: {},
       refundData: {},
       quickActions: []
     };
