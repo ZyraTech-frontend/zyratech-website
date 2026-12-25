@@ -1,420 +1,93 @@
-﻿import React, { useEffect, useState } from 'react';
+/**
+ * Email templates (super admin, C-105): every email the system sends, grouped. Opens the editor.
+ * The old page here saved templates that nothing ever read. Newsletter templates have their own page.
+ */
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useDispatch } from 'react-redux';
-import { addNotification } from '../../../../store/slices/uiSlice';
+import { Link } from 'react-router-dom';
+import {
+  Briefcase, ChevronRight, CreditCard, FolderKanban, GraduationCap, Handshake, Mail, MessageSquare, Newspaper, Palette, RotateCcw, ShieldCheck,
+} from 'lucide-react';
 import AdminLayout from '../../../../components/admin/layout/AdminLayout';
-import LoadingSpinner from '../../../../components/admin/shared/LoadingSpinner';
-import { useAuth } from '../../../../hooks/useAuth';
-import { Mail, Plus, Edit2, Trash2, Shield, Save, X, Eye, Copy } from 'lucide-react';
-import { 
-  getAllEmailTemplates, 
-  createEmailTemplate,
-  updateEmailTemplate,
-  deleteEmailTemplate,
-  toggleEmailTemplate
-} from '../../../../services/emailService';
+import { BackLink, Button, PageHeader, Pill, SearchInput, Tabs, Toolbar } from '../../../../components/admin/ui/AdminKit';
+import { DataState, SkeletonList } from '../../../../components/states';
+import EmailBrandDialog from '../../../../components/admin/email/EmailBrandDialog';
+import emailWordingService from '../../../../services/emailWordingService';
+import { addNotification } from '../../../../store/slices/uiSlice';
+import { EDITED } from '../../../../utils/emailWording';
 
-import { DelayedSkeleton, ErrorState, SkeletonList } from '../../../../components/states';
+const ICONS = { Training: GraduationCap, Careers: Briefcase, Payments: CreditCard, Refunds: RotateCcw, Projects: FolderKanban, Partnerships: Handshake, Newsletter: Newspaper, Accounts: ShieldCheck, Contact: MessageSquare };
+const plain = (s) => String(s || '').replace(/\{\{\s*(\w+)\s*\}\}/g, (_, k) => `[${k.replace(/([A-Z])/g, ' $1').toLowerCase()}]`);
+
 const EmailTemplatesPage = () => {
   const dispatch = useDispatch();
-  const { userPermissions, userRole } = useAuth();
+  const [emails, setEmails] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(null);
-  const [templates, setTemplates] = useState([]);
-  const [editingId, setEditingId] = useState(null);
-  const [isCreating, setIsCreating] = useState(false);
-  const [showPreview, setShowPreview] = useState(null);
-  const [formData, setFormData] = useState({
-    name: '',
-    subject: '',
-    htmlBody: '',
-    textBody: '',
-    variables: '',
-    isActive: true
-  });
-  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
+  const [q, setQ] = useState('');
+  const [who, setWho] = useState('all');
+  const [brandOpen, setBrandOpen] = useState(false);
 
-  const canManageSettings = userRole === 'super_admin' || (userPermissions?.includes('settings') ?? false);
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try { setEmails(await emailWordingService.list()); } catch (err) { setError(err); } finally { setLoading(false); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
 
-  useEffect(() => {
-    if (canManageSettings) {
-      loadTemplates();
-    }
-  }, [canManageSettings]);
-
-  const loadTemplates = async () => {
-    setLoadError(null);
-    try {
-      const list = await getAllEmailTemplates();
-      const templateList = Array.isArray(list) ? list : [];
-      console.log('[EmailTemplatesPage] Loaded templates:', templateList);
-      setTemplates(templateList);
-    } catch (error) {
-      setLoadError(error);
-      console.error('[EmailTemplatesPage] Error loading templates:', error);
-      setTemplates([]);
-      dispatch(addNotification({
-        type: 'error',
-        message: error.userMessage || 'Failed to load email templates'
-      }));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleEdit = (template) => {
-    setEditingId(template.id);
-    setFormData({
-      name: template.name,
-      subject: template.subject,
-      htmlBody: template.htmlBody || '',
-      textBody: template.textBody || '',
-      variables: template.variables ? JSON.stringify(template.variables) : '',
-      isActive: template.isActive !== false
-    });
-    setIsCreating(false);
-  };
-
-  const handleCreate = () => {
-    setIsCreating(true);
-    setEditingId(null);
-    setFormData({
-      name: '',
-      subject: '',
-      htmlBody: '',
-      textBody: '',
-      variables: '',
-      isActive: true
-    });
-  };
-
-  const handleCancel = () => {
-    setEditingId(null);
-    setIsCreating(false);
-    setFormData({
-      name: '',
-      subject: '',
-      htmlBody: '',
-      textBody: '',
-      variables: '',
-      isActive: true
-    });
-  };
-
-  const handleSave = async () => {
-    if (!formData.name || !formData.subject || !formData.htmlBody) {
-      dispatch(addNotification({
-        type: 'error',
-        message: 'Please fill in all required fields (Name, Subject, HTML Body)'
-      }));
-      return;
-    }
-
-    setSaving(true);
-    try {
-      const payload = {
-        name: formData.name,
-        subject: formData.subject,
-        htmlBody: formData.htmlBody,
-        textBody: formData.textBody,
-        isActive: formData.isActive
-      };
-
-      if (formData.variables) {
-        try {
-          payload.variables = JSON.parse(formData.variables);
-        } catch (e) {
-          dispatch(addNotification({
-            type: 'error',
-            message: 'Invalid JSON in Variables field'
-          }));
-          setSaving(false);
-          return;
-        }
-      }
-
-      if (isCreating) {
-        await createEmailTemplate(payload);
-        dispatch(addNotification({
-          type: 'success',
-          message: 'Email template created successfully'
-        }));
-      } else {
-        await updateEmailTemplate(editingId, payload);
-        dispatch(addNotification({
-          type: 'success',
-          message: 'Email template updated successfully'
-        }));
-      }
-      handleCancel();
-      await loadTemplates();
-    } catch (error) {
-      dispatch(addNotification({
-        type: 'error',
-        message: error.userMessage || 'Failed to save email template'
-      }));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleDelete = async (template) => {
-    if (!confirm(`Delete template "${template.name}"?`)) return;
-
-    try {
-      await deleteEmailTemplate(template.id);
-      dispatch(addNotification({
-        type: 'success',
-        message: 'Email template deleted successfully'
-      }));
-      await loadTemplates();
-    } catch (error) {
-      dispatch(addNotification({
-        type: 'error',
-        message: error.userMessage || 'Failed to delete email template'
-      }));
-    }
-  };
-
-  const handleToggle = async (template) => {
-    try {
-      await toggleEmailTemplate(template.id);
-      dispatch(addNotification({
-        type: 'success',
-        message: `Email template ${template.isActive ? 'disabled' : 'enabled'}`
-      }));
-      await loadTemplates();
-    } catch (error) {
-      dispatch(addNotification({
-        type: 'error',
-        message: error.userMessage || 'Failed to toggle email template'
-      }));
-    }
-  };
-
-  if (!canManageSettings) {
-    return (
-      <AdminLayout>
-        <div className="flex items-center justify-center h-64">
-          <div className="text-center">
-            <Shield className="mx-auto h-12 w-12 text-red-600 mb-4" />
-            <h2 className="text-2xl font-bold text-gray-900">Permission Required</h2>
-            <p className="text-gray-600 mt-2">You don'\''t have permission to access this page.</p>
-          </div>
-        </div>
-      </AdminLayout>
-    );
-  }
-
-  if (loading) {
-      return (
-          <AdminLayout>
-              <DelayedSkeleton><SkeletonList /></DelayedSkeleton>
-          </AdminLayout>
-      );
-  }
-
-  if (loadError) {
-      return (
-          <AdminLayout>
-              <ErrorState error={loadError} onRetry={() => loadTemplates()} />
-          </AdminLayout>
-      );
-  }
+  const is = useCallback((e, v) => v === 'all' || (v === 'edited' ? e.edited : e.audience === v), []);
+  const groups = useMemo(() => {
+    const found = emails.filter((e) => is(e, who) && `${e.label} ${e.group} ${e.subject} ${e.description}`.toLowerCase().includes(q.trim().toLowerCase()));
+    return [...new Set(found.map((e) => e.group))].map((g) => [g, found.filter((e) => e.group === g)]);
+  }, [emails, q, who, is]);
+  const tab = (value, label) => ({ value, label, count: emails.filter((e) => is(e, value)).length });
 
   return (
     <AdminLayout>
-      <div className="space-y-6 max-w-7xl mx-auto pb-8">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-gradient-to-br from-[#004fa2] to-[#0066cc] rounded-xl flex items-center justify-center shadow-md">
-              <Mail className="text-white" size={24} />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">Email Templates</h1>
-              <p className="text-sm text-gray-500">Create and manage email templates</p>
-            </div>
+      <PageHeader
+        back={<BackLink to="/admin/settings" label="Settings" />}
+        title="Email templates"
+        subtitle="The wording of every email the system sends. Changes apply from the next email."
+        actions={<Button icon={Palette} onClick={() => setBrandOpen(true)}>Logo, colour and footer</Button>}
+      />
+      <div className="max-w-[1480px] space-y-5 pb-8">
+        <Toolbar>
+          <Tabs label="Filter emails" value={who} onChange={setWho} items={[tab('all', 'All'), tab('public', 'To the public'), tab('team', 'To your team'), tab('edited', 'Edited')]} />
+          <div className="flex flex-1 xl:justify-end"><SearchInput value={q} onChange={setQ} placeholder="Search emails…" /></div>
+        </Toolbar>
+        <DataState loading={loading} error={error} isEmpty={emails.length === 0} onRetry={load} skeleton={<SkeletonList />} empty={{ message: 'No emails to show.' }}>
+          {groups.length === 0 && <div className="rounded-3xl bg-white p-10 text-center text-sm text-gray-500">No emails match.</div>}
+          <div className="grid gap-5 lg:grid-cols-2">
+            {groups.map(([group, list]) => {
+              const Icon = ICONS[group] || Mail;
+              return (
+                <section key={group} aria-labelledby={`group-${group}`} className="self-start rounded-3xl bg-white p-3 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+                  <h2 id={`group-${group}`} className="flex items-center gap-3 px-3 pb-2 pt-2 font-medium text-gray-900">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#004fa2]/10 text-[#004fa2]"><Icon size={17} aria-hidden="true" /></span>{group}
+                  </h2>
+                  <ul>
+                    {list.map((e) => (
+                      <li key={e.name}>
+                        <Link to={`/admin/settings/email/templates/${e.name}`} className="group flex items-center gap-3 rounded-2xl px-3 py-3 outline-none hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-[#004fa2]/30">
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-sm font-medium text-gray-900">{e.label}</span>
+                            <span className="mt-0.5 block truncate text-xs text-gray-500">{plain(e.subject)}</span>
+                          </span>
+                          {e.edited && <Pill config={EDITED} />}
+                          <ChevronRight size={17} className="shrink-0 text-gray-300 group-hover:text-[#004fa2]" aria-hidden="true" />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
           </div>
-          {!editingId && !isCreating && (
-            <button
-              onClick={handleCreate}
-              className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[#004fa2] to-[#0066cc] text-white rounded-xl hover:shadow-blue-500/25 font-bold text-sm transition-all"
-            >
-              <Plus size={18} />
-              Create Template
-            </button>
-          )}
-        </div>
-
-        {/* Form - Create/Edit */}
-        {(editingId || isCreating) && (
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-            <h2 className="text-lg font-bold text-gray-900 mb-6">
-              {isCreating ? 'Create New Email Template' : 'Edit Email Template'}
-            </h2>
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Template Name *
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g., Welcome Email, Password Reset"
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#004fa2] text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Email Subject *
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Email subject line"
-                    value={formData.subject}
-                    onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                    className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#004fa2] text-sm"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">
-                  HTML Body *
-                </label>
-                <textarea
-                  placeholder="HTML email content"
-                  value={formData.htmlBody}
-                  onChange={(e) => setFormData({ ...formData, htmlBody: e.target.value })}
-                  rows={8}
-                  className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#004fa2] text-sm font-mono"
-                />
-                <p className="text-xs text-gray-500 mt-1">Use {"{"}variable{"}"} syntax for dynamic content</p>
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">
-                  Text Body (optional)
-                </label>
-                <textarea
-                  placeholder="Plain text version of email content"
-                  value={formData.textBody}
-                  onChange={(e) => setFormData({ ...formData, textBody: e.target.value })}
-                  rows={4}
-                  className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#004fa2] text-sm font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">
-                  Variables (JSON, optional)
-                </label>
-                <textarea
-                  placeholder='{{"name": "string", "link": "string"}}'
-                  value={formData.variables}
-                  onChange={(e) => setFormData({ ...formData, variables: e.target.value })}
-                  rows={3}
-                  className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#004fa2] text-sm font-mono"
-                />
-              </div>
-
-              <div className="flex items-center gap-3">
-                <input
-                  type="checkbox"
-                  id="isActive"
-                  checked={formData.isActive}
-                  onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
-                  className="w-4 h-4 rounded"
-                />
-                <label htmlFor="isActive" className="text-sm font-medium text-gray-700">
-                  Active
-                </label>
-              </div>
-
-              <div className="flex justify-end gap-3 pt-4 border-t">
-                <button
-                  onClick={handleCancel}
-                  disabled={saving}
-                  className="px-6 py-2.5 border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-sm transition-all"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleSave}
-                  disabled={saving}
-                  className="flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-[#004fa2] to-[#0066cc] text-white rounded-lg hover:shadow-blue-500/25 font-medium text-sm transition-all disabled:opacity-50"
-                >
-                  <Save size={16} />
-                  {saving ? 'Saving...' : 'Save'}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* List */}
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-          {!Array.isArray(templates) || templates.length === 0 ? (
-            <div className="p-12 text-center">
-              <Mail className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-              <h3 className="text-lg font-bold text-gray-900 mb-2">No templates yet</h3>
-              <p className="text-sm text-gray-600">Create your first email template to get started</p>
-            </div>
-          ) : (
-            <div className="space-y-0 divide-y">
-              {templates.map((template) => (
-                <div
-                  key={template.id}
-                  className="p-6 hover:bg-gray-50 transition-colors"
-                >
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex-1">
-                      <h3 className="font-bold text-gray-900">{template.name}</h3>
-                      <p className="text-sm text-gray-600 mt-1">Subject: {template.subject}</p>
-                    </div>
-                    <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${
-                      template.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
-                    }`}>
-                      {template.isActive ? 'Active' : 'Inactive'}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => handleEdit(template)}
-                      className="flex items-center gap-1 px-3 py-2 text-sm text-gray-600 hover:text-[#004fa2] hover:bg-blue-50 rounded-lg transition-colors"
-                    >
-                      <Edit2 size={16} />
-                      Edit
-                    </button>
-                    <button
-                      onClick={() => handleToggle(template)}
-                      className={`flex items-center gap-1 px-3 py-2 text-sm rounded-lg transition-colors ${
-                        template.isActive 
-                          ? 'text-yellow-600 hover:bg-yellow-50' 
-                          : 'text-green-600 hover:bg-green-50'
-                      }`}
-                    >
-                      {template.isActive ? 'Disable' : 'Enable'}
-                    </button>
-                    <button
-                      onClick={() => handleDelete(template)}
-                      className="flex items-center gap-1 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                    >
-                      <Trash2 size={16} />
-                      Delete
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        </DataState>
       </div>
+      {brandOpen && <EmailBrandDialog onClose={() => setBrandOpen(false)} onSaved={() => dispatch(addNotification({ type: 'success', message: 'Brand saved. The next email uses it.' }))} />}
     </AdminLayout>
   );
 };
 
 export default EmailTemplatesPage;
-

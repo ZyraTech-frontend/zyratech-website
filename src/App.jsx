@@ -48,6 +48,7 @@ const TrainingCoursesPage = lazy(() => import('./pages/admin/training/TrainingCo
 const SmtpConfigPage = lazy(() => import('./pages/admin/settings/email/SmtpConfigPage'));
 const EmailAddressesPage = lazy(() => import('./pages/admin/settings/email/EmailAddressesPage'));
 const EmailTemplatesPage = lazy(() => import('./pages/admin/settings/email/EmailTemplatesPage'));
+const EmailEditorPage = lazy(() => import('./pages/admin/settings/email/EmailEditorPage'));
 const CourseApplicationsPage = lazy(() => import('./pages/admin/training/CourseApplicationsPage'));
 const ApplicationDetailsPage = lazy(() => import('./pages/admin/training/ApplicationDetailsPage'));
 const CourseFormPage = lazy(() => import('./pages/admin/training/CourseFormPage'));
@@ -204,6 +205,7 @@ function App() {
                 <Route path="/admin/settings/email/smtp" element={<ProtectedRoute requiredRole="super_admin"><SmtpConfigPage /></ProtectedRoute>} />
                 <Route path="/admin/settings/email/addresses" element={<ProtectedRoute requiredRole="super_admin"><EmailAddressesPage /></ProtectedRoute>} />
                 <Route path="/admin/settings/email/templates" element={<ProtectedRoute requiredRole="super_admin"><EmailTemplatesPage /></ProtectedRoute>} />
+                <Route path="/admin/settings/email/templates/:name" element={<ProtectedRoute requiredRole="super_admin"><EmailEditorPage /></ProtectedRoute>} />
                 {/* CMS Content Management */}
                 <Route path="/admin/content/hero" element={<ProtectedRoute><HeroSlidesManagementPage /></ProtectedRoute>} />
                 <Route path="/admin/content/hero/add" element={<ProtectedRoute><HeroSlideFormPage /></ProtectedRoute>} />
