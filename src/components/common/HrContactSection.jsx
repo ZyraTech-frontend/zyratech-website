@@ -1,19 +1,10 @@
 import { Mail } from 'lucide-react';
-import { useSelector } from 'react-redux';
+import useSiteDetails from '../../hooks/useSiteDetails';
+import { BUILT_IN_HR_PHOTO } from '../../utils/siteDetails';
 
-const HrContactSection = ({
-  name,
-  title,
-  imageUrl = "/images/Dalene.webp",
-  email
-}) => {
-  // Get settings from Redux store
-  const settings = useSelector((state) => state.settings.values);
-
-  // Use props if provided, otherwise fall back to settings, then defaults
-  const hrName = name || settings.hrName || 'Magdalene';
-  const hrTitle = title || settings.hrTitle || 'Human Resources Team Lead';
-  const hrEmail = email || settings.hrEmail || 'magdalene@zyratech.com';
+// The person comes from Settings > Contact (C-111)
+const HrContactSection = () => {
+  const { hrName, hrTitle, hrEmail, hrPhotoUrl } = useSiteDetails();
 
   return (
     <section className="py-16 bg-white">
@@ -39,7 +30,7 @@ const HrContactSection = ({
           <div className="relative w-full md:w-auto flex justify-center md:justify-start md:ml-12">
             <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
               <img decoding="async"
-                src={imageUrl}
+                src={hrPhotoUrl || BUILT_IN_HR_PHOTO}
                 alt={hrName}
                 loading="lazy"
                 className="w-full max-w-md md:max-w-none md:w-[580px] h-auto aspect-[3/4] md:aspect-auto md:h-[600px] object-cover"

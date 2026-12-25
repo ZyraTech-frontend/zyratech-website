@@ -1,0 +1,1 @@
+export const inputClass = (bad) => `w-full rounded-2xl border bg-white px-4 py-2.5 text-sm text-gray-900 outline-none focus:border-[#004fa2] focus:ring-2 focus:ring-[#004fa2]/20 ${bad ? 'border-red-300' : 'border-gray-200'}`;

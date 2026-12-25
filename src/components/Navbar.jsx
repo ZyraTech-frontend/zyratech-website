@@ -1,7 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { NavLink } from 'react-router-dom';
+import useSiteDetails from '../hooks/useSiteDetails';
+import { BUILT_IN_LOGO } from '../utils/siteDetails';
 
 const Navbar = () => {
+  const site = useSiteDetails();
   // Helper to close dropdowns
   const closeMenus = () => {
     setOpenDropdown(null);
@@ -86,8 +89,8 @@ const Navbar = () => {
           <div className="flex items-center mr-4 lg:mr-12">
             <NavLink to="/" className="flex items-center hover:opacity-80 transition-opacity">
               <img decoding="async"
-                src="/zyrateclogopng.webp"
-                alt="Zyra Tech Hub Logo"
+                src={site.logoUrl || BUILT_IN_LOGO}
+                alt={`${site.siteName} Logo`}
                 width="112"
                 height="112"
                 loading="eager"

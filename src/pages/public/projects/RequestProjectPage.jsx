@@ -1,10 +1,12 @@
 import React from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Navbar from '../../../components/Navbar';
+import useSiteDetails from '../../../hooks/useSiteDetails';
 import MultiStepForm from '../../../components/pages/projects/MultiStepForm';
 import { GraduationCap, Briefcase, Building2 } from 'lucide-react';
 
 const RequestProjectPage = () => {
+  const site = useSiteDetails();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const packageType = searchParams.get('package') || 'student-projects';
@@ -65,7 +67,7 @@ const RequestProjectPage = () => {
 
           {/* Additional Info */}
           <div className="mt-8 text-center text-sm text-gray-600">
-            <p>Questions? Contact us at <a href="mailto:info@zyratechhub.com" className="text-[#004fa2] hover:underline">info@zyratechhub.com</a></p>
+            <p>Questions? Contact us at <a href={`mailto:${site.email}`} className="text-[#004fa2] hover:underline">{site.email}</a></p>
           </div>
         </div>
       </section>

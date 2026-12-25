@@ -4,9 +4,11 @@ import Navbar from '../../../components/Navbar';
 import JobApplicationForm from '../../../components/pages/jobs/JobApplicationForm';
 import jobsService from '../../../services/jobsService';
 import useSEO from '../../../hooks/useSEO';
+import useSiteDetails from '../../../hooks/useSiteDetails';
 
 import { DataState, SkeletonForm } from '../../../components/states';
 const JobApplicationPage = () => {
+  const site = useSiteDetails();
   const { id } = useParams();
   const navigate = useNavigate();
   const [job, setJob] = useState(null);
@@ -83,7 +85,7 @@ const JobApplicationPage = () => {
 
               {/* Additional Info */}
               <div className="mt-6 sm:mt-8 text-center text-xs sm:text-sm text-gray-600">
-                <p>Questions? Contact us at <a href="mailto:info@zyratechhub.com" className="text-[#004fa2] hover:underline">info@zyratechhub.com</a></p>
+                <p>Questions? Contact us at <a href={`mailto:${site.email}`} className="text-[#004fa2] hover:underline">{site.email}</a></p>
               </div>
             </div>
           </section>

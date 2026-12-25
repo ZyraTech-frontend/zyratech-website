@@ -353,12 +353,7 @@ const BasicProgramsPage = () => {
         </div>
       </section>
 
-      <HrContactSection
-        name="Magdalene"
-        title="HR Team Lead"
-        imageUrl="/images/Dalene.webp"
-        email="magdalene@zyratech.com"
-      />
+      <HrContactSection />
 
       <NewsletterHero />
     </div>

@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, HelpCircle } from 'lucide-react';
 import { motion } from 'framer-motion';
+import useSiteDetails from '../../../hooks/useSiteDetails';
 
 const PartnershipFAQ = () => {
+  const site = useSiteDetails();
   const [openIndex, setOpenIndex] = useState(null);
 
   const faqs = [
@@ -12,7 +14,7 @@ const PartnershipFAQ = () => {
     },
     {
       question: 'How do I get started?',
-      answer: 'Contact us at info@zyratechhub.com or click "Start Partnership" to fill out an application. We\'ll discuss your goals and create a customized partnership plan.'
+      answer: `Contact us at ${site.email} or click "Start Partnership" to fill out an application. We'll discuss your goals and create a customized partnership plan.`
     },
     {
       question: 'What are the partnership benefits?',

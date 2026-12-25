@@ -30,7 +30,7 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 - [Testimonials](#testimonials) (7)
 - [Impact](#impact) (13)
 - [CMS content](#cms-content) (11)
-- [Settings](#settings) (10)
+- [Settings](#settings) (13)
 - [Email addresses](#email-addresses) (6)
 - [Email templates](#email-templates) (16)
 - [Analytics](#analytics) (2)
@@ -300,11 +300,14 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 
 | Method | Path | Access | Handler |
 | --- | --- | --- | --- |
-| GET | `/settings/public` | Public | `getPublicSettings` |
-| GET | `/admin/settings` | Admin · `settings` | `listAdminSettings` |
+| GET | `/settings/public` | Public · includes `site` (C-111) | `getPublicSettings` |
+| GET | `/admin/settings/site` | Super admin · `{ site, original }` | `SiteController.get` |
+| PUT | `/admin/settings/site` | Super admin · body `{ site }`; mistakes come back per field | `SiteController.save` |
+| POST | `/admin/settings/site/image` | Super admin · multipart `image` → `{ url }` | `SiteController.uploadImage` |
+| GET | `/admin/settings` | Super admin (C-111) | `listAdminSettings` |
 | GET | `/admin/settings/payment` | Admin · `settings` | `getPaymentSettings` |
-| PUT | `/admin/settings` | Admin · `settings` | `updateSetting` |
-| POST | `/admin/settings/bulk` | Admin · `settings` | `bulkUpdateSettings` |
+| PUT | `/admin/settings` | Super admin (C-111) | `updateSetting` |
+| POST | `/admin/settings/bulk` | Super admin (C-111) | `bulkUpdateSettings` |
 | PUT | `/admin/settings/payment` | Admin · `settings` | `updatePaymentSettings` |
 | POST | `/admin/settings/payment/test` | Admin · `settings` | `testPaystackConnection` |
 | GET | `/admin/settings/email/smtp` | Admin · `settings` | `getSMTPConfig` |

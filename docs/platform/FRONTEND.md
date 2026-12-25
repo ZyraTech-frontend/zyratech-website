@@ -17,7 +17,7 @@ ZyraTech-website/
 │   │   └── admin/               # layout (sidebar, header), common, dashboard widgets, settings tabs, training
 │   ├── services/                # ALL API calls (one file per area); api.js = shared axios instance
 │   ├── store/                   # Redux: authSlice, coursesSlice, paymentsSlice, settingsSlice, uiSlice, usersSlice
-│   ├── hooks/                   # useAuth, usePermissions, useSettings, useActivityLogger
+│   ├── hooks/                   # useAuth, usePermissions, useSiteDetails, useLeaveGuard, useActivityLogger
 │   ├── utils/                   # constants, permissions (old role list — C-011), permissionHelper, imageUrl
 │   ├── data/                    # static sample data: blog fallback, partnership form options, training courses (see C-024)
 │   └── test/                    # Vitest setup

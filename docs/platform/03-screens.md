@@ -57,7 +57,7 @@ screen is decided by the backend permission key (see `02-users-roles.md`); the f
 | A09 | `/admin/tracking/user-journeys` | UserJourneysPage | `pages/admin/tracking/UserJourneysPage.jsx` | `utils/sampleInsights.js` | **Sample data only** (no API) — Q-009, C-087 redesign, banner says so |
 | A10 | `/admin/tracking/abandoned-forms` | AbandonedFormsPage | `pages/admin/tracking/AbandonedFormsPage.jsx` | `utils/sampleInsights.js` | **Sample data only** (no API) — Q-009, C-087 redesign, banner says so |
 | A11 | `/admin/tracking/website-analytics` | WebsiteAnalyticsPage | `pages/admin/tracking/WebsiteAnalyticsPage.jsx` | `utils/sampleInsights.js` | **Sample data only** (no API) — Q-009, C-087 redesign, banner says so |
-| A12 | `/admin/settings` | SettingsPage | `pages/admin/settings/SettingsPage.jsx` | api | Paystack keys stored encrypted (D-007) |
+| A12 | `/admin/settings` | SettingsPage | `pages/admin/settings/SettingsPage.jsx` | settingsService, api | Website details with live preview (C-111). Paystack keys stored encrypted (D-007) |
 | A13 | `/admin/settings/email/smtp` | SmtpConfigPage | `pages/admin/settings/email/SmtpConfigPage.jsx` | emailService | Values stored encrypted (D-007) |
 | A14 | `/admin/settings/email/addresses` | EmailAddressesPage | `pages/admin/settings/email/EmailAddressesPage.jsx` | emailService |  |
 | A15 | `/admin/settings/email/templates` | EmailTemplatesPage | `pages/admin/settings/email/EmailTemplatesPage.jsx` | emailWordingService |  |

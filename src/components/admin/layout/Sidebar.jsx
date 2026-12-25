@@ -11,6 +11,7 @@ import { LogOut, UserRound, X } from 'lucide-react';
 import { logoutUser } from '../../../store/slices/authSlice';
 import { NAV_CLUSTERS } from './adminNav';
 import useAdminNav from './useAdminNav';
+import SiteLogo from '../../common/SiteLogo';
 
 const useLogout = () => {
   const dispatch = useDispatch();
@@ -107,7 +108,7 @@ export const MobileMenu = ({ open, onClose }) => {
       <div className="absolute inset-y-0 left-0 w-[290px] max-w-[85vw] bg-white flex flex-col shadow-xl">
         <div className="flex items-center justify-between px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <img src="/zyrateclogopng.webp" alt="" className="w-9 h-9 object-contain" />
+            <SiteLogo className="w-9 h-9 object-contain" />
             <span className="text-[15px] font-semibold text-gray-900">Zyra Tech Hub</span>
           </div>
           <button type="button" onClick={onClose} className="w-9 h-9 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-100" aria-label="Close menu">
