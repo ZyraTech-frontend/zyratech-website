@@ -116,19 +116,19 @@ const ActivityLogDetailPage = () => {
 
           <Card className="p-6">
             <CardHeader title="Location" subtitle="Where the person's device said it was" icon={MapPin} />
-            {where ? (
+            {where || placeOf(log) ? (
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
                   <Field label="Nearest town">{log.city || 'Unknown'}</Field>
                   <Field label="Region">{log.region || 'Unknown'}</Field>
                   <Field label="Country">{log.country || 'Unknown'}</Field>
-                  <Field label="Exact spot"><CopyChip value={where.coordinates} label="Copy coordinates" /></Field>
-                  {where.accuracy && <Field label="Accuracy">{where.accuracy}{where.age && <span className="block text-xs font-normal text-gray-500">{where.age}</span>}</Field>}
+                  <Field label="Exact spot">{where ? <CopyChip value={where.coordinates} label="Copy coordinates" /> : 'Not kept after 90 days'}</Field>
+                  {where?.accuracy && <Field label="Accuracy">{where.accuracy}{where.age && <span className="block text-xs font-normal text-gray-500">{where.age}</span>}</Field>}
                 </div>
-                {where.rough && <p className="mt-5 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">This is a rough location. The device had no GPS or Wi-Fi to place itself more exactly.</p>}
-                <a href={where.mapUrl} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex items-center gap-1.5 rounded-full text-sm font-medium text-[#004fa2] outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[#004fa2]/30">
+                {where?.rough && <p className="mt-5 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">This is a rough location. The device had no GPS or Wi-Fi to place itself more exactly.</p>}
+                {where && <a href={where.mapUrl} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex items-center gap-1.5 rounded-full text-sm font-medium text-[#004fa2] outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[#004fa2]/30">
                   Open in Google Maps<ExternalLink size={14} aria-hidden="true" />
-                </a>
+                </a>}
               </>
             ) : (
               <p className="text-sm text-gray-500">No location was recorded for this action.</p>
