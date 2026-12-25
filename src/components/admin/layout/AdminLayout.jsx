@@ -7,6 +7,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import Header from './Header';
 import { AdminRail, MobileMenu } from './Sidebar';
+import PhoneReminder from './PhoneReminder';
 import NotificationSystem from '../shared/NotificationSystem';
 import { useAuth } from '../../../hooks/useAuth';
 import { IntroContext } from './introContext';
@@ -49,6 +50,7 @@ const AdminLayout = ({ children }) => {
           <div className="flex items-start">
             <AdminRail height={railHeight} />
             <main className="flex-1 min-w-0 px-4 pb-8 md:px-6 lg:pl-9 lg:pr-8">
+              <PhoneReminder />
               {children}
             </main>
           </div>

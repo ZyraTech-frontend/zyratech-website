@@ -14,7 +14,6 @@ import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import { useAuth } from '../../../hooks/useAuth';
 import { isSuperAdmin } from '../../../utils/permissionHelper';
 import { ROLE_LABELS } from '../../../utils/constants';
-import { validatePhoneNumber, getPhoneInputAttributes } from '../../../utils/phoneValidation';
 import {
   ChevronLeft,
   ChevronRight,
@@ -131,7 +130,6 @@ const AdministratorFormPage = () => {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
-    phone: '',
     role: 'admin',
     department: '',
     permissions: [],
@@ -149,7 +147,6 @@ const AdministratorFormPage = () => {
       setFormData({
         name: existingAdmin.name || '',
         email: existingAdmin.email || '',
-        phone: existingAdmin.phone || '',
         role: existingAdmin.role || 'admin',
         department: existingAdmin.department || '',
         permissions: Array.isArray(existingAdmin.permissions) ? existingAdmin.permissions : [],
@@ -208,13 +205,6 @@ const AdministratorFormPage = () => {
       if (!formData.name.trim()) newErrors.name = 'Full name is required';
       if (!formData.email.trim()) newErrors.email = 'Email address is required';
       else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) newErrors.email = 'Enter a valid email address';
-      if (!formData.phone.trim()) newErrors.phone = 'Phone number is required';
-      else {
-        const phoneValidation = validatePhoneNumber(formData.phone);
-        if (!phoneValidation.isValid) {
-          newErrors.phone = phoneValidation.error;
-        }
-      }
 
       // Check duplicate email (only for new admins or if email changed)
       if (formData.email.trim()) {
@@ -278,7 +268,6 @@ const AdministratorFormPage = () => {
         const updatedData = {
           name: formData.name.trim(),
           email: formData.email.trim().toLowerCase(),
-          phone: formData.phone.trim(),
           role: formData.role,
           department: formData.department.trim(),
           permissions: activePermissions
@@ -293,7 +282,6 @@ const AdministratorFormPage = () => {
         const newAdmin = {
           name: formData.name.trim(),
           email: formData.email.trim().toLowerCase(),
-          phone: formData.phone.trim(),
           role: 'admin',
           department: formData.department.trim(),
           password: formData.tempPassword,
@@ -422,25 +410,11 @@ const AdministratorFormPage = () => {
               {errors.email && <p className="text-red-500 text-sm mt-1">{errors.email}</p>}
             </div>
 
-            {/* Phone */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Phone Number <span className="text-red-500">*</span>
-              </label>
-              <div className="relative">
-                <Phone className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-                <input
-                  type="tel"
-                  name="phone"
-                  value={formData.phone}
-                  onChange={handleInputChange}
-                  placeholder="+233 XX XXX XXXX"
-                  {...getPhoneInputAttributes()}
-                  className={`w-full pl-12 pr-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] transition-all ${errors.phone ? 'border-red-300 bg-red-50' : 'border-gray-200'}`}
-                />
-              </div>
-              {errors.phone && <p className="text-red-500 text-sm mt-1">{errors.phone}</p>}
-            </div>
+            {/* The phone number is theirs to add (C-118) */}
+            <p className="flex items-start gap-2 text-sm text-gray-500">
+              <Phone size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+              They add their own phone number in My profile after they sign in.
+            </p>
           </div>
         );
 
@@ -773,10 +747,6 @@ const AdministratorFormPage = () => {
                   <div className="bg-white rounded-lg p-4">
                     <p className="text-xs text-gray-500 mb-1">Email Address</p>
                     <p className="font-semibold text-gray-900">{formData.email || '—'}</p>
-                  </div>
-                  <div className="bg-white rounded-lg p-4">
-                    <p className="text-xs text-gray-500 mb-1">Phone Number</p>
-                    <p className="font-semibold text-gray-900">{formData.phone || '—'}</p>
                   </div>
                 </div>
               </div>

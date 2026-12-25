@@ -52,7 +52,7 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | POST | `/auth/change-password` | Any admin | `changePassword` |
 | POST | `/auth/submit-kyc` | Any admin | `submitKyc`: multipart `documentType` + `front` + `back` (back required for `national_id` and `drivers_license`; the old single `documents` field counts as the front) |
 | GET | `/auth/check-permission/:permission` | Any admin | `checkPermission` |
-| PUT | `/auth/profile` | Any admin | `updateProfile` |
+| PUT | `/auth/profile` | Any admin · own phone number, required for admins (C-118) | `updateProfile` |
 | POST | `/auth/profile/avatar` | Any admin | `uploadAvatar` |
 | PUT | `/auth/profile/notifications` | Any admin | `updateNotifications` |
 | POST | `/auth/2fa/generate` | Any admin | `generate2FA` |
@@ -67,7 +67,7 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 
 | Method | Path | Access | Handler |
 | --- | --- | --- | --- |
-| GET | `/admin/users` | Super admin | `listUsers` |
+| GET | `/admin/users` | Super admin · includes `phone`, read only (C-118) | `listUsers` |
 | GET | `/admin/users/:userId` | Super admin | `getUser` |
 | POST | `/admin/users` | Super admin | `createUser` |
 | PUT | `/admin/users/:userId` | Super admin | `updateUser` |
