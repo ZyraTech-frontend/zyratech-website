@@ -14,7 +14,6 @@ vi.mock('../../../services/analyticsService', () => ({
 
 import WebsiteAnalyticsPage from './WebsiteAnalyticsPage';
 import UserJourneysPage from './UserJourneysPage';
-import AbandonedFormsPage from './AbandonedFormsPage';
 import ReportsPage from '../reports/ReportsPage';
 
 const wrap = (ui) => render(<MemoryRouter>{ui}</MemoryRouter>);
@@ -34,7 +33,7 @@ describe('Insights screens (C-087)', () => {
   });
 
   it('every sample screen says its numbers are examples', async () => {
-    for (const Page of [WebsiteAnalyticsPage, UserJourneysPage, AbandonedFormsPage]) {
+    for (const Page of [WebsiteAnalyticsPage, UserJourneysPage]) {
       const { unmount } = wrap(<Page />);
       // eslint-disable-next-line no-await-in-loop
       expect((await screen.findByRole('note')).textContent).toMatch(/example/i);
@@ -105,14 +104,6 @@ describe('Insights screens (C-087)', () => {
     expect(await screen.findByText('Sign-up funnel')).toBeTruthy();
     expect(screen.queryByText('yaw.test@example.com')).toBeNull();
     expect(screen.queryByRole('note')).toBeNull();
-  });
-
-  it('abandoned forms: the recovery email can be previewed but not sent', () => {
-    wrap(<AbandonedFormsPage />);
-    fireEvent.click(screen.getByText('Yaw Test'));
-    const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByDisplayValue(/Finish your Python Full Course/)).toBeTruthy();
-    expect(within(dialog).getByRole('button', { name: /Send email/ }).disabled).toBe(true);
   });
 
   it('reports: shows the real figures and the application split', async () => {

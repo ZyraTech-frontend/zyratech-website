@@ -1,6 +1,6 @@
 /**
- * SAMPLE numbers for the three Insights screens that are not connected to a data source yet
- * (Website analytics, User journeys, Abandoned forms). They are examples, not real visitors, and each
+ * SAMPLE numbers for the two Insights screens that show examples until the Google Analytics key is set
+ * (Website analytics, User journeys). They are examples, not real visitors, and each
  * screen says so. Real numbers arrive with Google Analytics step 2 (C-048). People are made up
  * (@example.com). Nothing here is sent anywhere.
  */
@@ -97,29 +97,8 @@ export const journeys = [
   },
 ];
 
-export const abandonedStats = { total: 347, pending: 142, contacted: 108, recovered: 67, expired: 30, recoveryRate: 19.3, avgCompletion: 58.5 };
-
-export const abandonedForms = [
-  { id: 'form_001', name: 'Yaw Test', email: 'yaw.test@example.com', phone: '+233 20 000 0001', course: 'Python Full Course', at: hoursAgo(5), percent: 75, step: 'Payment information', done: 3, steps: 4, device: 'Desktop', location: 'Accra, Ghana', status: 'pending', emails: 0, schedule: 'Weekend (8 weeks)' },
-  { id: 'form_002', name: 'Ama Test', email: 'ama.test@example.com', phone: '+233 20 000 0002', course: 'Data Analysis with Excel', at: hoursAgo(9), percent: 50, step: 'Personal information', done: 2, steps: 4, device: 'Mobile', location: 'Kumasi, Ghana', status: 'contacted', emails: 1, schedule: null },
-  { id: 'form_003', name: 'Kofi Test', email: 'kofi.test@example.com', phone: '+233 20 000 0003', course: 'Graphic Design', at: hoursAgo(30), percent: 90, step: 'Confirm and pay', done: 4, steps: 4, device: 'Desktop', location: 'Tema, Ghana', status: 'recovered', emails: 2, schedule: 'Weekday evening (6 weeks)' },
-  { id: 'form_004', name: 'Esi Test', email: 'esi.test@example.com', phone: null, course: 'Cloud Fundamentals', at: hoursAgo(190), percent: 25, step: 'Course selection', done: 1, steps: 4, device: 'Tablet', location: 'Takoradi, Ghana', status: 'expired', emails: 3, schedule: null },
-];
-
-export const FORM_STATUS = {
-  pending: { label: 'To contact', pill: 'bg-amber-50 text-amber-700', dot: 'bg-amber-400' },
-  contacted: { label: 'Contacted', pill: 'bg-blue-50 text-blue-700', dot: 'bg-blue-500' },
-  recovered: { label: 'Recovered', pill: 'bg-emerald-50 text-emerald-700', dot: 'bg-emerald-500' },
-  expired: { label: 'Expired', pill: 'bg-gray-100 text-gray-600', dot: 'bg-gray-400' },
-};
-
 export const JOURNEY_STATUS = {
   converted: { label: 'Signed up', pill: 'bg-emerald-50 text-emerald-700', dot: 'bg-emerald-500' },
   abandoned: { label: 'Left', pill: 'bg-amber-50 text-amber-700', dot: 'bg-amber-400' },
   active: { label: 'Browsing now', pill: 'bg-blue-50 text-blue-700', dot: 'bg-blue-500' },
 };
-
-export const recoveryTemplate = (name, course) => ({
-  subject: `Finish your ${course} registration`,
-  message: `Hi ${name.split(' ')[0]},\n\nYou started registering for ${course} but did not finish. Your details are saved, so you can carry on where you stopped.\n\nIf you need help, reply to this email and our training team will assist you.\n\nZyra Tech Hub Training Team`,
-});

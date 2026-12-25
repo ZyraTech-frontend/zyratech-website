@@ -19,6 +19,19 @@ const applicationDraftService = {
       console.error('Failed to save application draft:', error);
       return false;
     }
+  },
+
+  // Everyone who saved their progress and did not finish (super admin). { items, stats }
+  list: async () => {
+    const response = await api.get('/admin/application-drafts');
+    const data = response.data?.data;
+    return { items: Array.isArray(data?.items) ? data.items : [], stats: data?.stats || {} };
+  },
+
+  // Emails one person the "finish your application" reminder. Returns the updated row.
+  sendReminder: async (id) => {
+    const response = await api.post(`/admin/application-drafts/${id}/send`);
+    return response.data?.data;
   }
 };
 
