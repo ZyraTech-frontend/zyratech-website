@@ -13,6 +13,7 @@ vi.mock('../../store/slices/authSlice', () => ({
   changePassword: (x) => ({ type: 'changePassword', x }),
   submitKyc: (x) => ({ type: 'submitKyc', x }),
   verify2FACode: (x) => ({ type: '2fa', x }),
+  recoverTwoFactor: (x) => ({ type: 'recover', x }),
   generateTwoFactorSetup: () => ({ type: 'generateTwoFactorSetup' }),
   enableTwoFactor: (x) => ({ type: 'enableTwoFactor', x }),
   clearError: () => ({ type: 'clear' }),

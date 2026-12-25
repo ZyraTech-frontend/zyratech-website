@@ -42,6 +42,12 @@ export const userService = {
     return response.data?.data || response.data;
   },
 
+  // Lost phone and recovery codes (C-100). Super admin only, never your own account.
+  resetTwoFactor: async (id, reason) => {
+    const response = await api.put(`/admin/users/${id}/2fa/reset`, { reason });
+    return response.data?.data || response.data;
+  },
+
   // Update user (super admin)
   updateUser: async (id, userData) => {
     const response = await api.put(`/admin/users/${id}`, userData);

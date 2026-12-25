@@ -122,6 +122,20 @@ export const authService = {
     return payload;
   },
 
+  // 12b. Sign in with a one-time recovery code when the phone is lost (C-100).
+  // replaceDevice: also turns the old phone off, so a new one is set up straight away.
+  recover2FA: async (recoveryCode, replaceDevice) => {
+    const response = await api.post('/auth/2fa/recover', { tempToken: localStorage.getItem('tempToken'), recoveryCode, replaceDevice });
+    localStorage.removeItem('tempToken');
+    return response.data?.data || response.data;
+  },
+
+  // 12c. Make 10 new recovery codes (the old ones stop working). Needs a current app code.
+  createRecoveryCodes: async (code) => {
+    const response = await api.post('/auth/2fa/recovery-codes', { token: code });
+    return response.data?.data?.codes || [];
+  },
+
   // 13. Enable 2FA
   enable2FA: async (code) => {
     const response = await api.post('/auth/2fa/enable', { token: code });
