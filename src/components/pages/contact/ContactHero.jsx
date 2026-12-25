@@ -8,8 +8,11 @@ import { addNotification } from '../../../store/slices/uiSlice';
 import contactInquiryService from '../../../services/contactInquiryService';
 import emailNotificationService from '../../../services/emailNotificationService';
 import { validatePhoneNumber, getPhoneInputAttributes, COUNTRY_CODES, formatCompletePhoneNumber } from '../../../utils/phoneValidation';
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/contact';
 
-const ContactHero = () => {
+const ContactHero = ({ preview }) => {
+  const t = useSection(WORDS, 'hero', preview);
   const dispatch = useDispatch();
   const site = useSiteDetails();
   const [formData, setFormData] = useState({
@@ -162,10 +165,10 @@ const ContactHero = () => {
             
             <div className="mb-8">
               <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-black leading-tight mb-4">
-                Contact Zyra Tech Hub
+                {t.title}
               </h1>
               <p className="text-base text-gray-600 leading-relaxed">
-                Let's build something great together. Reach out to us for partnerships, internships, services, or any inquiries.
+                {t.text}
               </p>
             </div>
 
@@ -288,7 +291,7 @@ const ContactHero = () => {
 
               <div className="text-center pt-2">
                 <p className="text-xs text-gray-500">
-                  We respond within 24 business hours
+                  {t.note}
                 </p>
               </div>
             </form>

@@ -1,14 +1,17 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import PageLink from '../../../../components/common/PageLink';
 import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
+import useSection from '../../../../content/pageText/useSection';
+import WORDS from '../../../../content/pageText/services';
 
-const OurServicesHeroSection = () => {
+const OurServicesHeroSection = ({ preview }) => {
+  const t = useSection(WORDS, 'hero', preview);
   return (
     <section className="relative text-white overflow-hidden">
       <div className="absolute inset-0">
         <img decoding="async"
-          src="/images/Gemini_Generated_Image_7f3aff7f3aff7f3a.webp"
+          src={t.imageUrl}
           alt="Services banner"
           className="h-full w-full object-cover"
           loading="eager"
@@ -29,7 +32,7 @@ const OurServicesHeroSection = () => {
             transition={{ duration: 0.5 }}
             className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight"
           >
-            Our Services
+            {t.title}
           </motion.h1>
 
           <motion.p
@@ -38,8 +41,7 @@ const OurServicesHeroSection = () => {
             transition={{ duration: 0.5, delay: 0.06 }}
             className="mt-5 text-base sm:text-lg text-white/90 max-w-2xl leading-relaxed"
           >
-            We help organizations design, build, and scale technology that performs — combining engineering rigor,
-            practical delivery, and a partnership-first approach.
+            {t.text}
           </motion.p>
 
           <motion.div
@@ -48,22 +50,22 @@ const OurServicesHeroSection = () => {
             transition={{ duration: 0.5, delay: 0.12 }}
             className="mt-8 flex flex-wrap gap-4"
           >
-            <Link
-              to="/contact"
+            <PageLink
+              to={t.buttonPath}
               state={{ from: 'our-services' }}
               className="cta-btn rounded-xl px-8 py-4 text-base sm:text-lg transform hover:-translate-y-0.5"
             >
-              Get Started
+              {t.buttonText}
               <ArrowRight className="w-5 h-5" />
-            </Link>
+            </PageLink>
 
-            <Link
-              to="/collaboration-models"
+            <PageLink
+              to={t.button2Path}
               className="cta-ghost rounded-xl px-8 py-4 text-base sm:text-lg transform hover:-translate-y-0.5"
             >
-              Engagement Models
+              {t.button2Text}
               <ArrowRight className="w-5 h-5" />
-            </Link>
+            </PageLink>
           </motion.div>
         </div>
       </div>

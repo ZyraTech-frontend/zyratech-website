@@ -140,6 +140,13 @@ const contentService = {
   getAdminAbout: async () => (await api.get('/admin/content/about')).data.data,
   saveAbout: async (about) => (await api.put('/admin/content/about', { about })).data.data,
 
+  // ===== PAGE TEXT (C-114): only what was changed, per page; originals in src/content/pageText =====
+  // PUBLIC
+  getPageTexts: async () => (await api.get('/content/text')).data.data,
+  // ADMIN
+  getAdminPageTexts: async () => (await api.get('/admin/content/text')).data.data,
+  savePageText: async (page, text) => (await api.put(`/admin/content/text/${page}`, { page: text })).data.data,
+
   // ===== PARTNERSHIP PAGE (5 endpoints) =====
 
   getPartnershipHero: async () => {

@@ -4,6 +4,8 @@ import { useDispatch } from 'react-redux';
 import { addNotification } from '../../../store/slices/uiSlice';
 import newsletterService from '../../../services/newsletterService';
 import emailNotificationService from '../../../services/emailNotificationService';
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/shared';
 
 // List of blocked temporary email providers (frontend warning only)
 const BLOCKED_PROVIDERS = [
@@ -17,7 +19,8 @@ const BLOCKED_PROVIDERS = [
 
 const PROTONMAIL_DOMAINS = ['proton.me', 'pm.me', 'protonmail.com'];
 
-const NewsletterHero = () => {
+const NewsletterHero = ({ preview }) => {
+  const t = useSection(WORDS, 'newsletter', preview);
   const dispatch = useDispatch();
   const [email, setEmail] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -160,15 +163,17 @@ const NewsletterHero = () => {
     }
   };
 
+  if (t.hidden) return null;
+
   return (
     <section className="py-16 bg-[#004fa2]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center">
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white mb-4">
-            Subscribe to Our Newsletter
+            {t.title}
           </h2>
           <p className="text-lg text-white/90 mb-8 max-w-3xl mx-auto">
-            Stay updated with our latest training programs, industry insights, and exclusive offers. Join our community of tech professionals in Ghana.
+            {t.text}
           </p>
           <div className="max-w-md mx-auto">
             {isSubscribed ? (
@@ -209,7 +214,7 @@ const NewsletterHero = () => {
                 )}
 
                 <p className="text-sm text-white/80 mt-4">
-                  By subscribing, you agree to our privacy policy. You can unsubscribe at any time.
+                  {t.note}
                 </p>
               </div>
             )}

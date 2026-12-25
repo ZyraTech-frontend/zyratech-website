@@ -1,23 +1,26 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import PageLink from '../../common/PageLink';
 import { ArrowRight } from 'lucide-react';
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/partnership';
 
-const PartnershipCTA = () => {
-  const navigate = useNavigate();
+const PartnershipCTA = ({ preview }) => {
+  const t = useSection(WORDS, 'call', preview);
+  if (t.hidden) return null;
 
   return (
     <section className="py-16 bg-[#004fa2]">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white mb-6">Ready to Make an Impact?</h2>
-        <p className="text-white/90 mb-8">Let's discuss how we can work together to transform Africa's tech landscape.</p>
+        <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white mb-6">{t.title}</h2>
+        <p className="text-white/90 mb-8">{t.text}</p>
         
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <button
-            onClick={() => navigate('/partner/apply')}
+          <PageLink
+            to={t.buttonPath}
             className="px-8 py-3 bg-white text-[#004fa2] rounded-lg hover:bg-gray-100 transition-colors font-semibold flex items-center justify-center gap-2"
           >
-            Start Partnership <ArrowRight className="w-5 h-5" />
-          </button>
+            {t.buttonText} <ArrowRight className="w-5 h-5" />
+          </PageLink>
           
         </div>
       </div>

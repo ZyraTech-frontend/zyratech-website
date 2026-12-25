@@ -4,8 +4,11 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useScrollAnimation } from '../../../hooks/useScrollAnimation';
 import testimonialsService from '../../../services/testimonialsService';
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/home';
 
-const TestimonialsSection = () => {
+const TestimonialsSection = ({ preview }) => {
+  const t = useSection(WORDS, 'testimonials', preview);
   const [testimonials, setTestimonials] = useState([]);
   const [loading, setLoading] = useState(true);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -87,6 +90,8 @@ const TestimonialsSection = () => {
     visibleTestimonials.push(...testimonials.slice(0, needed));
   }
 
+  if (t.hidden) return null;
+
   return (
     <section 
       className="py-20 bg-[#004fa2] text-white"
@@ -104,10 +109,10 @@ const TestimonialsSection = () => {
           className="text-center mb-16"
         >
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white mb-6">
-            What Our Community Says
+            {t.title}
           </h2>
           <p className="text-lg sm:text-xl text-white/90 max-w-3xl mx-auto leading-relaxed">
-            Hear from the tech professionals we've helped transform their careers and businesses across Ghana.
+            {t.text}
           </p>
         </motion.div>
 

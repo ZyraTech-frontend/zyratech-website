@@ -1,57 +1,34 @@
 import React, { useState } from 'react';
 import { Cpu, Code, Smartphone, Database, Sparkles, Settings } from 'lucide-react';
+import { lines } from '../../../content/pageText/text';
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/projects';
 
-const WhatWeBuild = () => {
+const WhatWeBuild = ({ preview }) => {
+  const t = useSection(WORDS, 'build', preview);
   const [hoveredCard, setHoveredCard] = useState(null);
 
-  const categories = [
-    {
-      icon: <Cpu className="w-6 h-6 sm:w-8 sm:h-8" />,
-      title: 'IoT & Hardware',
-      description: 'Smart devices, sensors, Arduino/Raspberry Pi projects, automation systems',
-      examples: ['Smart irrigation', 'Home automation', 'Environmental monitoring', 'Security systems']
-    },
-    {
-      icon: <Code className="w-6 h-6 sm:w-8 sm:h-8" />,
-      title: 'Web Applications',
-      description: 'Full-stack web apps, dashboards, e-commerce, management systems',
-      examples: ['School portals', 'E-commerce sites', 'Booking systems', 'Admin dashboards']
-    },
-    {
-      icon: <Smartphone className="w-6 h-6 sm:w-8 sm:h-8" />,
-      title: 'Mobile Apps',
-      description: 'Android & iOS applications for business and personal use',
-      examples: ['Delivery apps', 'Social platforms', 'Fitness trackers', 'Educational apps']
-    },
-    {
-      icon: <Database className="w-6 h-6 sm:w-8 sm:h-8" />,
-      title: 'Data & Analytics',
-      description: 'Data visualization, analytics platforms, reporting systems',
-      examples: ['Business intelligence', 'Real-time dashboards', 'Data collection', 'Report generators']
-    },
-    {
-      icon: <Sparkles className="w-6 h-6 sm:w-8 sm:h-8" />,
-      title: 'AI & Machine Learning',
-      description: 'Intelligent systems, predictions, image recognition, chatbots',
-      examples: ['Recommendation systems', 'Image classification', 'Chatbots', 'Predictive models']
-    },
-    {
-      icon: <Settings className="w-6 h-6 sm:w-8 sm:h-8" />,
-      title: 'Custom Solutions',
-      description: 'Unique projects tailored to your specific needs and requirements',
-      examples: ['Research projects', 'Prototypes', 'Proof of concepts', 'Innovation challenges']
-    }
+  const LOOKS = [
+    { icon: <Cpu className="w-6 h-6 sm:w-8 sm:h-8" /> },
+    { icon: <Code className="w-6 h-6 sm:w-8 sm:h-8" /> },
+    { icon: <Smartphone className="w-6 h-6 sm:w-8 sm:h-8" /> },
+    { icon: <Database className="w-6 h-6 sm:w-8 sm:h-8" /> },
+    { icon: <Sparkles className="w-6 h-6 sm:w-8 sm:h-8" /> },
+    { icon: <Settings className="w-6 h-6 sm:w-8 sm:h-8" /> },
   ];
+  const categories = t.items.map((item, i) => ({ ...LOOKS[i % LOOKS.length], ...item, examples: lines(item.examples) }));
+
+  if (t.hidden) return null;
 
   return (
     <section id="what-we-build" className="pt-24 sm:pt-32 md:pt-32 pb-12 sm:pb-16 bg-white">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12 sm:mb-16">
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 mb-3 sm:mb-4">
-            What We Can Build For You
+            {t.title}
           </h2>
           <p className="text-base sm:text-lg text-gray-600 max-w-2xl mx-auto px-2">
-            From simple prototypes to complex systems, we handle projects across multiple domains
+            {t.text}
           </p>
         </div>
 

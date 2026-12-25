@@ -2,33 +2,17 @@ import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, HelpCircle } from 'lucide-react';
 import { motion } from 'framer-motion';
 import useSiteDetails from '../../../hooks/useSiteDetails';
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/partnership';
 
-const PartnershipFAQ = () => {
+const PartnershipFAQ = ({ preview }) => {
+  const t = useSection(WORDS, 'faq', preview);
   const site = useSiteDetails();
   const [openIndex, setOpenIndex] = useState(null);
 
-  const faqs = [
-    {
-      question: 'What types of partnerships does ZyraTech offer?',
-      answer: 'We offer flexible partnerships including corporate sponsorships, technology collaborations, community partnerships, and educational collaborations. Each can be customized to your organization\'s goals.'
-    },
-    {
-      question: 'How do I get started?',
-      answer: `Contact us at ${site.email} or click "Start Partnership" to fill out an application. We'll discuss your goals and create a customized partnership plan.`
-    },
-    {
-      question: 'What are the partnership benefits?',
-      answer: 'Benefits include brand visibility, community impact, networking opportunities, and access to our ecosystem of innovators and entrepreneurs.'
-    },
-    {
-      question: 'Can we customize a partnership?',
-      answer: 'Absolutely! We work with each partner to create a unique arrangement that aligns with both organizations\' missions and goals.'
-    },
-    {
-      question: 'How do you measure partnership success?',
-      answer: 'We track metrics like students trained, projects completed, jobs created, and community impact. We provide regular reports to all partners.'
-    }
-  ];
+  const faqs = t.items.map((item) => ({ ...item, answer: item.answer.replaceAll('{email}', site.email) }));
+
+  if (t.hidden) return null;
 
   return (
     <section className="py-20 bg-gradient-to-b from-white to-gray-50">
@@ -44,11 +28,11 @@ const PartnershipFAQ = () => {
           <div className="flex items-center gap-3 mb-4">
             <HelpCircle className="w-8 h-8 text-[#004fa2]" />
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900">
-              Frequently Asked Questions
+              {t.title}
             </h2>
           </div>
           <p className="text-gray-600">
-            Find answers to common questions about our partnership programs and how we can work together.
+            {t.text}
           </p>
         </motion.div>
 

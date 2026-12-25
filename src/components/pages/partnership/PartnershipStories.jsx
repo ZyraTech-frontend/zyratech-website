@@ -1,13 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import contentService from '../../../services/contentService';
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/partnership';
 
 const storyVariants = {
   hidden: { opacity: 0, y: 20 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.6 } }
 };
 
-const PartnershipStories = () => {
+const PartnershipStories = ({ preview }) => {
+  const t = useSection(WORDS, 'stories', preview);
   const [stories, setStories] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -44,8 +47,8 @@ const PartnershipStories = () => {
     <section className="bg-white mb-8 md:mb-12">
       <div className="w-full px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 mb-4">Partnership Stories</h2>
-          <p className="text-gray-600 max-w-4xl mx-auto">See how our partners are creating real impact</p>
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 mb-4">{t.title}</h2>
+          <p className="text-gray-600 max-w-4xl mx-auto">{t.text}</p>
         </div>
 
         {loading ? (

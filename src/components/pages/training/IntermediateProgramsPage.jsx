@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import CoursePrice from '../../training/CoursePrice';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import PageLink from '../../common/PageLink';
 import { motion } from 'framer-motion';
 import { Cloud, BarChart3, Server, Clock, Users, Star, ChevronRight, Award, Database, Network, Target } from 'lucide-react';
 import { useScrollAnimation } from '../../../hooks/useScrollAnimation.js';
@@ -13,7 +14,10 @@ import TrainingBreadcrumb from './TrainingBreadcrumb';
 import useSEO from '../../../hooks/useSEO';
 
 import { DataState } from '../../states';
-const IntermediateProgramsPage = () => {
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/programs';
+const IntermediateProgramsPage = ({ preview }) => {
+  const t = useSection(WORDS, 'intermediate', preview);
   useSEO({
     title: 'Intermediate Training Programs',
     description: 'Advance your skills with intermediate-level courses in cloud computing, data analytics, and web development at Zyra Tech Hub.',
@@ -70,23 +74,12 @@ const IntermediateProgramsPage = () => {
     return () => { isMounted = false; };
   }, [reloadKey]);
 
-  const benefits = [
-    {
-      icon: Target,
-      title: 'Advanced Specialization',
-      description: 'Deep dive into specialized technical areas and become an expert'
-    },
-    {
-      icon: Users,
-      title: 'Leadership Skills',
-      description: 'Develop the skills needed to lead technical teams and projects'
-    },
-    {
-      icon: Star,
-      title: 'Career Acceleration',
-      description: 'Position yourself for senior roles and higher responsibilities'
-    }
+  const LOOKS = [
+    { icon: Target },
+    { icon: Users },
+    { icon: Star },
   ];
+  const benefits = t.items.map((item, i) => ({ ...LOOKS[i % LOOKS.length], ...item }));
 
   const learningFeatures = [
     {
@@ -162,7 +155,7 @@ const IntermediateProgramsPage = () => {
         <div className="absolute inset-0">
           <img 
             decoding="async"
-            src="/images/advance.png"
+            src={t.imageUrl}
             alt="Intermediate programs banner"
             className="h-full w-full object-cover brightness-110"
             style={{ objectPosition: 'center 40%' }}
@@ -186,7 +179,7 @@ const IntermediateProgramsPage = () => {
               style={{ textShadow: '2px 2px 8px rgba(0,0,0,0.5)' }}
               className="text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold leading-tight mb-4 tracking-tight text-white"
             >
-              Advance Your Career
+              {t.title}
             </motion.h1>
 
             <motion.p
@@ -196,7 +189,7 @@ const IntermediateProgramsPage = () => {
               style={{ textShadow: '1px 1px 4px rgba(0,0,0,0.5)' }}
               className="text-base md:text-lg lg:text-xl font-normal text-gray-200 mb-8 leading-relaxed max-w-2xl"
             >
-              For experienced professionals ready to specialize and lead. Master advanced concepts and take your technical expertise to the next level.
+              {t.text}
             </motion.p>
 
             <motion.div
@@ -209,17 +202,17 @@ const IntermediateProgramsPage = () => {
                 href="#programs"
                 className="bg-[#004fa2] hover:bg-[#003b7a] text-white px-8 py-3.5 rounded text-base md:text-lg font-medium transition-all duration-300 transform hover:-translate-y-1 inline-flex items-center justify-center shadow-lg gap-2"
               >
-                <span>Explore Intermediate Programs</span>
+                <span>{t.buttonText}</span>
                 <ChevronRight className="w-5 h-5" />
               </a>
 
-              <Link
-                to="/training/programs"
+              <PageLink
+                to={t.button2Path}
                 className="bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/30 text-white px-8 py-3.5 rounded text-base md:text-lg font-medium transition-all duration-300 transform hover:-translate-y-1 inline-flex items-center justify-center gap-2"
               >
-                <span>View All Programs</span>
+                <span>{t.button2Text}</span>
                 <ChevronRight className="w-5 h-5" />
-              </Link>
+              </PageLink>
             </motion.div>
           </motion.div>
         </div>
@@ -244,10 +237,10 @@ const IntermediateProgramsPage = () => {
             className="text-center mb-8"
           >
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 mb-4">
-              Intermediate Programs
+              {t.listTitle}
             </h2>
             <p className="text-base sm:text-lg text-gray-600 max-w-3xl mx-auto">
-              Perfect for experienced professionals ready to specialize. Advance your career with our comprehensive intermediate programs.
+              {t.listText}
             </p>
           </motion.div>
 
@@ -375,10 +368,10 @@ const IntermediateProgramsPage = () => {
             className="text-center mb-8 sm:mb-12"
           >
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 mb-3 sm:mb-4">
-              Why Choose Our Intermediate Programs?
+              {t.whyTitle}
             </h2>
             <p className="text-base sm:text-lg text-gray-600 max-w-3xl mx-auto">
-              Perfect for professionals with foundational knowledge. Build specialized expertise and leadership skills for career advancement.
+              {t.whyText}
             </p>
           </motion.div>
 

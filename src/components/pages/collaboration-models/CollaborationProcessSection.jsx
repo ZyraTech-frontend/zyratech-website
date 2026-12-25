@@ -1,8 +1,13 @@
 import React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/collaboration';
 
-const CollaborationProcessSection = ({ title = 'Our engagement process', steps = [] }) => {
+const CollaborationProcessSection = ({ preview }) => {
+  const t = useSection(WORDS, 'process', preview);
   const shouldReduceMotion = useReducedMotion();
+
+  if (t.hidden) return null;
 
   return (
     <section className="py-16 bg-white">
@@ -14,13 +19,13 @@ const CollaborationProcessSection = ({ title = 'Our engagement process', steps =
           viewport={{ once: true, amount: 0.25 }}
           transition={{ duration: shouldReduceMotion ? 0 : 0.6 }}
         >
-          {title}
+          {t.title}
         </motion.h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {steps.map((s, idx) => (
+          {t.items.map((s, idx) => (
             <motion.div
-              key={s.step}
+              key={idx}
               className="bg-white rounded-xl border border-gray-100 p-6 shadow-sm"
               initial={shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -29,7 +34,7 @@ const CollaborationProcessSection = ({ title = 'Our engagement process', steps =
             >
               <div className="flex items-center gap-3 mb-3">
                 <div className="w-10 h-10 rounded-full bg-[#004fa2] text-white flex items-center justify-center font-bold flex-shrink-0">
-                  {s.step}
+                  {idx + 1}
                 </div>
                 <h4 className="text-lg font-semibold text-gray-900">{s.title}</h4>
               </div>

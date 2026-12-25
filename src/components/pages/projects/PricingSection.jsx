@@ -1,65 +1,31 @@
 import React, { useState } from 'react';
 import { Check } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { lines } from '../../../content/pageText/text';
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/projects';
 
-const PricingSection = () => {
+// The payment page knows each package by this id, so they stay three and in this order
+const PACKAGES = [{ id: 'business-projects', highlight: false }, { id: 'student-projects', highlight: true }, { id: 'enterprise', highlight: false }];
+
+const PricingSection = ({ preview }) => {
+  const t = useSection(WORDS, 'pricing', preview);
   const navigate = useNavigate();
   const [hoveredTier, setHoveredTier] = useState(null);
 
-  const tiers = [
-    {
-      name: 'Business Projects',
-      price: '10,000 - 30,000',
-      description: 'For startups and small businesses',
-      features: [
-        'Full-stack applications',
-        'Complex IoT systems',
-        'Database integration',
-        '4-8 weeks delivery',
-        'Extended support',
-        'Deployment assistance'
-      ],
-      highlight: false
-    },
-    {
-      name: 'Student Projects',
-      price: '1,000 - 4,000',
-      description: 'Perfect for final year and capstone projects',
-      features: [
-        'Basic web or mobile app',
-        'Simple IoT/hardware projects',
-        'Documentation included',
-        '2-4 weeks delivery',
-        'Basic support',
-        'Source code provided'
-      ],
-      highlight: true
-    },
-    {
-      name: 'Enterprise',
-      price: 'Custom',
-      description: 'Large-scale and custom solutions',
-      features: [
-        'Complex systems',
-        'Multiple integrations',
-        'Scalable architecture',
-        'Flexible timeline',
-        'Dedicated support',
-        'Maintenance packages'
-      ],
-      highlight: false
-    }
-  ];
+  const tiers = t.items.map((item, i) => ({ ...PACKAGES[i], ...item, features: lines(item.features) }));
+
+  if (t.hidden) return null;
 
   return (
     <section className="py-16 bg-white">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 mb-4">
-            Transparent Pricing
+            {t.title}
           </h2>
           <p className="text-lg text-gray-600">
-            Affordable rates for students, competitive pricing for businesses
+            {t.text}
           </p>
         </div>
 
@@ -110,13 +76,13 @@ const PricingSection = () => {
               </ul>
 
               <button
-                onClick={() => navigate(`/projects/request?package=${tier.name.toLowerCase().replace(' ', '-')}`)}
+                onClick={() => navigate(`/projects/request?package=${tier.id}`)}
                 className={`w-full py-2 md:py-3 rounded-lg font-semibold transition-all duration-300 transform hover:scale-105 text-sm md:text-base ${tier.highlight
                   ? 'bg-white text-[#004fa2] hover:bg-gray-100'
                   : 'bg-[#004fa2] text-white hover:bg-[#003d7a]'
                   }`}
               >
-                Get Started
+                {t.buttonText}
               </button>
             </div>
           ))}
@@ -124,7 +90,7 @@ const PricingSection = () => {
 
         <div className="mt-12 text-center">
           <p className="text-gray-600 text-sm">
-            All prices are in Ghana Cedis (GHS). Final quote depends on project complexity and requirements.
+            {t.note}
           </p>
         </div>
       </div>

@@ -1,15 +1,18 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import PageLink from '../../common/PageLink';
 import { motion } from 'framer-motion';
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/training';
 
-const TrainingHero = () => {
+const TrainingHero = ({ preview }) => {
+  const t = useSection(WORDS, 'hero', preview);
   return (
     <section className="relative text-white overflow-hidden">
       {/* Background Image with Overlays */}
       <div className="absolute inset-0">
         <img 
           decoding="async"
-          src="/images/traininghr.png"
+          src={t.imageUrl}
           alt="Training banner"
           className="h-full w-full object-cover brightness-110"
           loading="eager"
@@ -36,7 +39,7 @@ const TrainingHero = () => {
             style={{ textShadow: '2px 2px 8px rgba(0,0,0,0.5)' }}
             className="text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold leading-tight mb-4 tracking-tight text-white"
           >
-            Professional Training for<br />Modern Tech Skills
+            {t.title}<br />{t.title2}
           </motion.h1>
 
           {/* Pillar (Sub-heading) */}
@@ -47,7 +50,7 @@ const TrainingHero = () => {
             style={{ textShadow: '1px 1px 4px rgba(0,0,0,0.5)' }}
             className="text-lg md:text-xl font-bold text-white mb-3"
           >
-            Elevate Your Capabilities
+            {t.subtitle}
           </motion.h3>
 
           {/* Description */}
@@ -58,7 +61,7 @@ const TrainingHero = () => {
             style={{ textShadow: '1px 1px 4px rgba(0,0,0,0.5)' }}
             className="text-base md:text-lg lg:text-xl font-normal text-gray-200 mb-8 leading-relaxed max-w-2xl"
           >
-            Industry-relevant programs in DevOps, Cloud Computing, Web Development, and more. Transform your workforce into tech leaders.
+            {t.text}
           </motion.p>
 
           {/* CTA Buttons */}
@@ -68,19 +71,19 @@ const TrainingHero = () => {
             transition={{ duration: 0.6, delay: 0.3 }}
             className="flex flex-col sm:flex-row gap-4 md:gap-6"
           >
-            <Link
-              to="/training/programs"
+            <PageLink
+              to={t.buttonPath}
               className="bg-[#004fa2] hover:bg-[#003b7a] text-white px-8 py-3.5 rounded text-base md:text-lg font-medium transition-all duration-300 transform hover:-translate-y-1 inline-flex items-center justify-center shadow-lg"
             >
-              Explore Programs
-            </Link>
+              {t.buttonText}
+            </PageLink>
 
-            <Link
-              to="/training/programs"
+            <PageLink
+              to={t.button2Path}
               className="bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/30 text-white px-8 py-3.5 rounded text-base md:text-lg font-medium transition-all duration-300 transform hover:-translate-y-1 inline-flex items-center justify-center"
             >
-              Get Quote
-            </Link>
+              {t.button2Text}
+            </PageLink>
           </motion.div>
         </motion.div>
       </div>

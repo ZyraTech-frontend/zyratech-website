@@ -1,12 +1,10 @@
 import React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/impact';
 
-const ImpactHeroSection = ({
-  title = 'Our Values',
-  description =
-  'Our values shape how we teach, how we partner, and how we build technology that serves real needs.',
-  backgroundImage = "/images/image1.webp"
-}) => {
+const ImpactHeroSection = ({ preview }) => {
+  const t = useSection(WORDS, 'hero', preview);
   const shouldReduceMotion = useReducedMotion();
 
   return (
@@ -15,7 +13,7 @@ const ImpactHeroSection = ({
         <div
           className="relative overflow-hidden h-[70vh] min-h-[520px] max-h-[780px] bg-cover bg-center bg-scroll md:bg-fixed"
           style={{
-            backgroundImage: `url(${backgroundImage})`
+            backgroundImage: `url("${t.imageUrl}")`
           }}
         >
           <div className="absolute inset-0 bg-black/45" />
@@ -28,12 +26,12 @@ const ImpactHeroSection = ({
               transition={{ duration: shouldReduceMotion ? 0 : 0.8 }}
             >
               <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-0 leading-tight">
-                {title}
-                <span className="text-[#004fa2] block"> what guides us</span>
+                {t.title}
+                {t.highlight && <span className="text-[#004fa2] block"> {t.highlight}</span>}
               </h1>
 
               <p className="mt-6 text-base sm:text-lg md:text-xl font-semibold text-white/90 leading-relaxed max-w-3xl">
-                {description}
+                {t.text}
               </p>
             </motion.div>
           </div>

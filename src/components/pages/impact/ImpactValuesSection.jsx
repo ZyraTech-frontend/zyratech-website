@@ -1,15 +1,16 @@
 import React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useScrollAnimation } from '../../../hooks/useScrollAnimation';
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/impact';
 
-const ImpactValuesSection = ({
-  title = 'Our Values',
-  subtitle = 'We have five fundamental beliefs that drive our work, shape our culture, and guide our actions.',
-  items = []
-}) => {
+const ImpactValuesSection = ({ preview }) => {
+  const t = useSection(WORDS, 'values', preview);
   const shouldReduceMotion = useReducedMotion();
   const titleAnimation = useScrollAnimation({ type: 'slideUp', delay: 0 });
   const subtitleAnimation = useScrollAnimation({ type: 'slideUp', delay: 0.1 });
+
+  if (t.hidden) return null;
 
   return (
     <section className="py-12 bg-gray-50">
@@ -23,9 +24,9 @@ const ImpactValuesSection = ({
             transition={titleAnimation.transition}
             className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-black mb-6"
           >
-            {title}
+            {t.title}
           </motion.h2>
-          {subtitle ? (
+          {t.text ? (
             <motion.p
               ref={subtitleAnimation.ref}
               initial={subtitleAnimation.initial}
@@ -34,13 +35,13 @@ const ImpactValuesSection = ({
               transition={subtitleAnimation.transition}
               className="text-lg text-gray-700 leading-relaxed"
             >
-              {subtitle}
+              {t.text}
             </motion.p>
           ) : null}
         </div>
 
         <div className="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {items.map((item, idx) => {
+          {t.items.map((item, idx) => {
             const isFeatured = idx === 0;
             return (
               <motion.div

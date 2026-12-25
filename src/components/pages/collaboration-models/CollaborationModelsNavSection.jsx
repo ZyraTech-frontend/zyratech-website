@@ -1,5 +1,7 @@
 import React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/collaboration';
 
 const scrollToId = (id) => {
   const el = document.getElementById(id);
@@ -7,7 +9,8 @@ const scrollToId = (id) => {
   el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
 
-const CollaborationModelsNavSection = ({ title = 'Our Engagement Models', models = [] }) => {
+const CollaborationModelsNavSection = ({ preview }) => {
+  const t = useSection(WORDS, 'models', preview);
   const shouldReduceMotion = useReducedMotion();
 
   return (
@@ -20,22 +23,22 @@ const CollaborationModelsNavSection = ({ title = 'Our Engagement Models', models
           viewport={{ once: true, amount: 0.25 }}
           transition={{ duration: shouldReduceMotion ? 0 : 0.6 }}
         >
-          {title}
+          {t.title}
         </motion.h2>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {models.map((m, idx) => (
+          {t.items.map((m, idx) => (
             <motion.button
-              key={m.id}
+              key={idx}
               type="button"
-              onClick={() => scrollToId(m.id)}
+              onClick={() => scrollToId(`model-${idx + 1}`)}
               className="bg-white/10 text-white border border-white/25 rounded-md py-8 px-6 text-center font-semibold hover:bg-white/20 transition"
               initial={shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.25 }}
               transition={{ duration: shouldReduceMotion ? 0 : 0.5, delay: shouldReduceMotion ? 0 : idx * 0.08 }}
             >
-              {m.tab}
+              {m.title}
             </motion.button>
           ))}
         </div>

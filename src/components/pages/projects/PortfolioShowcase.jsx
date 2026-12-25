@@ -11,7 +11,10 @@ import projectsService from '../../../services/projectsService';
 import ProjectCard from './ProjectCard';
 
 import { DataState, SkeletonCards } from '../../states';
-const PortfolioShowcase = () => {
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/projects';
+const PortfolioShowcase = ({ preview }) => {
+  const t = useSection(WORDS, 'portfolio', preview);
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -88,6 +91,8 @@ const PortfolioShowcase = () => {
     return result;
   }, [projects, selectedCategory, searchQuery]);
 
+  if (t.hidden) return null;
+
   return (
     <section className="py-16 md:py-24 bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -101,10 +106,10 @@ const PortfolioShowcase = () => {
           className="text-center mb-12"
         >
           <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
-            Our Project <span className="text-[#004fa2]">Portfolio</span>
+            {t.title} <span className="text-[#004fa2]">{t.highlight}</span>
           </h2>
           <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-            Explore our collection of successful projects across various industries. From web applications to AI solutions, we bring ideas to life.
+            {t.text}
           </p>
         </motion.div>
 

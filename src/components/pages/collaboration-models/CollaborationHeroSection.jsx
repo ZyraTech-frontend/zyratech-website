@@ -1,21 +1,21 @@
 import React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/collaboration';
 
-const CollaborationHeroSection = ({ hero }) => {
+const CollaborationHeroSection = ({ preview }) => {
+  const t = useSection(WORDS, 'hero', preview);
   const shouldReduceMotion = useReducedMotion();
 
   return (
     <section className="bg-white">
       <div className="w-full">
         <img decoding="async"
-          src={hero?.bannerImage}
+          src={t.imageUrl}
           alt="Collaboration"
           className="w-full h-56 sm:h-72 lg:h-96 object-cover"
           loading="eager"
           fetchPriority="high"
-          onError={(e) => {
-            e.currentTarget.src = hero?.bannerFallback;
-          }}
         />
       </div>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 text-center">
@@ -25,7 +25,7 @@ const CollaborationHeroSection = ({ hero }) => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: shouldReduceMotion ? 0 : 0.7 }}
         >
-          {hero?.title}
+          {t.title}
         </motion.h1>
         <motion.p
           className="mt-5 text-gray-600 max-w-4xl mx-auto"
@@ -33,7 +33,7 @@ const CollaborationHeroSection = ({ hero }) => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: shouldReduceMotion ? 0 : 0.7, delay: shouldReduceMotion ? 0 : 0.1 }}
         >
-          {hero?.description}
+          {t.text}
         </motion.p>
       </div>
     </section>

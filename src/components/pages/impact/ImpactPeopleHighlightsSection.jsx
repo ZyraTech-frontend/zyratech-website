@@ -1,17 +1,17 @@
 import React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useScrollAnimation } from '../../../hooks/useScrollAnimation';
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/impact';
 
-const ImpactPeopleHighlightsSection = ({
-  title = 'Voices from Our Community',
-  description =
-    'Our values come alive through the people who learn with us, build with us, and partner with us.',
-  people = []
-}) => {
+const ImpactPeopleHighlightsSection = ({ people = [], preview }) => {
+  const t = useSection(WORDS, 'people', preview);
   const isSingle = people.length === 1;
   const shouldReduceMotion = useReducedMotion();
   const titleAnimation = useScrollAnimation({ type: 'slideUp', delay: 0 });
   const descAnimation = useScrollAnimation({ type: 'slideUp', delay: 0.1 });
+
+  if (t.hidden) return null;
 
   return (
     <section className="py-12 bg-[#004fa2]">
@@ -25,7 +25,7 @@ const ImpactPeopleHighlightsSection = ({
             transition={titleAnimation.transition}
             className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white mb-6"
           >
-            {title}
+            {t.title}
           </motion.h2>
           <motion.p
             ref={descAnimation.ref}
@@ -35,7 +35,7 @@ const ImpactPeopleHighlightsSection = ({
             transition={descAnimation.transition}
             className="text-lg text-white/90 leading-relaxed"
           >
-            {description}
+            {t.text}
           </motion.p>
         </div>
 
