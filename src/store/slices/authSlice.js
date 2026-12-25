@@ -216,6 +216,21 @@ export const verify2FACode = createAsyncThunk(
   }
 );
 
+// ─── Sign in with a recovery code (C-100) ────────────────────
+export const recoverTwoFactor = createAsyncThunk(
+  'auth/recoverTwoFactor',
+  async ({ recoveryCode, replaceDevice }, { rejectWithValue }) => {
+    try {
+      const { user, token } = await authService.recover2FA(recoveryCode, replaceDevice);
+      storeAuthTokens(token);
+      localStorage.setItem('user', JSON.stringify(user));
+      return { user, token };
+    } catch (err) {
+      return rejectWithValue(err.userMessage || err.message || 'That recovery code is wrong or already used');
+    }
+  }
+);
+
 // ─── Mandatory 2FA setup (forced at login for every admin, D-0??) ────
 export const generateTwoFactorSetup = createAsyncThunk(
   'auth/generateTwoFactorSetup',
@@ -541,6 +556,15 @@ const authSlice = createSlice({
       .addCase(submitKyc.rejected, (state, action) => {
         state.kycLoading = false;
         state.kycError = action.payload;
+      })
+
+      // Recovery code sign-in
+      .addCase(recoverTwoFactor.fulfilled, (state, action) => {
+        state.user = action.payload.user;
+        state.token = action.payload.token;
+        state.isAuthenticated = true;
+        state.requires2FA = false;
+        state.error = null;
       })
 
       // Mandatory 2FA setup

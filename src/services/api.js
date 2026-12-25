@@ -88,7 +88,7 @@ export const refreshAccessToken = () => {
   return refreshPromise;
 };
 
-const isAuthEndpoint = (url = '') => /\/auth\/(login|refresh|logout|2fa\/verify|forgot-password|reset-password)/.test(url);
+const isAuthEndpoint = (url = '') => /\/auth\/(login|refresh|logout|2fa\/verify|2fa\/recover(?!y)|forgot-password|reset-password)/.test(url);
 
 // Five states — Offline: don't send requests without a connection; fail fast with a clear, recognisable error
 // (code OFFLINE) that ErrorState shows as "You're offline" and DataState uses to keep loaded content on screen.

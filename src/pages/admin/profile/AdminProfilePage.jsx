@@ -23,6 +23,7 @@ import { passwordProblem } from '../../../utils/passwordRules';
 import { markSessions } from '../../../utils/sessionView';
 import { timeAgo } from '../../../utils/activityLogView';
 import { PasswordChecklist, PasswordField } from '../../../components/admin/auth/AuthKit';
+import RecoveryCodes from '../../../components/admin/auth/RecoveryCodes';
 import { Card, CardHeader } from '../../../components/admin/dashboard/overview/OverviewCards';
 import { Avatar, Button, Field, PageHeader, Pill } from '../../../components/admin/ui/AdminKit';
 
@@ -51,6 +52,53 @@ const fromUser = (u) => ({
 });
 
 const inputClass = (error) => `mt-1.5 w-full rounded-2xl border bg-white px-4 py-3 text-sm text-gray-900 outline-none transition-colors placeholder:text-gray-400 focus:border-[#004fa2] focus:ring-2 focus:ring-[#004fa2]/20 disabled:bg-gray-50 disabled:text-gray-500 ${error ? 'border-red-300' : 'border-gray-200'}`;
+
+/** Recovery codes on My profile: how many are left, and make 10 new ones (C-100). */
+const RecoveryCodesPanel = ({ left, email, onMade }) => {
+  const [code, setCode] = useState('');
+  const [codes, setCodes] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const make = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      setCodes(await authService.createRecoveryCodes(code));
+      setCode('');
+      onMade?.();
+    } catch (err) {
+      setError(err?.userMessage || "Couldn't make new codes. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (codes) {
+    return (
+      <div className="mt-5 space-y-4 border-t border-gray-100 pt-5">
+        <RecoveryCodes codes={codes} email={email} />
+        <div className="flex justify-end"><Button variant="primary" onClick={() => setCodes(null)}>I&apos;ve saved them</Button></div>
+      </div>
+    );
+  }
+  return (
+    <form onSubmit={make} noValidate className="mt-5 border-t border-gray-100 pt-5">
+      <p className="text-sm font-medium text-gray-900">Recovery codes</p>
+      <p className={`mt-1 text-sm ${left > 2 ? 'text-gray-500' : 'text-amber-700'}`}>
+        {left > 0 ? `${left} of 10 left. ` : "You don't have any. "}They get you in if you lose your phone.
+      </p>
+      <label htmlFor="rc-code" className="mt-4 block text-sm font-medium text-gray-700">6-digit code from your authenticator app</label>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+        <input id="rc-code" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" className={inputClass(error)} aria-invalid={!!error} aria-describedby="rc-hint" />
+        <Button type="submit" loading={busy} disabled={busy || code.length !== 6} className="shrink-0 border border-gray-200 py-3">Make new codes</Button>
+      </div>
+      {error ? <p id="rc-hint" role="alert" className="mt-1.5 text-sm text-red-600">{error}</p>
+        : left > 0 && <p id="rc-hint" className="mt-1.5 text-xs text-gray-400">Your old codes stop working.</p>}
+    </form>
+  );
+};
 
 const TABS = [
   { id: 'details', label: 'Your details' },
@@ -426,6 +474,9 @@ const AdminProfilePage = () => {
                       : 'Required for every admin account - you\'ll be asked to set it up the next time you sign in.'}
                   </p>
                 </div>
+                {user?.twoFactorEnabled && typeof user.recoveryCodesLeft === 'number' && (
+                  <RecoveryCodesPanel left={user.recoveryCodesLeft} email={user.email} onMade={() => dispatch(verifySession())} />
+                )}
               </Card>
             </div>
           </div>

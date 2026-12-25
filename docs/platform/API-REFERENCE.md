@@ -43,6 +43,7 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | --- | --- | --- | --- |
 | POST | `/auth/login` | Public | `login` |
 | POST | `/auth/2fa/verify` | Public | `verify2FA` |
+| POST | `/auth/2fa/recover` | Public | `recover2FA` |
 | POST | `/auth/refresh` | Public | `refresh` |
 | POST | `/auth/forgot-password` | Public | `forgotPassword` |
 | POST | `/auth/reset-password` | Public | `resetPassword` |
@@ -56,6 +57,7 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | PUT | `/auth/profile/notifications` | Any admin | `updateNotifications` |
 | POST | `/auth/2fa/generate` | Any admin | `generate2FA` |
 | POST | `/auth/2fa/enable` | Any admin | `enable2FA` |
+| POST | `/auth/2fa/recovery-codes` | Any admin | `createRecoveryCodes` |
 | POST | `/auth/2fa/disable` | Any admin | `disable2FA` |
 | GET | `/auth/sessions` | Any admin | `getSessions` |
 | DELETE | `/auth/sessions` | Any admin | `revokeAllSessions` |
@@ -72,6 +74,7 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | PUT | `/admin/users/:userId/permissions` | Super admin | `updatePermissions` |
 | PUT | `/admin/users/:userId/activate` | Super admin | `activateUser` |
 | PUT | `/admin/users/:userId/deactivate` | Super admin | `deactivateUser` |
+| PUT | `/admin/users/:userId/2fa/reset` | Super admin | `resetTwoFactor` |
 | GET | `/admin/users/:userId/kyc` | Super admin | `getKyc`: `document.front` / `document.back` links (expire after 15 min), `twoSided`, status, review note (Q-012) |
 | PUT | `/admin/users/:userId/kyc` | Super admin, not on yourself | `reviewKyc`: body `{ decision: 'verified' \| 'rejected', reason }`; reason required to reject; 409 if no ID uploaded (Q-012) |
 | DELETE | `/admin/users/:userId` | Super admin | `deleteUser` |

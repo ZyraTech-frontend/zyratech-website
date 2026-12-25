@@ -17,15 +17,16 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { loginUser, changePassword, submitKyc, verify2FACode, generateTwoFactorSetup, enableTwoFactor, clearError } from '../../store/slices/authSlice';
+import { loginUser, changePassword, submitKyc, verify2FACode, recoverTwoFactor, generateTwoFactorSetup, enableTwoFactor, clearError } from '../../store/slices/authSlice';
 import authService from '../../services/authService';
 import emailNotificationService from '../../services/emailNotificationService';
 import {
-  ArrowLeft, CheckCircle2, FileCheck, IdCard, KeyRound, Lock, LogIn, MailCheck, ShieldCheck, Upload,
+  ArrowLeft, CheckCircle2, FileCheck, IdCard, KeyRound, LifeBuoy, Lock, LogIn, MailCheck, ShieldCheck, Upload,
 } from 'lucide-react';
 import {
   AuthAlert, AuthButton, AuthField, AuthShell, PasswordChecklist, PasswordField, TextButton,
 } from '../../components/admin/auth/AuthKit';
+import RecoveryCodes from '../../components/admin/auth/RecoveryCodes';
 import { passwordProblem } from '../../utils/passwordRules';
 
 // ─── STEP 1: Sign in ─────────────────────────────────────────────────
@@ -219,7 +220,7 @@ const ForgotPasswordView = ({ onBack, onSubmit, email, setEmail, loading, sent, 
 };
 
 // ─── Two-step code ───────────────────────────────────────────────────
-const TwoFactorView = ({ onBack, onSubmit, code, setCode, loading, error }) => (
+const TwoFactorView = ({ onBack, onLostPhone, onSubmit, code, setCode, loading, error }) => (
   <form onSubmit={onSubmit} className="space-y-5" noValidate>
     <AuthField
       id="2fa-code"
@@ -234,9 +235,73 @@ const TwoFactorView = ({ onBack, onSubmit, code, setCode, loading, error }) => (
     />
     {error && <AuthAlert>{error}</AuthAlert>}
     <AuthButton disabled={code.length !== 6} loading={loading} loadingText="Checking…">Verify</AuthButton>
-    <button type="button" onClick={onBack} className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-800 outline-none focus-visible:underline"><ArrowLeft size={16} aria-hidden="true" />Back to sign in</button>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <button type="button" onClick={onBack} className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-800 outline-none focus-visible:underline"><ArrowLeft size={16} aria-hidden="true" />Back to sign in</button>
+      <TextButton onClick={onLostPhone}>Can&apos;t use your phone?</TextButton>
+    </div>
   </form>
 );
+
+// ─── Recovery code (C-100) ───────────────────────────────────────────
+const RECOVER_CHOICES = [
+  { value: true, label: 'I lost it or have a new one', hint: 'Set up your new phone next. Your old phone and old codes stop working.' },
+  { value: false, label: "I just don't have it with me", hint: 'Sign in once. This code is then used up.' },
+];
+
+const RecoverView = ({ onBack, onSubmit, loading, error }) => {
+  const [code, setCode] = useState('');
+  const [replaceDevice, setReplaceDevice] = useState(true);
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); onSubmit({ recoveryCode: code, replaceDevice }); }} className="space-y-5" noValidate>
+      <AuthField
+        id="recovery-code"
+        label="Recovery code"
+        value={code}
+        onChange={(e) => setCode(e.target.value.toUpperCase())}
+        maxLength={20}
+        autoComplete="off"
+        autoCapitalize="characters"
+        spellCheck={false}
+        disabled={loading}
+        placeholder="XXXX-XXXX-XXXX"
+        hint="One of the 10 codes you saved"
+      />
+      <fieldset>
+        <legend className="text-sm font-medium text-gray-700">What happened to your phone?</legend>
+        <div className="mt-2 space-y-2">
+          {RECOVER_CHOICES.map((c) => (
+            <label key={c.label} className={`flex cursor-pointer gap-3 rounded-2xl border bg-white p-4 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#004fa2]/30 ${replaceDevice === c.value ? 'border-[#004fa2]' : 'border-gray-200 hover:border-gray-300'}`}>
+              <input type="radio" name="replace-device" checked={replaceDevice === c.value} onChange={() => setReplaceDevice(c.value)} className="mt-0.5 h-4 w-4 shrink-0 text-[#004fa2]" />
+              <span>
+                <span className="block text-sm font-medium text-gray-900">{c.label}</span>
+                <span className="block text-xs text-gray-500">{c.hint}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {error && <AuthAlert>{error}</AuthAlert>}
+      <AuthButton disabled={code.replace(/[\s-]/g, '').length !== 12} loading={loading} loadingText="Checking…">Continue</AuthButton>
+      <p className="text-sm text-gray-500">No recovery codes left? Ask a super admin to reset your two-factor sign-in.</p>
+      <button type="button" onClick={onBack} className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-800 outline-none focus-visible:underline"><ArrowLeft size={16} aria-hidden="true" />Use my authenticator app</button>
+    </form>
+  );
+};
+
+/** Shown once: after setup, and at the first sign-in of an admin who has no codes yet. */
+const SaveCodesView = ({ codes, email, onDone }) => {
+  const [saved, setSaved] = useState(false);
+  return (
+    <div className="space-y-5">
+      <RecoveryCodes codes={codes} email={email} />
+      <label className="flex cursor-pointer select-none items-center gap-2.5 text-sm text-gray-700">
+        <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} className="h-4 w-4 rounded border-gray-300 text-[#004fa2] focus:ring-[#004fa2]/30" />
+        I&apos;ve saved these codes
+      </label>
+      <AuthButton type="button" onClick={onDone} disabled={!saved}>Continue</AuthButton>
+    </div>
+  );
+};
 
 // ─── Mandatory two-factor setup (every admin, no skip) ───────────────
 const SetupTwoFactorView = ({ setup, onGenerate, onSubmit, code, setCode, loading, error }) => {
@@ -303,7 +368,7 @@ const LoginPage = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
-  const [view, setView] = useState('login'); // 'login' | 'forgot' | 'change_password' | 'setup_2fa' | 'kyc' | '2fa'
+  const [view, setView] = useState('login'); // 'login' | 'forgot' | 'change_password' | 'setup_2fa' | 'kyc' | '2fa' | 'recover' | 'save_codes'
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotSent, setForgotSent] = useState(false);
   const [forgotLoading, setForgotLoading] = useState(false);
@@ -312,6 +377,7 @@ const LoginPage = () => {
   const [twoFactorLoading, setTwoFactorLoading] = useState(false);
   const [twoFactorError, setTwoFactorError] = useState(null);
   const [setupCode, setSetupCode] = useState('');
+  const [newCodes, setNewCodes] = useState(null); // { codes, user }; kept in memory only
   const [loginSuccess, setLoginSuccess] = useState(false);
 
   const dispatch = useDispatch();
@@ -373,17 +439,45 @@ const LoginPage = () => {
     }
   };
 
+  const goNext = (signedInUser) => {
+    const next = decideNextView(signedInUser);
+    if (next === 'dashboard') setLoginSuccess(true);
+    else setView(next);
+  };
+
+  // C-100: an admin with no recovery codes gets them now, with the app code just typed.
+  // If that fails, sign-in still goes on; My profile can make them later.
+  const saveCodesThenNext = async (signedInUser, appCode) => {
+    if (signedInUser?.recoveryCodesLeft === 0) {
+      try {
+        const codes = await authService.createRecoveryCodes(appCode);
+        if (codes.length) {
+          setNewCodes({ codes, user: signedInUser });
+          setView('save_codes');
+          return;
+        }
+      } catch { /* carry on signing in */ }
+    }
+    goNext(signedInUser);
+  };
+
+  const handleRecover = async (values) => {
+    setTwoFactorLoading(true);
+    setTwoFactorError(null);
+    const result = await dispatch(recoverTwoFactor(values));
+    setTwoFactorLoading(false);
+    if (result.payload && !result.error) goNext(result.payload.user);
+    else setTwoFactorError(result.payload || 'That recovery code is wrong or already used');
+  };
+
   const handleTwoFactorSubmit = async (e) => {
     e.preventDefault();
     setTwoFactorLoading(true);
     setTwoFactorError(null);
     const result = await dispatch(verify2FACode({ code: twoFactorCode }));
+    if (result.payload && !result.error) await saveCodesThenNext(result.payload.user, twoFactorCode);
     setTwoFactorLoading(false);
-    if (result.payload && !result.error) {
-      const next = decideNextView(result.payload.user);
-      if (next === 'dashboard') setLoginSuccess(true);
-      else setView(next);
-    } else {
+    if (result.error) {
       setTwoFactorError(result.payload || 'Invalid verification code.');
     }
   };
@@ -405,9 +499,7 @@ const LoginPage = () => {
     e.preventDefault();
     const result = await dispatch(enableTwoFactor(setupCode));
     if (result.payload && !result.error) {
-      const next = decideNextView(result.payload.user);
-      if (next === 'dashboard') setLoginSuccess(true);
-      else setView(next);
+      await saveCodesThenNext(result.payload.user, setupCode);
     } else {
       setSetupCode('');
     }
@@ -466,6 +558,8 @@ const LoginPage = () => {
   const HEADERS = {
     login: { title: 'Welcome back', subtitle: 'Sign in to the Zyra Tech Hub admin.', icon: LogIn },
     '2fa': { title: 'Check it\'s you', subtitle: 'Enter the 6-digit code from your authenticator app.', icon: ShieldCheck },
+    recover: { title: 'Sign in without your phone', subtitle: 'Use one of your recovery codes.', icon: LifeBuoy },
+    save_codes: { title: 'Save your recovery codes', subtitle: 'If you lose your phone, one of these gets you back in. Each works once.', icon: KeyRound },
     change_password: { title: 'Set your password', subtitle: 'One last step before your first sign-in.', icon: KeyRound },
     setup_2fa: { title: 'Turn on two-factor sign-in', subtitle: 'Required for every admin account before you can continue.', icon: ShieldCheck },
     kyc: { title: 'Verify your identity', subtitle: 'Send clear photos of your ID (both sides of a card) so the super admin can confirm your account.', icon: IdCard },
@@ -508,7 +602,13 @@ const LoginPage = () => {
         />
       )}
       {view === '2fa' && (
-        <TwoFactorView onBack={switchToLogin} onSubmit={handleTwoFactorSubmit} code={twoFactorCode} setCode={setTwoFactorCode} loading={twoFactorLoading} error={twoFactorError} />
+        <TwoFactorView onBack={switchToLogin} onLostPhone={() => { setTwoFactorError(null); setView('recover'); }} onSubmit={handleTwoFactorSubmit} code={twoFactorCode} setCode={setTwoFactorCode} loading={twoFactorLoading} error={twoFactorError} />
+      )}
+      {view === 'recover' && (
+        <RecoverView onBack={() => { setTwoFactorError(null); setView('2fa'); }} onSubmit={handleRecover} loading={twoFactorLoading} error={twoFactorError} />
+      )}
+      {view === 'save_codes' && newCodes && (
+        <SaveCodesView codes={newCodes.codes} email={newCodes.user?.email} onDone={() => { setNewCodes(null); goNext(newCodes.user); }} />
       )}
       {view === 'forgot' && (
         <ForgotPasswordView onBack={switchToLogin} onSubmit={handleForgotPassword} email={forgotEmail} setEmail={setForgotEmail} loading={forgotLoading} sent={forgotSent} error={forgotError} />

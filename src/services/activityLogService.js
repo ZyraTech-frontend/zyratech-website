@@ -132,6 +132,10 @@ const PLAIN_ACTIONS = {
     LOGIN_FAILED: 'failed to sign in',
     CHANGE_PASSWORD: 'changed their password',
     UPDATE_PERMISSIONS: "changed an administrator's access",
+    RESET_2FA: "reset an administrator's two-factor sign-in",
+    RECOVER_2FA: 'signed in with a recovery code',
+    RECOVER_2FA_NEW_DEVICE: 'used a recovery code to replace a lost phone',
+    CREATE_2FA_RECOVERY_CODES: 'made new recovery codes',
     DEACTIVATE_USER: 'deactivated an administrator',
     ACTIVATE_USER: 'reactivated an administrator',
 };

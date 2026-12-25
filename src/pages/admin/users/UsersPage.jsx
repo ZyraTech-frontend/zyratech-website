@@ -8,7 +8,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Briefcase, CalendarDays, Clock, Eye, IdCard, KeyRound, Lock, Mail, Phone, Shield, ShieldCheck, ShieldX, Unlock, UserCog, UserPlus,
+  Briefcase, CalendarDays, Clock, Eye, IdCard, KeyRound, Lock, Mail, Phone, Shield, ShieldCheck, ShieldOff, ShieldX, Unlock, UserCog, UserPlus,
 } from 'lucide-react';
 import { fetchUsers, deactivateUser, reactivateUser } from '../../../store/slices/usersSlice';
 import { openConfirmDialog, addNotification } from '../../../store/slices/uiSlice';
@@ -18,6 +18,7 @@ import { normalizeAvatarUrl } from '../../../utils/avatar';
 import { DataState, SkeletonTable } from '../../../components/states';
 import AdminAccessModal from './AdminAccessModal';
 import KycReviewDialog from './KycReviewDialog';
+import ResetTwoFactorDialog from './ResetTwoFactorDialog';
 import {
   ActionsMenu, Avatar, Button, Dialog, Field, PageHeader, Pager, Pill, SearchInput, Select, StatRow, Tabs, Toolbar,
 } from '../../../components/admin/ui/AdminKit';
@@ -42,7 +43,7 @@ const avatarOf = (a) => normalizeAvatarUrl(a?.avatar || a?.profileImage);
 const UsersPage = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { userRole } = useAuth();
+  const { user: me, userRole } = useAuth();
   const isSuperAdmin = ['super_admin', 'super admin'].includes(String(userRole || '').toLowerCase());
   const { items: administrators, loading, error: usersError } = useSelector((state) => state.users);
 
@@ -54,12 +55,15 @@ const UsersPage = () => {
   const [searchParams] = useSearchParams();
   const [kyc, setKyc] = useState(() => (KYC[searchParams.get('kyc')] ? searchParams.get('kyc') : 'all'));
   const [kycAdmin, setKycAdmin] = useState(null);
+  const [resetAdmin, setResetAdmin] = useState(null);
   const [page, setPage] = useState(1);
 
   const reload = () => dispatch(fetchUsers({ page: 1, limit: 50 }));
   useEffect(() => { dispatch(fetchUsers({ page: 1, limit: 50 })); }, [dispatch]);
 
   const admins = useMemo(() => administrators.filter((a) => a.role !== 'super_admin'), [administrators]);
+  // Another super admin can be locked out too, so they can be helped from here (C-100)
+  const otherSupers = useMemo(() => administrators.filter((a) => a.role === 'super_admin' && a.id !== me?.id && a.twoFactorEnabled), [administrators, me?.id]);
   const teams = useMemo(() => [...new Set(admins.map((a) => a.department).filter(Boolean))].sort(), [admins]);
 
   const stats = useMemo(() => ({
@@ -137,6 +141,7 @@ const UsersPage = () => {
       { label: 'View profile', icon: Eye, onClick: () => setSelected(a) },
       a.kycStatus && a.kycStatus !== 'not_submitted' && { label: a.kycStatus === 'pending' ? 'Review ID' : 'View ID', icon: IdCard, onClick: () => setKycAdmin(a) },
       !off && { label: 'Access', icon: ShieldCheck, onClick: () => setAccessAdmin(a) },
+      a.twoFactorEnabled && { label: 'Reset two-factor', icon: ShieldOff, onClick: () => setResetAdmin(a) },
       { label: 'Edit details', icon: UserCog, onClick: () => navigate(`/admin/users/edit/${a.id}`) },
       off
         ? { label: 'Reactivate', icon: Unlock, onClick: () => reactivate(a) }
@@ -255,6 +260,25 @@ const UsersPage = () => {
             </div>
           </section>
         </DataState>
+
+        {otherSupers.length > 0 && (
+          <section className="bg-white rounded-3xl shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-5" aria-labelledby="other-supers">
+            <h2 id="other-supers" className="font-medium text-gray-900">Other super admins</h2>
+            <p className="text-sm text-gray-500">If one of them loses their phone and recovery codes, reset their two-factor sign-in here.</p>
+            <ul className="mt-3 divide-y divide-gray-100">
+              {otherSupers.map((a) => (
+                <li key={a.id} className="flex flex-wrap items-center gap-3 py-3">
+                  <Avatar name={a.name} src={avatarOf(a)} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-gray-900">{a.name}</span>
+                    <span className="block truncate text-xs text-gray-500">{a.email}</span>
+                  </span>
+                  <Button variant="ghost" icon={ShieldOff} onClick={() => setResetAdmin(a)}>Reset two-factor</Button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
 
       {kycAdmin && (
@@ -263,6 +287,17 @@ const UsersPage = () => {
           onClose={() => setKycAdmin(null)}
           onDone={(decision) => {
             dispatch(addNotification({ type: 'success', message: decision === 'verified' ? `${kycAdmin.name}'s ID is verified` : `${kycAdmin.name}'s ID was rejected` }));
+            reload();
+          }}
+        />
+      )}
+
+      {resetAdmin && (
+        <ResetTwoFactorDialog
+          admin={resetAdmin}
+          onClose={() => setResetAdmin(null)}
+          onDone={() => {
+            dispatch(addNotification({ type: 'success', message: `${resetAdmin.name} will set up a new phone at their next sign-in` }));
             reload();
           }}
         />
@@ -317,6 +352,13 @@ const UsersPage = () => {
                       {sel.deactivationReason && <span className="block mt-1 text-gray-500">Reason: {sel.deactivationReason}</span>}
                     </span>
                   </p>
+                )}
+                {sel.twoFactorEnabled && (
+                  <div className="flex items-center gap-3 rounded-2xl bg-gray-50 p-4 text-sm text-gray-700">
+                    <ShieldCheck size={18} className="shrink-0" aria-hidden="true" />
+                    <span className="flex-1">Two-factor sign-in is on.</span>
+                    <Button onClick={() => { setResetAdmin(sel); setSelected(null); }}>Reset</Button>
+                  </div>
                 )}
                 {sel.kycStatus && sel.kycStatus !== 'not_submitted' && (
                   <div className={`flex items-center gap-3 rounded-2xl p-4 text-sm ${sel.kycStatus === 'pending' ? 'bg-amber-50 text-amber-800' : 'bg-gray-50 text-gray-700'}`}>
