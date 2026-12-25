@@ -99,7 +99,7 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | GET | `/admin/enrollments/assignees` | Super admin | `listAssignees` |
 | POST | `/admin/enrollments/assign-bulk` | Super admin | `assignMany` |
 | PUT | `/admin/enrollments/:id/assign` | Super admin | `assignOne` |
-| GET | `/admin/enrollments` | Admin · `enrollments` | `listApplications` |
+| GET | `/admin/enrollments` | Admin · `enrollments` · each item has `paymentStatus` (C-109) | `listApplications` |
 | GET | `/admin/enrollments/:id` | Admin · `enrollments` | `getApplication` |
 | GET | `/admin/enrollments/:id/payment-status` | Admin · `enrollments` | `getPaymentStatus` |
 | PUT | `/admin/enrollments/:id/status` | Admin · `enrollments` | `updateStatus` |

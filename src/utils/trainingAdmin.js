@@ -21,6 +21,17 @@ export const APP_STATUS = {
   rejected: { label: 'Rejected', pill: 'bg-red-50 text-red-600', dot: 'bg-red-500' },
 };
 
+/** What the applicant has paid (C-109). null from the API = the course has no price to pay online. */
+export const PAYMENT_STATUS = {
+  paid: { label: 'Paid', pill: 'bg-emerald-50 text-emerald-700', dot: 'bg-emerald-500' },
+  unpaid: { label: 'Not paid', pill: 'bg-gray-100 text-gray-600', dot: 'bg-gray-400' },
+  refunded: { label: 'Refunded', pill: 'bg-violet-50 text-violet-700', dot: 'bg-violet-400' },
+};
+/** Why this application can't be approved yet, or null. The API checks it too. */
+export const approveBlock = (a) => (
+  { unpaid: "They have not paid yet, so you can't approve them", refunded: "Their payment was refunded, so you can't approve them" }[a?.paymentStatus] || null
+);
+
 export const courseStatus = (c) => (c?.status === 'published' || (c?.isPublished && !c?.status) ? 'active' : c?.status || 'draft');
 
 /** "GHS 2,200" → 2200. Prices are stored as text. */

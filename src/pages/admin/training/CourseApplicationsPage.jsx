@@ -22,7 +22,7 @@ import { DataState, SkeletonTable } from '../../../components/states';
 import {
   ActionsMenu, Avatar, Button, PageHeader, Pager, Pill, SearchInput, Select, StatRow, Tabs, Toolbar,
 } from '../../../components/admin/ui/AdminKit';
-import { APP_STATUS, appStats, matchesApplication, normalizeEnrollment } from '../../../utils/trainingAdmin';
+import { APP_STATUS, PAYMENT_STATUS, appStats, approveBlock, matchesApplication, normalizeEnrollment } from '../../../utils/trainingAdmin';
 import { timeAgo } from '../../../utils/activityLogView';
 
 const PER_PAGE = 15;
@@ -45,6 +45,7 @@ const CourseApplicationsPage = () => {
   const [course, setCourse] = useState(params.get('course') || 'all');
   const [search, setSearch] = useState('');
   const [assigned, setAssigned] = useState('all');
+  const [paid, setPaid] = useState('all');
   const [page, setPage] = useState(1);
   const [picked, setPicked] = useState([]);
   const [rejecting, setRejecting] = useState(null);
@@ -82,14 +83,15 @@ const CourseApplicationsPage = () => {
     (status === 'all' || a.status === status)
     && (course === 'all' || a.courseTitle === course)
     && (assigned === 'all' || !a.assignedToId)
+    && (paid === 'all' || a.paymentStatus === paid)
     && matchesApplication(a, search)
-  )), [apps, status, course, assigned, search]);
+  )), [apps, status, course, assigned, paid, search]);
 
   const pages = Math.max(1, Math.ceil(rows.length / PER_PAGE));
   const current = Math.min(page, pages);
   const pageRows = rows.slice((current - 1) * PER_PAGE, current * PER_PAGE);
-  const filtered = search || status !== 'all' || course !== 'all' || assigned !== 'all';
-  const reset = () => { setSearch(''); setStatus('all'); setCourse('all'); setAssigned('all'); setPage(1); setPicked([]); };
+  const filtered = search || status !== 'all' || course !== 'all' || assigned !== 'all' || paid !== 'all';
+  const reset = () => { setSearch(''); setStatus('all'); setCourse('all'); setAssigned('all'); setPaid('all'); setPage(1); setPicked([]); };
 
   const approve = (a) => {
     if (!canManage) { denied(); return; }
@@ -103,7 +105,7 @@ const CourseApplicationsPage = () => {
           dispatch(addNotification({ type: 'success', message: 'Application approved' }));
           await load();
         } catch (e) {
-          dispatch(addNotification({ type: 'error', message: e?.response?.data?.message || 'Could not approve this application' }));
+          dispatch(addNotification({ type: 'error', message: e?.userMessage || 'Could not approve this application' }));
         }
       },
     }));
@@ -135,7 +137,7 @@ const CourseApplicationsPage = () => {
 
   const menu = (a) => [
     { label: 'Open application', icon: Eye, onClick: () => navigate(`/admin/training/applications/${a.id}`) },
-    a.status === 'pending' && { label: 'Approve', icon: CheckCircle2, onClick: () => approve(a), disabled: !canManage, reason: !canManage ? NO_ACCESS : undefined },
+    a.status === 'pending' && { label: 'Approve', icon: CheckCircle2, onClick: () => approve(a), disabled: !canManage || !!approveBlock(a), reason: !canManage ? NO_ACCESS : approveBlock(a) || undefined },
     a.status === 'pending' && { label: 'Reject', icon: XCircle, danger: true, onClick: () => startReject(a), disabled: !canManage, reason: !canManage ? NO_ACCESS : undefined },
     a.email && { label: 'Email applicant', icon: Mail, onClick: () => { window.location.href = `mailto:${a.email}`; } },
   ].filter(Boolean);
@@ -172,6 +174,7 @@ const CourseApplicationsPage = () => {
           <div className="flex flex-1 flex-wrap items-center gap-2 xl:justify-end">
             <SearchInput value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder="Search name, email, course…" />
             <Select label="Course" value={course} onChange={(v) => { setCourse(v); setPage(1); }} options={[{ value: 'all', label: 'All courses' }, ...courseTitles.map((t) => ({ value: t, label: t }))]} />
+            <Select label="Payment" value={paid} onChange={(v) => { setPaid(v); setPage(1); }} options={[{ value: 'all', label: 'Any payment' }, ...Object.entries(PAYMENT_STATUS).map(([value, p]) => ({ value, label: p.label }))]} />
             {isSuper && (
               <Select label="Assignment" value={assigned} onChange={(v) => { setAssigned(v); setPage(1); setPicked([]); }} options={[{ value: 'all', label: 'Anyone' }, { value: 'unassigned', label: `Unassigned (${stats.unassigned})` }]} />
             )}
@@ -221,6 +224,7 @@ const CourseApplicationsPage = () => {
                     <th className="px-5 py-3 font-medium">Course</th>
                     {isSuper && <th className="px-5 py-3 font-medium">Assigned to</th>}
                     <th className="px-5 py-3 font-medium">Applied</th>
+                    <th className="px-5 py-3 font-medium">Payment</th>
                     <th className="px-5 py-3 font-medium">Status</th>
                     <th className="px-5 py-3"><span className="sr-only">Actions</span></th>
                   </tr>
@@ -254,6 +258,7 @@ const CourseApplicationsPage = () => {
                       </td>
                       {isSuper && <td className="px-5 py-3.5"><AssignedTo name={a.assignedToName} avatar={a.assignedToAvatar} size={22} /></td>}
                       <td className="px-5 py-3.5 text-gray-600 whitespace-nowrap" title={a.appliedAt ? new Date(a.appliedAt).toLocaleString('en-GB') : undefined}>{timeAgo(a.appliedAt)}</td>
+                      <td className="px-5 py-3.5">{PAYMENT_STATUS[a.paymentStatus] ? <Pill config={PAYMENT_STATUS[a.paymentStatus]} /> : a.paymentStatus === null && <span className="text-gray-400">No online price</span>}</td>
                       <td className="px-5 py-3.5"><Pill config={APP_STATUS[a.status] || APP_STATUS.pending} /></td>
                       <td className="px-5 py-3.5"><div className="flex justify-end"><ActionsMenu items={menu(a)} label={`Actions for ${a.name}`} /></div></td>
                     </tr>
@@ -271,6 +276,7 @@ const CourseApplicationsPage = () => {
                     <span className="block text-xs text-gray-500 truncate">{a.courseTitle}</span>
                     <span className="mt-2 flex flex-wrap items-center gap-2">
                       <Pill config={APP_STATUS[a.status] || APP_STATUS.pending} />
+                      {PAYMENT_STATUS[a.paymentStatus] && <Pill config={PAYMENT_STATUS[a.paymentStatus]} />}
                       <span className="text-xs text-gray-400">{timeAgo(a.appliedAt)}</span>
                     </span>
                   </Link>
