@@ -1,391 +1,155 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { NavLink } from 'react-router-dom';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link, NavLink } from 'react-router-dom';
+import { ChevronDown, Menu, X } from 'lucide-react';
 import useSiteDetails from '../hooks/useSiteDetails';
-import { BUILT_IN_LOGO } from '../utils/siteDetails';
+import { BUILT_IN_LOGO, BUILT_IN_MENU_PICTURE } from '../utils/siteDetails';
 
-const Navbar = () => {
-  const site = useSiteDetails();
-  // Helper to close dropdowns
-  const closeMenus = () => {
-    setOpenDropdown(null);
-    setMobileDropdown(null);
-  };
-  const [isOpen, setIsOpen] = useState(false);
-  const [openDropdown, setOpenDropdown] = useState(null);
-  const [persistDropdown, setPersistDropdown] = useState(null);
-  const [mobileDropdown, setMobileDropdown] = useState(null);
+const opensLinks = (item) => item.type === 'list' || item.type === 'panel';
+
+/** A page on this website, or another site in a new tab. */
+const MenuLink = ({ to, className, activeClassName = '', children, ...rest }) => (
+  /^https:/i.test(to)
+    ? <a href={to} target="_blank" rel="noopener noreferrer" className={className} {...rest}>{children}</a>
+    : <NavLink to={to || '/'} className={({ isActive }) => `${className} ${isActive ? activeClassName : ''}`} {...rest}>{children}</NavLink>
+);
+
+/** The menu itself. Settings shows the same one as a preview while it is being edited (C-112). */
+export const NavbarView = ({ site, className = 'sticky top-0 z-50', onFit }) => {
+  const items = site.menu.filter((m) => !m.hidden);
+  const [isOpen, setIsOpen] = useState(false); // phone menu
+  const [hovered, setHovered] = useState(null);
+  const [pinned, setPinned] = useState(null); // opened by a click: stays until the next one
+  const [phoneItem, setPhoneItem] = useState(null);
   const navRef = useRef(null);
+  const barRef = useRef(null);
+  const rowRef = useRef(null);
+  const [tooWide, setTooWide] = useState(false); // the names don't fit on one line: use the phone menu
+  const shown = pinned ?? hovered;
 
-  // Services mega-menu content
-  const servicesMenu = {
-    image: "/images/servicenav.webp",
-    header: 'ZyraTech Services',
-    mainLinks: [
-      {
-        label: 'Our Engagement Models',
-        to: '/collaboration-models',
-      },
-      {
-        label: 'Our Services',
-        to: '/our-services',
-      },
-      {
-        label: 'Quality Assurance',
-        to: '/quality-assurance',
-      },
-      {
-        label: 'Work With Us',
-        to: '/work-with-us',
-      },
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    const measure = () => {
+      const bar = barRef.current;
+      const over = row.offsetWidth > bar.clientWidth - bar.firstElementChild.offsetWidth - 16;
+      setTooWide(over);
+      onFit?.(!over);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const watch = new ResizeObserver(measure);
+    watch.observe(row);
+    watch.observe(barRef.current);
+    return () => watch.disconnect();
+  }, [onFit]);
 
-    ],
-  };
-  const dropdownMenus = {
-    about: [
-      { name: 'Who We Are', path: '/about' },
-      { name: 'Our Values', path: '/impact' },
-      { name: 'FAQ', path: '/faq' }
-    ],
-    insights: [
-      { name: 'Blog', path: '/blog' },
-      { name: 'Media Gallery', path: '/gallery' }
-    ]
-  };
-
-  const navItems = [
-    { name: 'Home', path: '/' },
-    { name: 'About', dropdown: 'about' },
-    { name: 'Services', dropdown: 'services', isMegaMenu: true },
-    { name: 'Projects', path: '/projects' },
-    { name: 'Partnership', path: '/partner' },
-    { name: 'Insights', dropdown: 'insights' },
-    { name: 'Jobs', path: '/jobs' },
-    { name: 'Contact', path: '/contact' },
-    { name: 'ZyraTech Training', path: '/training', highlight: true }
-  ];
-
-  // Split mega-menu links into center column and value-proposition item
-  const valueItem = servicesMenu.mainLinks.find((l) => l.subLinks);
-  const centerLinks = servicesMenu.mainLinks.filter((l) => !l.subLinks);
+  const closeAll = () => { setHovered(null); setPinned(null); setPhoneItem(null); setIsOpen(false); };
 
   useEffect(() => {
-    function handleDocClick(e) {
-      if (!navRef.current) return;
-      if (navRef.current.contains(e.target)) return; // click inside nav — ignore
-      if (persistDropdown) {
-        setPersistDropdown(null);
-        setOpenDropdown(null);
-      }
-    }
+    if (pinned === null) return undefined;
+    const close = () => { setPinned(null); setHovered(null); };
+    const onClick = (e) => { if (!navRef.current?.contains(e.target)) close(); };
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('mousedown', onClick);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onClick); document.removeEventListener('keydown', onKey); };
+  }, [pinned]);
 
-    document.addEventListener('mousedown', handleDocClick);
-    return () => document.removeEventListener('mousedown', handleDocClick);
-  }, [persistDropdown]);
-
-  return (
-    <nav ref={navRef} className="bg-white/95 backdrop-blur-md shadow-md sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center h-16 lg:h-28 justify-between">
-          <div className="flex items-center mr-4 lg:mr-12">
-            <NavLink to="/" className="flex items-center hover:opacity-80 transition-opacity">
-              <img decoding="async"
-                src={site.logoUrl || BUILT_IN_LOGO}
-                alt={`${site.siteName} Logo`}
-                width="112"
-                height="112"
-                loading="eager"
-                fetchPriority="high"
-                className="h-20 md:h-24 lg:h-28 w-auto object-contain"
-              />
-            </NavLink>
-          </div>
-
-          {/* Desktop Navigation */}
-          <div className="hidden lg:flex items-center gap-4 ml-auto relative">
-            {navItems.map((item) => (
-              item.dropdown ? (
-                <div
-                  key={item.name}
-                  className={`${item.isMegaMenu ? 'inline-block' : 'relative inline-block'}`}
-                  onMouseEnter={() => setOpenDropdown(item.dropdown)}
-                  onMouseLeave={() => setOpenDropdown(null)}
-                >
-                  <button
-                    onClick={() => {
-                      // toggle persistent open on click
-                      if (persistDropdown === item.dropdown) {
-                        setPersistDropdown(null);
-                        setOpenDropdown(null);
-                      } else {
-                        setPersistDropdown(item.dropdown);
-                        setOpenDropdown(item.dropdown);
-                      }
-                    }}
-                    aria-haspopup="true"
-                    aria-expanded={openDropdown === item.dropdown}
-                    className={`px-3 py-2 text-base font-medium transition-colors whitespace-nowrap flex items-center gap-1 ${openDropdown === item.dropdown ? 'text-[#004fa2]' : 'text-gray-700 hover:text-[#004fa2]'
-                      }`}
-                  >
-                    {item.name}
-                    <svg className={`w-4 h-4 transition-transform ${openDropdown === item.dropdown ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                    </svg>
-                  </button>
-
-                  {/* Services Mega Menu */}
-                  {openDropdown === 'services' && item.isMegaMenu && (
-                    <div
-                      onMouseEnter={() => setOpenDropdown('services')}
-                      onMouseLeave={() => {
-                        if (persistDropdown !== 'services') setOpenDropdown(null);
-                      }}
-                      className="absolute top-full left-0 right-0 mt-0 pt-2 z-50 flex justify-center animate-fadeIn"
-                      role="menu"
-                    >
-                      <div className="bg-white shadow-2xl rounded-xl border border-gray-100 p-6 flex gap-6 min-w-[1100px]">
-                        {/* Left - Image */}
-                        <div className="w-64 flex-shrink-0 rounded-lg overflow-hidden">
-                          <img decoding="async"
-                            src={servicesMenu.image}
-                            alt={servicesMenu.header}
-                            loading="lazy"
-                            className="w-full h-44 object-cover rounded-md"
-                            onError={(e) => {
-                              e.target.src = 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=400&h=300&fit=crop';
-                            }}
-                          />
-                        </div>
-
-                        {/* Center - Header + Vertical Links */}
-                        <div className="flex-1 flex items-center">
-                          <div>
-                            <div className="text-2xl font-bold text-[#004fa2] mb-4">{servicesMenu.header}</div>
-                            <ul className="space-y-4">
-                              {centerLinks.map((link) => (
-                                <li key={link.label}>
-                                  <NavLink
-                                    to={link.to}
-                                    onClick={closeMenus}
-                                    className="text-gray-800 hover:text-[#004fa2] text-lg font-medium"
-                                  >
-                                    {link.label}
-                                  </NavLink>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        </div>
-
-                        {/* Right - Our Value Proposition (markets) */}
-                        <div className="w-64 flex flex-col justify-center">
-                          {valueItem && (
-                            <>
-                              <div className="text-gray-800 font-semibold mb-3">{valueItem.label || 'Our Value Proposition'}</div>
-                              <ul className="space-y-3">
-                                {valueItem.subLinks.map((s) => (
-                                  <li key={s.label} className="flex items-center gap-3 text-gray-700">
-                                    <span className="text-[#004fa2]">—</span>
-                                    <NavLink to={s.to} onClick={closeMenus} className="hover:text-[#004fa2]">{s.label}</NavLink>
-                                  </li>
-                                ))}
-                              </ul>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Regular Dropdown */}
-                  {openDropdown === item.dropdown && !item.isMegaMenu && (
-                    <div
-                      onMouseEnter={() => setOpenDropdown(item.dropdown)}
-                      onMouseLeave={() => {
-                        if (persistDropdown !== item.dropdown) setOpenDropdown(null);
-                      }}
-                      className="absolute left-0 mt-0 pt-2 w-56 z-50"
-                      role="menu"
-                    >
-                      <div className="bg-white shadow-lg rounded-lg border border-gray-100 py-2">
-                        {dropdownMenus[item.dropdown].map((subItem) => (
-                          <NavLink
-                            key={subItem.name}
-                            to={subItem.path}
-                            onClick={() => setOpenDropdown(null)}
-                            className="block px-4 py-3 text-gray-700 hover:bg-blue-50 hover:text-[#004fa2] transition-colors"
-                          >
-                            <div className="text-sm font-medium">{subItem.name}</div>
-                          </NavLink>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ) : item.highlight ? (
-                <NavLink
-                  key={item.name}
-                  to={item.path}
-                  className="bg-[#004fa2] text-white font-semibold px-5 py-2.5 rounded-lg hover:bg-[#003d7a] transition-all duration-300 shadow-md hover:shadow-lg ml-2"
-                >
-                  {item.name}
-                </NavLink>
-              ) : (
-                <NavLink
-                  key={item.name}
-                  to={item.path}
-                  className={({ isActive }) =>
-                    `text-gray-700 hover:text-[#004fa2] px-3 py-2 text-base font-medium transition-colors whitespace-nowrap ${isActive ? 'text-[#004fa2] font-semibold' : ''
-                    }`
-                  }
-                >
-                  {item.name}
-                </NavLink>
-              )
+  const panel = (item) => (
+    <div className="absolute top-full left-0 right-0 pt-2 z-50 flex justify-center animate-fadeIn">
+      <div className="bg-white shadow-2xl rounded-xl border border-gray-100 p-6 flex gap-6 w-full max-w-[1100px]">
+        <img decoding="async" src={item.imageUrl || BUILT_IN_MENU_PICTURE} alt="" loading="lazy" className="w-64 h-44 shrink-0 object-cover rounded-md" />
+        <div className="flex-1 min-w-0 self-center">
+          <p className="text-2xl font-bold text-[#004fa2] mb-4 break-words">{item.heading}</p>
+          <ul className="space-y-4">
+            {item.links.map((link, n) => (
+              <li key={n}><MenuLink to={link.path} onClick={closeAll} className="text-gray-800 hover:text-[#004fa2] text-lg font-medium">{link.label}</MenuLink></li>
             ))}
-          </div>
-
-          {/* Mobile menu button (no spacer) */}
-          <div className="lg:hidden flex items-center">
-            <button
-              onClick={() => setIsOpen(!isOpen)}
-              className="inline-flex items-center justify-center p-2 rounded-md text-gray-700 hover:text-gray-900 hover:bg-gray-100"
-              aria-label="Toggle mobile menu"
-            >
-              {isOpen ? (
-                <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              ) : (
-                <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                </svg>
-              )}
-            </button>
-          </div>
+          </ul>
         </div>
       </div>
+    </div>
+  );
+  const list = (item) => (
+    <div className="absolute left-0 pt-2 w-56 z-50">
+      <div className="bg-white shadow-lg rounded-lg border border-gray-100 py-2">
+        {item.links.map((link, n) => (
+          <MenuLink key={n} to={link.path} onClick={closeAll} className="block px-4 py-3 text-sm font-medium text-gray-700 hover:bg-blue-50 hover:text-[#004fa2] transition-colors">{link.label}</MenuLink>
+        ))}
+      </div>
+    </div>
+  );
 
-      {/* Mobile menu */}
-      {isOpen && (
-        <div className="lg:hidden bg-white border-t shadow-lg">
-          <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3">
-            {navItems.map((item) => (
-              item.dropdown ? (
-                <div key={item.name}>
-                  <button
-                    onClick={() => setMobileDropdown(mobileDropdown === item.dropdown ? null : item.dropdown)}
-                    className="w-full flex items-center justify-between px-3 py-2 text-base font-medium text-gray-700 hover:text-[#004fa2] hover:bg-gray-50 transition-colors"
-                  >
-                    <span>{item.name}</span>
-                    <svg
-                      className={`w-4 h-4 transition-transform ${mobileDropdown === item.dropdown ? 'rotate-180' : ''}`}
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                    </svg>
-                  </button>
-
-                  {/* Mobile Services Menu */}
-                  {mobileDropdown === 'services' && item.isMegaMenu && (
-                    <div className="py-2 mx-2 bg-gray-50 rounded-lg">
-                      <div className="px-4 py-2 text-[#004fa2] font-bold text-sm">{servicesMenu.header}</div>
-                      <div className="space-y-1 px-2">
-                        {centerLinks.map((link) => (
-                          <NavLink
-                            key={link.label}
-                            to={link.to}
-                            onClick={() => {
-                              setIsOpen(false);
-                              setMobileDropdown(null);
-                            }}
-                            className="block px-3 py-2 text-sm text-gray-700 hover:text-[#004fa2] hover:bg-blue-50 rounded"
-                          >
-                            {link.label}
-                          </NavLink>
-                        ))}
-                      </div>
-                      {valueItem && (
-                        <>
-                          <div className="px-4 py-2 mt-2 text-gray-800 font-semibold text-xs border-t border-gray-200">{valueItem.label}</div>
-                          <div className="space-y-1 px-2">
-                            {valueItem.subLinks.map((s) => (
-                              <NavLink
-                                key={s.label}
-                                to={s.to}
-                                onClick={() => {
-                                  setIsOpen(false);
-                                  setMobileDropdown(null);
-                                }}
-                                className="block px-3 py-2 text-sm text-gray-700 hover:text-[#004fa2] hover:bg-blue-50 rounded"
-                              >
-                                {s.label}
-                              </NavLink>
-                            ))}
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Regular Mobile Dropdown */}
-                  {mobileDropdown === item.dropdown && !item.isMegaMenu && (
-                    <div className="pl-4 space-y-1 py-2 bg-gray-50 rounded-lg mx-2">
-                      {dropdownMenus[item.dropdown].map((subItem) => (
-                        <NavLink
-                          key={subItem.name}
-                          to={subItem.path}
-                          onClick={() => {
-                            setIsOpen(false);
-                            setMobileDropdown(null);
-                          }}
-                          className={({ isActive }) =>
-                            `block px-3 py-2 transition-colors rounded ${isActive
-                              ? 'text-[#004fa2] bg-blue-50 font-semibold'
-                              : 'text-gray-600 hover:text-[#004fa2] hover:bg-blue-50'
-                            }`
-                          }
-                        >
-                          <div className="text-sm font-medium">{subItem.name}</div>
-                        </NavLink>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ) : item.highlight ? (
-                <NavLink
-                  key={item.name}
-                  to={item.path}
-                  onClick={() => setIsOpen(false)}
-                  className="block px-3 py-3 text-base font-semibold bg-[#004fa2] text-white rounded-lg text-center mt-4"
-                >
-                  {item.name}
-                </NavLink>
-              ) : (
-                <NavLink
-                  key={item.name}
-                  to={item.path}
-                  onClick={() => setIsOpen(false)}
-                  className={({ isActive }) =>
-                    `block px-3 py-2 text-base font-medium transition-colors ${isActive
-                      ? 'text-[#004fa2] bg-blue-50 font-semibold'
-                      : 'text-gray-700 hover:text-[#004fa2] hover:bg-gray-50'
-                    }`
-                  }
-                >
-                  {item.name}
-                </NavLink>
-              )
-            ))}
-          </div>
+  const desktopItem = (item, i) => {
+    if (opensLinks(item)) {
+      const open = shown === i;
+      return (
+        <div key={i} className={item.type === 'panel' ? '' : 'relative'} onMouseEnter={() => { setHovered(i); if (pinned !== null && pinned !== i) setPinned(null); }} onMouseLeave={() => setHovered(null)}>
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => { setPinned(pinned === i ? null : i); if (pinned === i) setHovered(null); }}
+            className={`px-2 xl:px-3 py-2 text-[15px] xl:text-base font-medium transition-colors whitespace-nowrap flex items-center gap-1 ${open ? 'text-[#004fa2]' : 'text-gray-700 hover:text-[#004fa2]'}`}
+          >
+            {item.label}
+            <ChevronDown size={16} aria-hidden="true" className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+          </button>
+          {open && (item.type === 'panel' ? panel(item) : list(item))}
         </div>
-      )}
+      );
+    }
+    if (item.type === 'button') {
+      return <MenuLink key={i} to={item.path} className="bg-[#004fa2] text-white font-semibold px-4 xl:px-5 py-2.5 text-[15px] xl:text-base rounded-lg hover:bg-[#003d7a] transition-all duration-300 shadow-md hover:shadow-lg ml-2 whitespace-nowrap">{item.label}</MenuLink>;
+    }
+    return <MenuLink key={i} to={item.path} className="text-gray-700 hover:text-[#004fa2] px-2 xl:px-3 py-2 text-[15px] xl:text-base font-medium transition-colors whitespace-nowrap" activeClassName="text-[#004fa2] font-semibold">{item.label}</MenuLink>;
+  };
+
+  const phoneRow = (item, i) => {
+    if (opensLinks(item)) {
+      const open = phoneItem === i;
+      return (
+        <div key={i}>
+          <button type="button" aria-expanded={open} onClick={() => setPhoneItem(open ? null : i)} className="w-full flex items-center justify-between px-3 py-2 text-base font-medium text-gray-700 hover:text-[#004fa2] hover:bg-gray-50 transition-colors">
+            <span>{item.label}</span>
+            <ChevronDown size={16} aria-hidden="true" className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+          </button>
+          {open && (
+            <div className="space-y-1 p-2 bg-gray-50 rounded-lg mx-2">
+              {item.type === 'panel' && <p className="px-3 py-1 text-[#004fa2] font-bold text-sm">{item.heading}</p>}
+              {item.links.map((link, n) => (
+                <MenuLink key={n} to={link.path} onClick={closeAll} className="block px-3 py-2 text-sm font-medium rounded text-gray-600 hover:text-[#004fa2] hover:bg-blue-50 transition-colors" activeClassName="text-[#004fa2] bg-blue-50">{link.label}</MenuLink>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+    if (item.type === 'button') {
+      return <MenuLink key={i} to={item.path} onClick={closeAll} className="block px-3 py-3 text-base font-semibold bg-[#004fa2] text-white rounded-lg text-center mt-4">{item.label}</MenuLink>;
+    }
+    return <MenuLink key={i} to={item.path} onClick={closeAll} className="block px-3 py-2 text-base font-medium text-gray-700 hover:text-[#004fa2] hover:bg-gray-50 transition-colors" activeClassName="text-[#004fa2] bg-blue-50 font-semibold">{item.label}</MenuLink>;
+  };
+
+  return (
+    <nav ref={navRef} aria-label="Main" className={`bg-white/95 backdrop-blur-md shadow-md ${className}`}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div ref={barRef} className="relative flex items-center h-16 lg:h-28 justify-between">
+          <Link to="/" className="flex shrink-0 items-center mr-4 hover:opacity-80 transition-opacity">
+            <img decoding="async" src={site.logoUrl || BUILT_IN_LOGO} alt={`${site.siteName} Logo`} width="112" height="112" loading="eager" fetchPriority="high" className="h-20 md:h-24 lg:h-28 w-auto object-contain" />
+          </Link>
+          {/* When it is too wide the row stays, unseen, so it can be measured again */}
+          <div className={tooWide ? 'invisible absolute inset-0 overflow-hidden' : 'ml-auto'}>
+            <div ref={rowRef} className="relative hidden lg:flex w-max items-center xl:gap-4">{items.map(desktopItem)}</div>
+          </div>
+          <button type="button" onClick={() => setIsOpen(!isOpen)} aria-expanded={isOpen} aria-label="Toggle mobile menu" className={`${tooWide ? '' : 'lg:hidden'} p-2 rounded-md text-gray-700 hover:text-gray-900 hover:bg-gray-100`}>
+            {isOpen ? <X size={24} aria-hidden="true" /> : <Menu size={24} aria-hidden="true" />}
+          </button>
+        </div>
+      </div>
+      {isOpen && <div className={`${tooWide ? '' : 'lg:hidden'} bg-white border-t shadow-lg px-2 sm:px-3 pt-2 pb-3 space-y-1`}>{items.map(phoneRow)}</div>}
     </nav>
   );
 };
 
+const Navbar = () => <NavbarView site={useSiteDetails()} />;
+
 export default Navbar;
-
-
-

@@ -25,7 +25,7 @@ export const TextField = ({ label, value, onChange, error, hint, wide, as: Tag =
 };
 
 /** Shows the picture in use, uploads a new one, or goes back to the one built into the website. */
-export const ImageField = ({ label, value, builtIn, onChange, error, hint, round }) => {
+export const ImageField = ({ label, value, builtIn, onChange, error, hint, round, cover }) => {
   const file = useRef(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
@@ -45,7 +45,7 @@ export const ImageField = ({ label, value, builtIn, onChange, error, hint, round
     <div className="sm:col-span-2">
       <p className="text-sm font-medium text-gray-900">{label}</p>
       <div className="mt-2 flex flex-wrap items-center gap-4">
-        <img src={value || builtIn} alt={`${label} in use`} className={`h-24 w-24 shrink-0 border border-gray-200 bg-white ${round ? 'rounded-full object-cover' : 'rounded-2xl object-contain p-2'}`} />
+        <img src={value || builtIn} alt={`${label} in use`} className={`h-24 w-24 shrink-0 border border-gray-200 bg-white ${round ? 'rounded-full object-cover' : cover ? 'rounded-2xl object-cover' : 'rounded-2xl object-contain p-2'}`} />
         <div className="flex flex-wrap gap-2">
           <Button icon={ImageUp} loading={busy} disabled={busy} onClick={() => file.current?.click()}>Upload a new one</Button>
           {value && <Button variant="ghost" icon={RotateCcw} disabled={busy} onClick={() => onChange('')}>Use the original</Button>}

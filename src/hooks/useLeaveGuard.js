@@ -12,7 +12,7 @@ const useLeaveGuard = (dirty, message, onLeave) => {
     const warn = (e) => { e.preventDefault(); };
     const ask = (e) => {
       const link = e.target.closest?.('a[href^="/"]');
-      if (!link || link.target === '_blank' || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      if (!link || link.closest('[data-preview]') || link.target === '_blank' || e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
       e.stopPropagation();
       dispatch(openConfirmDialog({
