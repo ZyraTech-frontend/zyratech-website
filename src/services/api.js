@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { forgetLocation, locationHeaders } from './clientLocation';
 
 // API base URL comes from the build (Amplify branch settings / amplify.yml). Only stray ')' and whitespace are cleaned;
 // staging URLs are NOT rewritten to production (see docs/platform/guides/staging.md).
@@ -60,6 +61,7 @@ export const storeAuthTokens = (token) => {
 // Helper to clear all authentication data
 export const clearAuthStorage = () => {
   accessToken = null;
+  forgetLocation();
   purgeLegacyTokens();
   try {
     localStorage.removeItem('user');
@@ -117,6 +119,11 @@ api.interceptors.request.use(
     const token = getStoredToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
+    }
+
+    // Where an admin signs in, signs out or changes something (C-120). Visitors are never asked for a location.
+    if ((token || isAuthEndpoint(config.url)) && !/^get$/i.test(config.method || 'get')) {
+      Object.assign(config.headers, locationHeaders());
     }
 
     // Let the browser set multipart/form-data boundary automatically for FormData

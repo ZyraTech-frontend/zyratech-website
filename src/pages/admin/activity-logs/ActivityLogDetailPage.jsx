@@ -5,7 +5,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import {
-  CalendarClock, Check, Copy, Cpu, FileText, Globe, Hash, MapPin, Monitor, SearchX, User,
+  CalendarClock, Check, Copy, Cpu, ExternalLink, FileText, Globe, Hash, MapPin, Monitor, SearchX, User, Wifi,
 } from 'lucide-react';
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import activityLogService from '../../../services/activityLogService';
@@ -15,7 +15,7 @@ import {
   Avatar, BackLink, Button, CopyChip, Field, PageHeader,
 } from '../../../components/admin/ui/AdminKit';
 import { TONES, typeOf } from '../../../components/admin/activity/activityConfig';
-import { browserOf, changeRows, deviceOf, osOf, placeOf, timeAgo } from '../../../utils/activityLogView';
+import { browserOf, changeRows, deviceOf, networkOf, osOf, placeOf, timeAgo, whereOf } from '../../../utils/activityLogView';
 
 const fullTime = (d) => new Date(d).toLocaleString('en-GB', {
   weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit',
@@ -67,6 +67,7 @@ const ActivityLogDetailPage = () => {
   const Icon = t.icon;
   const bad = log.severity === 'error' || log.type === 'login_failed';
   const changes = changeRows(log.details?.changes);
+  const where = whereOf(log);
   const copyJson = async () => {
     try { await navigator.clipboard.writeText(JSON.stringify(log, null, 2)); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* blocked */ }
   };
@@ -114,14 +115,37 @@ const ActivityLogDetailPage = () => {
           </Card>
 
           <Card className="p-6">
+            <CardHeader title="Location" subtitle="Where the person's device said it was" icon={MapPin} />
+            {where ? (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+                  <Field label="Nearest town">{log.city || 'Unknown'}</Field>
+                  <Field label="Region">{log.region || 'Unknown'}</Field>
+                  <Field label="Country">{log.country || 'Unknown'}</Field>
+                  <Field label="Exact spot"><CopyChip value={where.coordinates} label="Copy coordinates" /></Field>
+                  {where.accuracy && <Field label="Accuracy">{where.accuracy}{where.age && <span className="block text-xs font-normal text-gray-500">{where.age}</span>}</Field>}
+                </div>
+                {where.rough && <p className="mt-5 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">This is a rough location. The device had no GPS or Wi-Fi to place itself more exactly.</p>}
+                <a href={where.mapUrl} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex items-center gap-1.5 rounded-full text-sm font-medium text-[#004fa2] outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[#004fa2]/30">
+                  Open in Google Maps<ExternalLink size={14} aria-hidden="true" />
+                </a>
+              </>
+            ) : (
+              <p className="text-sm text-gray-500">No location was recorded for this action.</p>
+            )}
+            <p className="mt-5 text-xs text-gray-400">
+              Place names: <a className="underline" href="https://www.geonames.org" target="_blank" rel="noopener noreferrer">GeoNames</a> · Networks: <a className="underline" href="https://db-ip.com" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a>
+            </p>
+          </Card>
+
+          <Card className="p-6">
             <CardHeader title="Device and network" subtitle="Where the action came from" icon={Monitor} />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
               <Field icon={Cpu} label="Device">{deviceOf(log) || 'Unknown'}</Field>
               <Field icon={Monitor} label="System">{osOf(log) || 'Unknown'}</Field>
               <Field icon={Globe} label="Browser">{browserOf(log) || 'Unknown'}</Field>
-              <Field icon={MapPin} label="Location">{placeOf(log) || 'Unknown'}</Field>
+              <Field icon={Wifi} label="Network">{networkOf(log) || 'Unknown'}</Field>
               <Field icon={Globe} label="IP address">{log.ipAddress ? <CopyChip value={log.ipAddress} label="Copy IP address" /> : 'Unknown'}</Field>
-              {log.isp && <Field icon={Globe} label="Network">{log.isp}</Field>}
             </div>
             {log.details?.userAgent && (
               <details className="mt-5 rounded-2xl bg-gray-50 px-4 py-3 text-sm">

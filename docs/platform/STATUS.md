@@ -32,7 +32,8 @@ frozen (D-022)** and is still on the older build: backend `main` `0c6e934`, fron
 - **Website analytics & User journeys wired to GA4 (C-090, 2026-12-19):** both screens call the GA4 route and fall back to the sample banner until `configured:true`. Waiting for DIDY to set `GA_SERVICE_ACCOUNT_JSON` on staging for real numbers to appear.
 - **Application draft consent checkbox (C-092, 2026-12-19):** the course application form now saves an in-progress application to the API (C-091) once the visitor ticks the opt-in consent checkbox. Abandoned forms screen and the recovery email itself are still not built.
 - **Two-factor sign-in made compulsory for every admin, including super admin (C-093, 2026-12-19):** sign-in now forces an admin without 2FA into a setup step (scan a QR code, confirm a 6-digit code) right after password-change and before KYC, with no skip; the API's existing TOTP routes were already built but unused. Known gap: an admin already signed in with a valid token isn't forced into it until their next sign-in.
-- **Super admins can change an admin's sign-in email (C-119, 2026-12-25, in review).**
+- **Actual location, device and network in the activity log; location required to sign in (C-120, 2026-12-25, in review).**
+- **Super admins can change an admin's sign-in email (C-119, 2026-12-25, on staging).**
 - **Admins set their own phone number (C-118, 2026-12-25, on staging).**
 - **Waiting: DIDY tests staging when he has time (C-117). No production release before that.**
 - **Unproven claims reworded, Jobs buttons fixed (C-116, 2026-12-25, on staging).**
