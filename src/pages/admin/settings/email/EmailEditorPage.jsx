@@ -5,7 +5,7 @@
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { Eye, Info, Monitor, PenLine, RotateCcw, Save, Send, Smartphone } from 'lucide-react';
 import AdminLayout from '../../../../components/admin/layout/AdminLayout';
 import { BackLink, Button, PageHeader, Pill, Tabs } from '../../../../components/admin/ui/AdminKit';
@@ -14,6 +14,7 @@ import EmailCanvas from '../../../../components/admin/email/EmailCanvas';
 import EmailToolbar from '../../../../components/admin/email/EmailToolbar';
 import WordingField from '../../../../components/admin/email/WordingField';
 import emailWordingService from '../../../../services/emailWordingService';
+import useLeaveGuard from '../../../../hooks/useLeaveGuard';
 import { EDITED } from '../../../../utils/emailWording';
 import { addNotification, openConfirmDialog } from '../../../../store/slices/uiSlice';
 
@@ -26,7 +27,6 @@ const fieldErrors = (err) => {
 const EmailEditorPage = () => {
   const { name } = useParams();
   const dispatch = useDispatch();
-  const navigate = useNavigate();
   const [email, setEmail] = useState(null);
   const [content, setContent] = useState(null);
   const [version, setVersion] = useState(0); // remounts the fields after a load or reset
@@ -53,27 +53,7 @@ const EmailEditorPage = () => {
   }, [name, show]);
   useEffect(() => { load(); }, [load]);
 
-  useEffect(() => {
-    if (!dirty) return undefined;
-    const warn = (e) => { e.preventDefault(); };
-    // Any link inside the admin (menu, back) would drop the changes too, so ask first
-    const ask = (e) => {
-      const link = e.target.closest?.('a[href^="/"]');
-      if (!link || link.target === '_blank' || e.metaKey || e.ctrlKey || e.shiftKey) return;
-      e.preventDefault();
-      e.stopPropagation();
-      dispatch(openConfirmDialog({
-        title: 'Leave without saving?',
-        message: 'Your changes to this email will be lost.',
-        confirmText: 'Leave',
-        isDangerous: true,
-        onConfirm: () => { setDirty(false); navigate(link.getAttribute('href')); },
-      }));
-    };
-    window.addEventListener('beforeunload', warn);
-    document.addEventListener('click', ask, true);
-    return () => { window.removeEventListener('beforeunload', warn); document.removeEventListener('click', ask, true); };
-  }, [dirty, dispatch, navigate]);
+  useLeaveGuard(dirty, 'Your changes to this email will be lost.', useCallback(() => setDirty(false), []));
 
   const change = (field, value) => {
     setContent((c) => ({ ...c, [field]: value }));

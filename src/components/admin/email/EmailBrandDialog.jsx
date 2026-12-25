@@ -50,7 +50,7 @@ const EmailBrandDialog = ({ onClose, onSaved }) => {
       <form onSubmit={save} noValidate>
         <div className="p-6 sm:p-7">
           <h2 id="brand-title" className="pr-10 text-2xl font-medium text-gray-900">Email brand</h2>
-          <p className="mt-1 text-sm text-gray-500">The logo, colour and footer on every email.</p>
+          <p className="mt-1 text-sm text-gray-500">The logo, colour and footer on every email. Name, phone, address and social links follow Settings unless you change them here.</p>
           <div className="mt-6">
             <DataState loading={!form && !loadError} error={loadError} isEmpty={!form} onRetry={load} skeleton={<SkeletonForm />}>
               {() => (

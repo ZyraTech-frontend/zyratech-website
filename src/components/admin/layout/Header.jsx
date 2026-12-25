@@ -12,6 +12,7 @@ import { normalizeAvatarUrl } from '../../../utils/avatar';
 import { teamLabel } from '../../../utils/dashboardOverview';
 import { ROLE_PRESETS } from '../../../utils/adminAccess';
 import useAdminNav from './useAdminNav';
+import SiteLogo from '../../common/SiteLogo';
 
 const SectionTabs = ({ className = '' }) => {
   const { active } = useAdminNav();
@@ -130,7 +131,7 @@ const Header = ({ onMenuClick }) => (
         <Menu size={18} />
       </button>
       <Link to="/admin/dashboard" className="flex items-center gap-2.5 shrink-0 lg:w-[220px] pl-1 lg:pl-2">
-        <img src="/zyrateclogopng.webp" alt="" className="w-9 h-9 object-contain" />
+        <SiteLogo className="w-9 h-9 object-contain" />
         <span className="hidden sm:block text-[17px] font-semibold text-[#004fa2] tracking-tight">Zyra Tech Hub</span>
       </Link>
       <div className="flex-1 min-w-0 hidden md:flex justify-center">

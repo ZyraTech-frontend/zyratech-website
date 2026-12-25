@@ -16,7 +16,7 @@ const FaqPage = () => {
     <div className="min-h-screen bg-white">
       <FaqHero />
       <FaqCategories />
-      <HrContactSection title="HR Team Lead" />
+      <HrContactSection />
       <NewsletterHero />
     </div>
   );

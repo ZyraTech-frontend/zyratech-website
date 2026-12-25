@@ -11,6 +11,7 @@ vi.mock('../../../services/jobsService', () => ({
 }));
 vi.mock('../../../components/Navbar', () => ({ default: () => <nav /> }));
 vi.mock('../../../components/pages/jobs/JobApplicationForm', () => ({ default: ({ job }) => <div>form for {job.title}</div> }));
+vi.mock('../../../hooks/useSiteDetails', () => ({ default: () => ({ email: 'info@example.com' }) }));
 vi.mock('../../../hooks/useSEO', () => ({ default: () => {} }));
 
 import JobApplicationPage from './apply';

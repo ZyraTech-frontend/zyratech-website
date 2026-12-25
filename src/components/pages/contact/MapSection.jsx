@@ -1,6 +1,8 @@
 import React from 'react';
+import useSiteDetails from '../../../hooks/useSiteDetails';
 
 const MapSection = () => {
+  const site = useSiteDetails();
   return (
     <section className="pt-4 pb-12 bg-white from-gray-50 to-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
@@ -34,8 +36,8 @@ const MapSection = () => {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div>
-                <h3 className="text-xl font-bold mb-2 text-gray-900">Zyra Tech Hub</h3>
-                <p className="text-base text-gray-600">Koforidua, Eastern Region, Ghana</p>
+                <h3 className="text-xl font-bold mb-2 text-gray-900">{site.siteName}</h3>
+                <p className="text-base text-gray-600">{site.address}</p>
               </div>
               <div className="flex flex-col sm:flex-row gap-3">
                 <a 

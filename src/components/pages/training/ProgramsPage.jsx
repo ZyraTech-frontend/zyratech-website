@@ -371,12 +371,7 @@ const ProgramsPage = () => {
         </div>
       </section>
 
-      <HrContactSection
-        name="Magdalene"
-        title="HR Team Lead"
-        imageUrl="/images/Dalene.webp"
-        email="magdalene@zyratech.com"
-      />
+      <HrContactSection />
 
       {/* Newsletter Subscription Section */}
       <section className="py-12 sm:py-16 bg-gradient-to-br from-[#004fa2] to-[#2A2D7C]">

@@ -1,48 +1,30 @@
-/**
- * Settings Redux Slice
- * Handles site-wide configuration
- */
-
+/** Public website settings, loaded once per visit (C-111). Pass { force: true } after a save. */
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-
 import settingsService from '../../services/settingsService';
+import { rememberSite } from '../../utils/siteDetails';
 
 export const fetchSettings = createAsyncThunk(
   'settings/fetchSettings',
   async (_, { rejectWithValue }) => {
     try {
-      const response = await settingsService.getSettings();
-      return response;
+      const settings = await settingsService.getSettings();
+      if (settings.site) rememberSite(settings.site);
+      return settings;
     } catch (error) {
       return rejectWithValue(error.message);
     }
-  }
-);
-
-export const updateSetting = createAsyncThunk(
-  'settings/updateSetting',
-  async ({ key, value }, { rejectWithValue }) => {
-    try {
-      await settingsService.updateSetting(key, value);
-      return { key, value };
-    } catch (error) {
-      return rejectWithValue(error.message);
-    }
-  }
+  },
+  { condition: (options, { getState }) => options?.force || (!getState().settings.loading && !getState().settings.lastUpdated) }
 );
 
 const settingsSlice = createSlice({
   name: 'settings',
-  initialState: {
-    values: {},
-    loading: false,
-    error: null,
-    lastUpdated: null
-  },
+  initialState: { values: {}, loading: false, error: null, lastUpdated: null },
   extraReducers: (builder) => {
     builder
       .addCase(fetchSettings.pending, (state) => {
         state.loading = true;
+        state.error = null;
       })
       .addCase(fetchSettings.fulfilled, (state, action) => {
         state.values = action.payload;
@@ -52,9 +34,6 @@ const settingsSlice = createSlice({
       .addCase(fetchSettings.rejected, (state, action) => {
         state.error = action.payload;
         state.loading = false;
-      })
-      .addCase(updateSetting.fulfilled, (state, action) => {
-        state.values[action.payload.key] = action.payload.value;
       });
   }
 });

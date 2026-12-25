@@ -5,6 +5,7 @@
 import React, { useState } from 'react';
 import { AlertCircle, ArrowRight, Check, CreditCard, Eye, EyeOff, GraduationCap, LayoutGrid, Loader2 } from 'lucide-react';
 import { checkPassword, passwordScore, SCORE_LABELS } from '../../../utils/passwordRules';
+import SiteLogo from '../../common/SiteLogo';
 
 export const AuthShell = ({ title, subtitle, icon: Icon, children, footer }) => (
   <div className="min-h-screen bg-[#f4f6f9] lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
@@ -13,7 +14,7 @@ export const AuthShell = ({ title, subtitle, icon: Icon, children, footer }) => 
       <div className="pointer-events-none absolute -bottom-40 -left-24 h-[28rem] w-[28rem] rounded-full bg-white/[0.04]" aria-hidden="true" />
       <span className="relative flex h-14 items-center self-start overflow-hidden rounded-2xl bg-white px-3">
         {/* The logo file has wide empty margins above and below, so it is shown larger and cropped. */}
-        <img src="/zyrateclogopng.webp" alt="Zyra Tech Hub" className="h-32 w-auto max-w-none" decoding="async" />
+        <SiteLogo named className="h-32 w-auto max-w-none" decoding="async" />
       </span>
       <div className="relative max-w-md">
         <h2 className="text-[40px] leading-[1.1] font-semibold tracking-[-0.02em]">Run Zyra Tech Hub from one place.</h2>
@@ -36,7 +37,7 @@ export const AuthShell = ({ title, subtitle, icon: Icon, children, footer }) => 
 
     <main className="flex min-h-screen flex-col px-5 py-10 sm:px-10 lg:min-h-0 lg:justify-center">
       <span className="mb-8 flex h-14 items-center self-center overflow-hidden lg:hidden">
-        <img src="/zyrateclogopng.webp" alt="Zyra Tech Hub" className="h-32 w-auto max-w-none" decoding="async" />
+        <SiteLogo named className="h-32 w-auto max-w-none" decoding="async" />
       </span>
       <div className="mx-auto w-full max-w-[420px]">
         {Icon && (
