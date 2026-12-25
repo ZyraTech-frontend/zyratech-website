@@ -11,12 +11,14 @@
    staging and production (D-025; DIDY kept 60 min on 2026-12-14). Refresh `JWT_REFRESH_EXPIRY` = **604800 s (7 days)**.
 5. **Location (C-120):** sign-in needs the `X-Client-Location` header (latitude, longitude, accuracy, age); without it 403
    `LOCATION_REQUIRED`. Never needed to sign out. Emergency switch: `LOCATION_REQUIRED=off` on the API.
-6. `POST /api/auth/refresh` reads the cookie, returns a new access token and **rotates** the refresh token (new cookie;
+6. **Wrong tries (C-123):** five in a row (password, 6-digit code or recovery code) deactivate an admin's account and email
+   the super admins; a super admin reactivates it. Super admin accounts are never deactivated, only reported.
+7. `POST /api/auth/refresh` reads the cookie, returns a new access token and **rotates** the refresh token (new cookie;
    the old one stops working). Cookie requests must come from an allowed origin (`shared/config/allowedOrigins.ts`),
    otherwise 403 `FORBIDDEN_ORIGIN`. For one release a `refreshToken` in the body is still accepted (old clients).
    `POST /api/auth/logout` clears the cookie and ends the session; it works with the access token (ends all the user's
    sessions) or with the cookie alone (ends that session).
-7. Sessions: list `GET /auth/sessions`, end one `DELETE /auth/sessions/:id`, end all `DELETE /auth/sessions`.
+8. Sessions: list `GET /auth/sessions`, end one `DELETE /auth/sessions/:id`, end all `DELETE /auth/sessions`.
 
 **Frontend:** `src/services/api.js` keeps the access token **in memory only** and sends `Authorization: Bearer <token>`;
 requests use `withCredentials` so the browser sends the cookie to `/api/auth`. On page load, and once after a 401, it

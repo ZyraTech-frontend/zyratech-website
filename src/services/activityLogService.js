@@ -98,6 +98,8 @@ const mapActionToType = (action) => {
         'ACTIVATE_ADMIN': 'user_created',
         'DEACTIVATE_ADMIN': 'user_deleted',
         'DELETE_ADMIN': 'user_deleted',
+        'AUTO_DEACTIVATE_ADMIN': 'user_deleted',
+        'FAILED_SIGN_IN_ALERT': 'login_failed',
         'UPDATE_USER': 'user_updated',
         'ACTIVATE_USER': 'user_created',
         'DEACTIVATE_USER': 'user_deleted',
@@ -157,6 +159,8 @@ const PLAIN_ACTIONS = {
 const generateDescription = (log) => {
     // The person named is whose account it was, not who tried
     if (log.action === 'LOGIN_FAILED') return log.user?.name ? `Failed sign-in to ${log.user.name}'s account` : 'Failed sign-in with an unknown email';
+    if (log.action === 'AUTO_DEACTIVATE_ADMIN') return `${log.user?.name || 'An administrator'}'s account was deactivated after 5 failed sign-ins`;
+    if (log.action === 'FAILED_SIGN_IN_ALERT') return `Super admins were told about failed sign-ins to ${log.user?.name || 'a super admin'}'s account`;
     const user = log.user?.name || 'System';
     if (PLAIN_ACTIONS[log.action]) return `${user} ${PLAIN_ACTIONS[log.action]}`;
     const entity = (log.entity || '').replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
