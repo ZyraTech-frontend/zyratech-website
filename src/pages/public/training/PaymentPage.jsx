@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { closedCourseOf, coursePriceInfo } from '../../../utils/courseSchedule';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { Navigate, useParams, useNavigate, useLocation } from 'react-router-dom';
 import { 
   Lock, Shield, CheckCircle, CreditCard, Smartphone, 
   GraduationCap, Clock, Users, Award, ChevronRight,
@@ -16,6 +16,7 @@ import paymentService from '../../../services/paymentService';
 import LoadingSpinner from '../../../components/admin/shared/LoadingSpinner'
 import NewsletterHero from '../../../components/pages/home/NewsletterHero';
 import { paymentCallbackUrl } from '../../../utils/paymentCallback';
+import { readPendingApplication, savePendingApplication } from '../../../utils/pendingApplication';
 
 const TrainingPaymentPage = () => {
   console.log('💳 PAYMENT PAGE LOADED');
@@ -25,16 +26,16 @@ const TrainingPaymentPage = () => {
   const navigate = useNavigate();
   
   console.log('💳 PAYMENT PAGE - courseId:', courseId);
-  console.log('💳 PAYMENT PAGE - location.state:', location.state);
   
   // Get applicant data from location state (passed from application form)
-  const applicantName = location.state?.name || '';
-  const applicantEmail = location.state?.email || '';
-  const applicantPhone = location.state?.phone || '';
-  const applicationId = location.state?.applicationId || '';
+  // or, when they come back from Paystack to try again, from this browser tab (C-108)
+  const applicant = location.state?.applicationId ? location.state : readPendingApplication(courseId) || {};
+  const applicantName = applicant.name || '';
+  const applicantEmail = applicant.email || '';
+  const applicantPhone = applicant.phone || '';
+  const applicationId = applicant.applicationId || '';
   const courseTitle = location.state?.courseTitle || '';
   
-  console.log('💳 PAYMENT PAGE - Applicant Data:', { applicantName, applicantEmail, applicantPhone, applicationId, courseTitle });
 
   // Fetch course from API only (no mock data)
   const [course, setCourse] = useState(null);
@@ -129,7 +130,6 @@ const TrainingPaymentPage = () => {
         applicationId: applicationId || undefined
       };
 
-      console.log('💳 Sending payment data:', paymentData);
 
       const response = await paymentService.initializePayment(paymentData);
       
@@ -138,6 +138,7 @@ const TrainingPaymentPage = () => {
         // Store payment reference in sessionStorage for verification after redirect
         sessionStorage.setItem('payment_reference', response.reference);
         sessionStorage.setItem('payment_course_id', courseId);
+        savePendingApplication({ courseId, applicationId, name: formData.fullName, email: formData.email, phone: formData.phone });
         
         // Redirect to Paystack
         window.location.href = response.authorizationUrl;
@@ -150,8 +151,15 @@ const TrainingPaymentPage = () => {
       
       // Show error notification
       alert(error.response?.data?.error?.message || error.response?.data?.message || 'Failed to initialize payment. Please try again.');
+      // C-108: applying and paying happen in one go; after the time limit they apply again
+      if (['APPLICATION_REQUIRED', 'APPLICATION_TIMED_OUT'].includes(error.response?.data?.error?.code)) {
+        navigate(`/training/course/${courseId}/apply`, { replace: true });
+      }
     }
   };
+
+  // C-108: nobody pays without applying first
+  if (!applicationId) return <Navigate to={`/training/course/${courseId}/apply`} replace />;
 
   // Show loading spinner while fetching course
   if (loading) {
@@ -281,6 +289,10 @@ const TrainingPaymentPage = () => {
                   <div className="mb-8">
                     <h3 className="text-lg font-bold text-gray-900 mb-4">Contact Information</h3>
                     <p className="text-sm text-gray-600 mb-4">We'll send your payment receipt and course confirmation to these details.</p>
+                    <p className="mb-5 flex gap-2.5 rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-sm text-gray-800">
+                      <Clock size={18} className="mt-0.5 shrink-0 text-amber-700" aria-hidden="true" />
+                      <span>Pay now to complete your application. If it isn't paid within 60 minutes, you'll need to apply again.</span>
+                    </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">

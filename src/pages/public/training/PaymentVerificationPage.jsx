@@ -10,6 +10,7 @@ import PaymentStatus from '../../../components/payments/PaymentStatus';
 import paymentService from '../../../services/paymentService';
 import useSEO from '../../../hooks/useSEO';
 import { isProjectPaymentResult } from '../../../utils/paymentCallback';
+import { clearPendingApplication, readPendingApplication } from '../../../utils/pendingApplication';
 
 const PAID = ['success', 'completed'];
 
@@ -43,6 +44,7 @@ const PaymentVerificationPage = () => {
         sessionStorage.removeItem('payment_reference');
         sessionStorage.removeItem('payment_course_id');
         sessionStorage.removeItem('payment_project_id');
+        clearPendingApplication();
 
         const project = isProjectPaymentResult(d, storedProjectId);
         const state = {
@@ -75,6 +77,9 @@ const PaymentVerificationPage = () => {
     { label: 'Preparing your receipt', state: s === 'success' ? 'active' : 'waiting' },
   ];
 
+  // C-108: back to the payment page with the same application, instead of a dead end
+  const pending = readPendingApplication();
+
   let body;
   if (status === 'verifying' || status === 'success') {
     body = (
@@ -96,8 +101,9 @@ const PaymentVerificationPage = () => {
         message="Paystack did not confirm this payment, so no deposit or fee was recorded. If money left your account, contact us with the reference and we will check it."
         reference={reference}
         actions={[
-          { label: 'Check again', onClick: () => setAttempt((n) => n + 1), primary: true },
-          { label: 'Contact us', to: '/contact' },
+          ...(pending ? [{ label: 'Try paying again', to: `/training/payment/${pending.courseId}`, primary: true }] : []),
+          { label: 'Check again', onClick: () => setAttempt((n) => n + 1), primary: !pending },
+          ...(pending ? [] : [{ label: 'Contact us', to: '/contact' }]),
         ]}
       />
     );
