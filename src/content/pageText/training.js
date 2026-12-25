@@ -75,8 +75,8 @@ export default {
             },
             {
               title: 'Career Support',
-              text: 'Beyond technical training, we provide career development support. Many of our training programs come with job offers upon completion.',
-              short: 'Job offers upon completion.',
+              text: 'Beyond technical training, we provide career development support to help you prepare for your next step.',
+              short: 'Help preparing for your next step.',
             },
             {
               title: 'Experienced Mentors',
@@ -136,7 +136,7 @@ export default {
           values: [
             {
               title: 'Increased Productivity',
-              description: 'Boost team efficiency by 40% with practical, hands-on training that directly applies to your business challenges.',
+              description: 'Build your team\'s skills with practical, hands-on training that directly applies to your business challenges.',
             },
             {
               title: 'Team Cohesion',

@@ -14,6 +14,9 @@ import training from '../../../content/pageText/training';
 import projects from '../../../content/pageText/projects';
 import TrainingTestimonial from '../../../components/pages/training/TrainingTestimonial';
 import PricingSection from '../../../components/pages/projects/PricingSection';
+import JobsHero from '../../../components/pages/jobs/JobsHero';
+import NewProjectsHero from '../../../components/pages/projects/NewProjectsHero';
+import projectsService from '../../../services/projectsService';
 import MapSection from '../../../components/pages/contact/MapSection';
 import useSEO from '../../../hooks/useSEO';
 import PageTextPage from './PageTextPage';
@@ -99,6 +102,29 @@ describe('Schedule Visit', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Schedule Visit' }));
     expect(scroll).toHaveBeenCalled();
     expect(document.activeElement.id).toBe('fullName');
+  });
+});
+
+describe('Jobs banner buttons (C-116)', () => {
+  it('go to the job list on the same page and to the About page', () => {
+    show(<JobsHero />);
+    expect(screen.getByText('Explore Roles').closest('a').getAttribute('href')).toBe('#explore-roles');
+    expect(screen.getByText('Our Culture').closest('a').getAttribute('href')).toBe('/about');
+  });
+});
+
+describe('Projects delivered', () => {
+  it('shows the real count, and nothing at all when there is none', async () => {
+    const count = vi.spyOn(projectsService, 'getAllProjects').mockResolvedValue({ pagination: { total: 0 } });
+    const { unmount } = show(<NewProjectsHero />);
+    await act(async () => {});
+    expect(screen.queryByText('Projects Delivered')).toBeNull();
+    unmount();
+    count.mockResolvedValue({ pagination: { total: 3 } });
+    show(<NewProjectsHero />);
+    expect(await screen.findByText('Projects Delivered')).toBeTruthy();
+    expect(await screen.findByText('3+')).toBeTruthy();
+    count.mockRestore();
   });
 });
 

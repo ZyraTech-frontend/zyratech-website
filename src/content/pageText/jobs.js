@@ -18,7 +18,7 @@ export default {
         buttonText: { label: 'First button', value: 'Explore Roles' },
         buttonPath: { label: 'First button opens', value: '#explore-roles' },
         button2Text: { label: 'Second button', value: 'Our Culture' },
-        button2Path: { label: 'Second button opens', value: '#life-at-zyratech' },
+        button2Path: { label: 'Second button opens', value: '/about' },
       },
     },
     list: {
