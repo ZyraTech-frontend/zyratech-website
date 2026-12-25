@@ -2,6 +2,8 @@
  * Website details a super admin edits in Settings (C-111). Same defaults as the API
  * (src/shared/config/siteDetails.ts), used until the saved details arrive or if they can't be loaded.
  */
+const item = (label, type, rest) => ({ label, type, hidden: false, path: '', links: [], heading: '', imageUrl: '', ...rest });
+
 export const DEFAULT_SITE = {
   siteName: 'Zyra Tech Hub',
   tagline: "Empowering Ghana's Future Through Technology and Innovation.",
@@ -30,8 +32,24 @@ export const DEFAULT_SITE = {
     { title: 'Get Involved', links: [{ label: 'Partner', path: '/partner' }, { label: 'Join Us', path: '/contact' }] },
     { title: 'Resources', links: [{ label: 'Blog', path: '/blog' }, { label: 'Gallery', path: '/gallery' }, { label: 'FAQ', path: '/faq' }] },
   ],
+  // The top menu (C-112): link and button open a page, list opens links, panel adds a picture and heading
+  menu: [
+    item('Home', 'link', { path: '/' }),
+    item('About', 'list', { links: [{ label: 'Who We Are', path: '/about' }, { label: 'Our Values', path: '/impact' }, { label: 'FAQ', path: '/faq' }] }),
+    item('Services', 'panel', {
+      heading: 'ZyraTech Services',
+      links: [{ label: 'Our Engagement Models', path: '/collaboration-models' }, { label: 'Our Services', path: '/our-services' }, { label: 'Quality Assurance', path: '/quality-assurance' }, { label: 'Work With Us', path: '/work-with-us' }],
+    }),
+    item('Projects', 'link', { path: '/projects' }),
+    item('Partnership', 'link', { path: '/partner' }),
+    item('Insights', 'list', { links: [{ label: 'Blog', path: '/blog' }, { label: 'Media Gallery', path: '/gallery' }] }),
+    item('Jobs', 'link', { path: '/jobs' }),
+    item('Contact', 'link', { path: '/contact' }),
+    item('ZyraTech Training', 'button', { path: '/training' }),
+  ],
 };
 export const BUILT_IN_LOGO = '/zyrateclogopng.webp';
+export const BUILT_IN_MENU_PICTURE = '/images/servicenav.webp';
 export const BUILT_IN_HR_PHOTO = '/images/Dalene.webp';
 
 const KEY = 'zth_site';
@@ -42,6 +60,7 @@ export const mergeSite = (saved) => ({
   ...(saved || {}),
   socials: { ...DEFAULT_SITE.socials, ...(saved?.socials || {}) },
   footer: Array.isArray(saved?.footer) && saved.footer.length ? saved.footer : DEFAULT_SITE.footer,
+  menu: Array.isArray(saved?.menu) && saved.menu.length ? saved.menu : DEFAULT_SITE.menu,
 });
 
 /** The copy from the last visit, so an old phone number doesn't flash before the new one loads. */

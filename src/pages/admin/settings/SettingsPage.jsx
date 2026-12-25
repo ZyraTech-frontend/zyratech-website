@@ -1,6 +1,6 @@
 /**
- * Settings (super admin). Brand, contact, social links and footer are the website details: one save,
- * used by the public website and the emails (C-111). Payments and Email have their own screens.
+ * Settings (super admin). Brand, contact, social links, menu and footer are the website details: one save,
+ * used by the public website and the emails (C-111, C-112). Payments and Email have their own screens.
  * Layout references: "Brand color - card settings" by Alloy Design (Dribbble), Uvodo brand settings (SaaSFrame).
  */
 import React, { useCallback, useEffect, useState } from 'react';
@@ -10,6 +10,7 @@ import { AtSign, ChevronRight, MailOpen, RotateCcw, Save, Server } from 'lucide-
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import PaymentSettingsTab from '../../../components/admin/settings/PaymentSettingsTab';
 import FooterEditor from '../../../components/admin/settings/FooterEditor';
+import MenuEditor from '../../../components/admin/settings/MenuEditor';
 import SitePreview from '../../../components/admin/settings/SitePreview';
 import { ImageField, Panel, TextField } from '../../../components/admin/settings/fields';
 import { Button, PageHeader, Tabs } from '../../../components/admin/ui/AdminKit';
@@ -25,11 +26,12 @@ const DETAILS = {
   brand: ['siteName', 'tagline', 'logoUrl'],
   contact: ['email', 'phone', 'address', 'hoursWeekday', 'hoursWeekend', 'hrName', 'hrTitle', 'hrEmail', 'hrPhotoUrl'],
   social: ['socials'],
+  menu: ['menu'],
   footer: ['footer'],
 };
 const TABS = [
   { value: 'brand', label: 'Brand' }, { value: 'contact', label: 'Contact' }, { value: 'social', label: 'Social links' },
-  { value: 'footer', label: 'Footer' }, { value: 'payments', label: 'Payments' }, { value: 'email', label: 'Email' },
+  { value: 'menu', label: 'Menu' }, { value: 'footer', label: 'Footer' }, { value: 'payments', label: 'Payments' }, { value: 'email', label: 'Email' },
 ];
 const SOCIAL_FIELDS = [
   ['linkedin', 'LinkedIn'], ['x', 'X (Twitter)'], ['instagram', 'Instagram'], ['tiktok', 'TikTok'],
@@ -53,6 +55,7 @@ const SettingsPage = () => {
   const [errors, setErrors] = useState({});
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [menuFits, setMenuFits] = useState(true);
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -132,6 +135,11 @@ const SettingsPage = () => {
         </div>
       </Panel>
     ),
+    menu: () => (
+      <Panel title="Top menu" text="The row of links at the top of the website. Phones show the same items. The training pages keep their own menu.">
+        <MenuEditor items={site.menu} onChange={(menu) => change({ menu })} errors={errors} fits={menuFits} />
+      </Panel>
+    ),
     footer: () => (
       <Panel title="Footer links" text="Type a page on the website, like /about, or a full https:// address.">
         <FooterEditor groups={site.footer} onChange={(footer) => change({ footer })} errors={errors} />
@@ -164,7 +172,7 @@ const SettingsPage = () => {
                     {dirty && <Button variant="primary" icon={Save} loading={saving} disabled={saving} onClick={save} className="xl:hidden">Save changes</Button>}
                   </div>
                 </div>
-                <SitePreview site={site} />
+                <SitePreview site={site} onMenuFit={setMenuFits} />
               </div>
             )}
           </DataState>

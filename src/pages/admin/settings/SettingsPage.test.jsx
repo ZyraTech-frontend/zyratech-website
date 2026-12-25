@@ -1,6 +1,6 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
 import { configureStore } from '@reduxjs/toolkit';
@@ -58,6 +58,34 @@ describe('Settings: website details (C-111)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(settingsService.saveSite).toHaveBeenCalled());
     expect(settingsService.saveSite.mock.calls[0][0].footer[0].links.map((l) => l.label)).toEqual(['Mission & Vision', 'Our Story']);
+  });
+});
+
+describe('Settings: top menu (C-112)', () => {
+  it('hides, renames and reorders, and the preview follows', async () => {
+    settingsService.saveSite.mockImplementation(async (site) => ({ site, original: DEFAULT_SITE }));
+    show(<SettingsPage />, '/admin/settings?tab=menu');
+    fireEvent.click(await screen.findByRole('button', { name: 'Hide Jobs' }));
+    const preview = within(screen.getByRole('complementary', { name: 'Preview' }));
+    expect(preview.queryByRole('link', { name: 'Jobs' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Move Projects up' }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Home' })).getAllByRole('button')[0]);
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Start' } });
+    expect(preview.getByRole('link', { name: 'Start' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(settingsService.saveSite).toHaveBeenCalled());
+    const { menu } = settingsService.saveSite.mock.calls[0][0];
+    expect(menu.map((m) => m.label).slice(0, 4)).toEqual(['Start', 'About', 'Projects', 'Services']);
+    expect(menu.find((m) => m.label === 'Jobs').hidden).toBe(true);
+  });
+
+  it('opens the item that has a mistake', async () => {
+    settingsService.saveSite.mockRejectedValue({ response: { data: { error: { details: { 'menu.1.0': 'Give this link a name' } } } } });
+    show(<SettingsPage />);
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Test Hub' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Give this link a name')).toBeTruthy();
+    expect(screen.getByLabelText('Name of link 1 in About')).toBeTruthy();
   });
 });
 
