@@ -4,6 +4,7 @@
  */
 
 import api from './api';
+import paymentService from './paymentService';
 
 export const trainingApplicationService = {
   // Submit course application (with CV file for advanced programs)
@@ -133,7 +134,22 @@ export const trainingApplicationService = {
     }
   },
 
-  // Update application status with optional refund (admin only)
+  // Reject, refunding first when refundReference is given (C-103). If the refund fails nothing is rejected.
+  // If only the rejection fails, the error has `refunded: true`, so the caller can offer it without a refund.
+  rejectApplication: async (applicationId, { reviewNotes, refundReference }) => {
+    if (refundReference) await paymentService.refundPayment(refundReference, { reason: reviewNotes });
+    try {
+      return await trainingApplicationService.updateApplicationStatus(applicationId, 'rejected', { reviewNotes });
+    } catch (error) {
+      if (refundReference) {
+        error.refunded = true;
+        error.userMessage = 'The refund went through, but the application was not rejected. Reject it again; they will not be refunded twice.';
+      }
+      throw error;
+    }
+  },
+
+  // Update application status (admin only). This never refunds: see rejectApplication.
   updateApplicationStatus: async (applicationId, status, options = {}) => {
     try {
       const payload = {
@@ -143,10 +159,6 @@ export const trainingApplicationService = {
       // Add optional parameters
       if (options.reviewNotes) {
         payload.reviewNotes = options.reviewNotes;
-      }
-      
-      if (options.shouldRefund !== undefined) {
-        payload.shouldRefund = options.shouldRefund;
       }
       
       // Legacy support for 'notes' parameter

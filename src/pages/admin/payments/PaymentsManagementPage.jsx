@@ -185,19 +185,13 @@ const PaymentsManagementPage = () => {
     const p = refunding;
     setSavingRefund(true);
     try {
-      const response = await paymentService.refundPayment(p.reference, { reason: reason || 'Refund requested by admin' });
-      if (response.status === 'success') {
-        dispatch(addNotification({ type: 'success', message: response.message || 'Refund sent. The customer has been told.' }));
-      } else if (response.status === 'failed') {
-        dispatch(addNotification({ type: 'error', message: `Refund failed: ${response.error || response.message || 'unknown error'}` }));
-      } else {
-        dispatch(addNotification({ type: 'warning', message: response.message || 'Refund status unknown. Check the payment details.' }));
-      }
+      const result = await paymentService.refundPayment(p.reference, { reason: reason || 'Refund requested by admin' });
+      dispatch(addNotification({ type: 'success', message: result.message || 'Refund sent. The customer has been told.' }));
       setRefunding(null);
       loadRows();
       loadTotals();
     } catch (err) {
-      dispatch(addNotification({ type: 'error', message: err.response?.data?.message || "Couldn't refund the payment. Please try again." }));
+      dispatch(addNotification({ type: 'error', message: err.userMessage || "Couldn't refund the payment. Please try again." }));
     } finally {
       setSavingRefund(false);
     }
