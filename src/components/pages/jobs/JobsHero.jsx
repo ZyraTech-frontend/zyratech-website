@@ -1,15 +1,18 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import PageLink from '../../common/PageLink';
 import { motion } from 'framer-motion';
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/jobs';
 
-const JobsHero = () => {
+const JobsHero = ({ preview }) => {
+  const t = useSection(WORDS, 'hero', preview);
   return (
     <section className="relative text-white overflow-hidden">
       {/* Background Image with Overlays */}
       <div className="absolute inset-0">
         <img 
           decoding="async"
-          src="/images/jobb.jpg"
+          src={t.imageUrl}
           alt="Careers banner"
           className="h-full w-full object-cover brightness-110"
           loading="eager"
@@ -36,7 +39,7 @@ const JobsHero = () => {
             style={{ textShadow: '2px 2px 8px rgba(0,0,0,0.5)' }}
             className="text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold leading-tight mb-4 tracking-tight text-white"
           >
-            Build Your Career With Us
+            {t.title}
           </motion.h1>
 
           <motion.p 
@@ -46,7 +49,7 @@ const JobsHero = () => {
             style={{ textShadow: '1px 1px 4px rgba(0,0,0,0.5)' }}
             className="text-base md:text-lg lg:text-xl font-normal text-gray-200 mb-8 leading-relaxed max-w-2xl"
           >
-            Join ZyraTech and be part of a mission to empower innovators and transform communities across Africa through technology and innovation.
+            {t.text}
           </motion.p>
 
           {/* CTA Buttons */}
@@ -56,19 +59,19 @@ const JobsHero = () => {
             transition={{ duration: 0.6, delay: 0.2 }}
             className="flex flex-col sm:flex-row gap-4 md:gap-6"
           >
-            <Link
-              to="#explore-roles"
+            <PageLink
+              to={t.buttonPath}
               className="bg-[#004fa2] hover:bg-[#003b7a] text-white px-8 py-3.5 rounded text-base md:text-lg font-medium transition-all duration-300 transform hover:-translate-y-1 inline-flex items-center justify-center shadow-lg"
             >
-              Explore Roles
-            </Link>
+              {t.buttonText}
+            </PageLink>
 
-            <Link
-              to="#life-at-zyratech"
+            <PageLink
+              to={t.button2Path}
               className="bg-black/40 hover:bg-black/60 backdrop-blur-sm border border-white/70 text-white px-8 py-3.5 rounded text-base md:text-lg font-medium transition-all duration-300 transform hover:-translate-y-1 inline-flex items-center justify-center"
             >
-              Our Culture
-            </Link>
+              {t.button2Text}
+            </PageLink>
           </motion.div>
         </motion.div>
       </div>

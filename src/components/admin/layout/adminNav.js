@@ -19,6 +19,7 @@ export const ADMIN_NAV = [
   {
     id: 'website', label: 'Website', icon: Globe2,
     items: [
+      { label: 'Page text', to: '/admin/content/page-text' },
       { label: 'Hero slides', to: '/admin/content/hero' },
       { label: 'Home: about section', to: '/admin/content/about' },
       { label: 'About page', to: '/admin/content/about-page' },

@@ -3,8 +3,12 @@ import { Users, Recycle, Lightbulb, Globe, DollarSign, BookOpen, Briefcase, Awar
 import { motion } from 'framer-motion';
 import { useScrollAnimation } from '../../../hooks/useScrollAnimation';
 import impactService from '../../../services/impactService';
+import PageLink from '../../common/PageLink';
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/impact';
 
-const ImpactStats = () => {
+const ImpactStats = ({ preview }) => {
+  const t = useSection(WORDS, 'stats', preview);
   const [isVisible, setIsVisible] = useState(false);
   const [animatedNumbers, setAnimatedNumbers] = useState({});
   const [stats, setStats] = useState([]);
@@ -123,10 +127,10 @@ const ImpactStats = () => {
           className="text-left mb-8"
         >
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-black tracking-tight mb-4">
-            Our Impact
+            {t.title}
           </h2>
           <p className="text-lg text-gray-600 max-w-2xl">
-            We measure success not by numbers, but by transformation. Our achievements in education, internships, and professional services.
+            {t.text}
           </p>
         </motion.div>
 
@@ -202,15 +206,15 @@ const ImpactStats = () => {
 
         {/* Partner CTA */}
         <div className="flex justify-center mt-8">
-          <a
-            href="/partner"
+          <PageLink
+            to={t.buttonPath}
             className="bg-gradient-to-r from-[#004fa2] to-[#003a7a] hover:from-[#003a7a] hover:to-[#002855] text-white font-bold text-base px-8 py-4 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 inline-flex items-center gap-2"
           >
-            Support Our Mission
+            {t.buttonText}
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
             </svg>
-          </a>
+          </PageLink>
         </div>
       </div>
     </section>

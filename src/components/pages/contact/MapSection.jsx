@@ -1,16 +1,21 @@
 import React from 'react';
 import useSiteDetails from '../../../hooks/useSiteDetails';
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/contact';
 
-const MapSection = () => {
+const MapSection = ({ preview }) => {
+  const t = useSection(WORDS, 'map', preview);
   const site = useSiteDetails();
+  if (t.hidden) return null;
+
   return (
     <section className="pt-4 pb-12 bg-white from-gray-50 to-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
         <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-black mb-4">
-          Visit Our Location
+          {t.title}
         </h2>
         <p className="text-base text-gray-600 max-w-2xl">
-          Located in the heart of Ghana's innovation district. We welcome visits for tours, meetings, and collaboration discussions.
+          {t.text}
         </p>
       </div>
 
@@ -41,7 +46,7 @@ const MapSection = () => {
               </div>
               <div className="flex flex-col sm:flex-row gap-3">
                 <a 
-                  href="https://maps.app.goo.gl/GUM8jHMNA1q3vUDr5?g_st=atm" 
+                  href={t.directionsPath} 
                   target="_blank" 
                   rel="noopener noreferrer"
                   className="bg-gray-100 hover:bg-gray-200 text-gray-900 px-4 py-2 rounded-lg text-sm font-medium transition-colors text-center"

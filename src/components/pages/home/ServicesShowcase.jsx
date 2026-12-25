@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import contentService from '../../../services/contentService';
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/home';
 
-const ServicesShowcase = () => {
+const ServicesShowcase = ({ preview }) => {
+  const t = useSection(WORDS, 'services', preview);
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -29,12 +32,14 @@ const ServicesShowcase = () => {
     fetchServices();
   }, []);
 
+  if (t.hidden) return null;
+
   return (
     <section className="py-16 bg-[#004fa2] text-white">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold mb-6">Our Services</h2>
+        <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold mb-6">{t.title}</h2>
         <p className="text-lg sm:text-xl text-white/90 max-w-3xl mx-auto leading-relaxed mb-12">
-          Comprehensive technology solutions tailored to drive your digital transformation
+          {t.text}
         </p>
 
         {loading ? (
@@ -71,7 +76,7 @@ const ServicesShowcase = () => {
           to="/our-services"
           className="inline-block bg-white hover:bg-gray-100 text-[#004fa2] font-semibold px-8 py-3 rounded-lg transition-colors duration-300"
         >
-          Learn More
+          {t.buttonText}
         </Link>
       </div>
     </section>

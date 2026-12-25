@@ -4,12 +4,12 @@
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
-import { Eye, EyeOff, Plus, RotateCcw, Save } from 'lucide-react';
+import { Eye, EyeOff, RotateCcw, Save } from 'lucide-react';
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import PagePreview from '../../../components/admin/settings/PagePreview';
 import { ImageField, Panel, TextField } from '../../../components/admin/settings/fields';
-import { PageSuggestions, RowTools } from '../../../components/admin/settings/LinkRows';
-import { moveItem, swapItem } from '../../../components/admin/settings/lists';
+import ItemsEditor from '../../../components/admin/settings/ItemsEditor';
+import { PageSuggestions } from '../../../components/admin/settings/LinkRows';
 import { Button, PageHeader, Tabs } from '../../../components/admin/ui/AdminKit';
 import { DataState, SkeletonForm } from '../../../components/states';
 import AboutHero from '../../../components/pages/about/AboutHero';
@@ -24,7 +24,6 @@ import contentService from '../../../services/contentService';
 import { addNotification } from '../../../store/slices/uiSlice';
 import { ABOUT_PICTURES } from '../../../utils/aboutPage';
 
-const MAX_ITEMS = 8;
 const long = (rows) => ({ as: 'textarea', rows, maxLength: 1200 });
 const LINK = [['linkText', 'Link words', { maxLength: 60 }], ['linkPath', 'Link opens', { list: 'site-pages', placeholder: '/impact or https://' }]];
 
@@ -39,30 +38,6 @@ const SECTIONS = {
   timeline: { label: 'Timeline', View: Timeline, fields: [['title', 'Heading', { maxLength: 90 }]], items: { one: 'year', fields: [['year', 'Year', { maxLength: 20 }], ['title', 'Title', { maxLength: 90 }], ['text', 'Text', long(3)]] } },
 };
 const TABS = Object.entries(SECTIONS).map(([value, { label }]) => ({ value, label }));
-
-const ItemsEditor = ({ items, one, fields, name, errors, onChange }) => (
-  <div className="space-y-4">
-    {errors[`${name}.items`] && <p role="alert" className="text-xs text-red-600">{errors[`${name}.items`]}</p>}
-    {items.map((item, i) => {
-      const label = item.title || `${one} ${i + 1}`;
-      return (
-        <fieldset key={i} className="rounded-2xl border border-gray-200 p-4">
-          <legend className="sr-only">{label}</legend>
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <p className="min-w-0 truncate text-sm font-medium text-gray-900">{label}</p>
-            <RowTools name={label} index={i} count={items.length} onMove={(a, b) => onChange(moveItem(items, a, b))} onRemove={() => onChange(items.filter((_, k) => k !== i))} />
-          </div>
-          <div className="grid gap-4">
-            {fields.map(([field, text, extra]) => (
-              <TextField key={field} label={text} value={item[field]} onChange={(v) => onChange(swapItem(items, i, { ...item, [field]: v }))} error={errors[`${name}.${i}.${field}`]} {...extra} />
-            ))}
-          </div>
-        </fieldset>
-      );
-    })}
-    {items.length < MAX_ITEMS && <Button icon={Plus} onClick={() => onChange([...items, Object.fromEntries(fields.map(([f]) => [f, '']))])}>Add a {one}</Button>}
-  </div>
-);
 
 const AboutEditorPage = () => {
   const dispatch = useDispatch();
@@ -136,7 +111,7 @@ const AboutEditorPage = () => {
                         {fields.map(([field, text, extra]) => (
                           <TextField key={`${tab}-${field}`} label={text} value={data[field]} onChange={(v) => change({ [field]: v })} error={errors[`${tab}.${field}`]} {...extra} />
                         ))}
-                        {items && <ItemsEditor name={tab} {...items} items={data.items} errors={errors} onChange={(next) => change({ items: next })} />}
+                        {items && <ItemsEditor key={tab} {...items} items={data.items} errors={errors} listError={errors[`${tab}.items`]} errorKey={tab} onChange={(next) => change({ items: next })} />}
                       </div>
                     </Panel>
                     <div className="flex flex-wrap items-center gap-2">

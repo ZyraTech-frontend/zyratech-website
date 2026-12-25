@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import CoursePrice from '../../training/CoursePrice';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import PageLink from '../../common/PageLink';
 import { motion } from 'framer-motion';
 import { Code, Terminal, Database, Clock, Users, Star, ChevronRight, Award, BookOpen, FileCode, Target, Cloud } from 'lucide-react';
 import { useScrollAnimation } from '../../../hooks/useScrollAnimation.js';
@@ -13,7 +14,10 @@ import TrainingBreadcrumb from './TrainingBreadcrumb';
 import useSEO from '../../../hooks/useSEO';
 
 import { DataState } from '../../states';
-const BasicProgramsPage = () => {
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/programs';
+const BasicProgramsPage = ({ preview }) => {
+  const t = useSection(WORDS, 'basic', preview);
   useSEO({
     title: 'Basic Training Programs',
     description: 'Start your tech journey with foundational courses in computer basics, digital literacy, and introductory programming at Zyra Tech Hub.',
@@ -70,6 +74,9 @@ const BasicProgramsPage = () => {
     return () => { isMounted = false; };
   }, [reloadKey]);
 
+  const LOOKS = [Target, Users, Star];
+  const reasons = t.items.map((item, i) => ({ ...item, icon: LOOKS[i % LOOKS.length] }));
+
   return (
     <div className="min-h-screen bg-white">
       {/* Hero Section */}
@@ -77,7 +84,7 @@ const BasicProgramsPage = () => {
         <div className="absolute inset-0">
           <img 
             decoding="async"
-            src="/images/magggg.png"
+            src={t.imageUrl}
             alt="Basic programs banner"
             className="h-full w-full object-cover brightness-110"
             style={{ objectPosition: 'center 30%' }}
@@ -101,7 +108,7 @@ const BasicProgramsPage = () => {
               style={{ textShadow: '2px 2px 8px rgba(0,0,0,0.5)' }}
               className="text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold leading-tight mb-4 tracking-tight text-white"
             >
-              Start Your Tech Journey
+              {t.title}
             </motion.h1>
 
             <motion.p
@@ -111,7 +118,7 @@ const BasicProgramsPage = () => {
               style={{ textShadow: '1px 1px 4px rgba(0,0,0,0.5)' }}
               className="text-base md:text-lg lg:text-xl font-normal text-gray-200 mb-8 leading-relaxed max-w-2xl"
             >
-              Build your tech foundation from scratch. No prior experience needed. Start your journey to a rewarding career in technology with our comprehensive beginner-friendly programs.
+              {t.text}
             </motion.p>
 
             <motion.div
@@ -124,17 +131,17 @@ const BasicProgramsPage = () => {
                 href="#programs"
                 className="bg-[#004fa2] hover:bg-[#003b7a] text-white px-8 py-3.5 rounded text-base md:text-lg font-medium transition-all duration-300 transform hover:-translate-y-1 inline-flex items-center justify-center shadow-lg gap-2"
               >
-                <span>Explore Basic Programs</span>
+                <span>{t.buttonText}</span>
                 <ChevronRight className="w-5 h-5" />
               </a>
 
-              <Link
-                to="/training/programs"
+              <PageLink
+                to={t.button2Path}
                 className="bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/30 text-white px-8 py-3.5 rounded text-base md:text-lg font-medium transition-all duration-300 transform hover:-translate-y-1 inline-flex items-center justify-center gap-2"
               >
-                <span>View All Programs</span>
+                <span>{t.button2Text}</span>
                 <ChevronRight className="w-5 h-5" />
-              </Link>
+              </PageLink>
             </motion.div>
           </motion.div>
         </div>
@@ -159,10 +166,10 @@ const BasicProgramsPage = () => {
             className="text-center mb-8"
           >
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 mb-4">
-              Basic Programs
+              {t.listTitle}
             </h2>
             <p className="text-base sm:text-lg text-gray-600 max-w-3xl mx-auto">
-              Perfect for beginners and those new to technology. Start your tech journey with our foundational programs.
+              {t.listText}
             </p>
           </motion.div>
 
@@ -296,59 +303,32 @@ const BasicProgramsPage = () => {
             className="text-center mb-8 sm:mb-12"
           >
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 mb-3 sm:mb-4">
-              Why Choose Our Basic Programs?
+              {t.whyTitle}
             </h2>
             <p className="text-base sm:text-lg text-gray-600 max-w-3xl mx-auto">
-              Perfect for beginners and those new to technology. Build your foundation with expert-led courses designed to launch your career in tech.
+              {t.whyText}
             </p>
           </motion.div>
 
           {/* Benefits Grid */}
           <div className="grid grid-cols-3 gap-3 sm:gap-6 md:gap-8 max-w-4xl mx-auto">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: 0.1 }}
-              className="text-center"
-            >
-              <div className="w-10 h-10 sm:w-14 sm:h-14 md:w-16 md:h-16 bg-[#004fa2] rounded-full flex items-center justify-center mx-auto mb-2 sm:mb-4">
-                <Target size={18} className="text-white sm:hidden" />
-                <Target size={28} className="text-white hidden sm:block" />
-              </div>
-              <h3 className="text-xs sm:text-base md:text-xl font-bold text-gray-900 mb-1 sm:mb-2">No Experience Required</h3>
-              <p className="text-xs sm:text-sm md:text-base text-gray-600 leading-tight">We start from the absolute zero, ensuring no student is left behind as we build your digital confidence.</p>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: 0.2 }}
-              className="text-center"
-            >
-              <div className="w-10 h-10 sm:w-14 sm:h-14 md:w-16 md:h-16 bg-[#004fa2] rounded-full flex items-center justify-center mx-auto mb-2 sm:mb-4">
-                <Users size={18} className="text-white sm:hidden" />
-                <Users size={28} className="text-white hidden sm:block" />
-              </div>
-              <h3 className="text-xs sm:text-base md:text-xl font-bold text-gray-900 mb-1 sm:mb-2">Expert Instructors</h3>
-              <p className="text-xs sm:text-sm md:text-base text-gray-600 leading-tight">Learn from industry practitioners who bring years of real-world experience to every session.</p>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: 0.3 }}
-              className="text-center"
-            >
-              <div className="w-10 h-10 sm:w-14 sm:h-14 md:w-16 md:h-16 bg-[#004fa2] rounded-full flex items-center justify-center mx-auto mb-2 sm:mb-4">
-                <Star size={18} className="text-white sm:hidden" />
-                <Star size={28} className="text-white hidden sm:block" />
-              </div>
-              <h3 className="text-xs sm:text-base md:text-xl font-bold text-gray-900 mb-1 sm:mb-2">Job-Ready Skills</h3>
-              <p className="text-xs sm:text-sm md:text-base text-gray-600 leading-tight">Gain the practical, foundational skills that employers in Ghana and beyond are looking for today.</p>
-            </motion.div>
+            {reasons.map(({ icon: Icon, ...item }, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5, delay: 0.1 * (i + 1) }}
+                className="text-center"
+              >
+                <div className="w-10 h-10 sm:w-14 sm:h-14 md:w-16 md:h-16 bg-[#004fa2] rounded-full flex items-center justify-center mx-auto mb-2 sm:mb-4">
+                  <Icon size={18} className="text-white sm:hidden" />
+                  <Icon size={28} className="text-white hidden sm:block" />
+                </div>
+                <h3 className="text-xs sm:text-base md:text-xl font-bold text-gray-900 mb-1 sm:mb-2">{item.title}</h3>
+                <p className="text-xs sm:text-sm md:text-base text-gray-600 leading-tight">{item.description}</p>
+              </motion.div>
+            ))}
           </div>
         </div>
       </section>

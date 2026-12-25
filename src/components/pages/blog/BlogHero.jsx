@@ -1,16 +1,19 @@
 import React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Search } from 'lucide-react';
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/blog';
 
 /** Public blog header with the search box (C-079). */
-const BlogHero = ({ search, onSearch, total }) => {
+const BlogHero = ({ search = '', onSearch = () => {}, total = 0, preview }) => {
+  const t = useSection(WORDS, 'hero', preview);
   const reduce = useReducedMotion();
   return (
     <section className="relative overflow-hidden text-white">
       <div className="absolute inset-0">
         <img
           decoding="async"
-          src="/images/download.jpg"
+          src={t.imageUrl}
           alt=""
           className="h-full w-full object-cover"
           loading="eager"
@@ -28,13 +31,13 @@ const BlogHero = ({ search, onSearch, total }) => {
           transition={{ duration: reduce ? 0 : 0.5 }}
         >
           <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-white/90 backdrop-blur-sm">
-            Zyra Tech Hub blog
+            {t.label}
           </p>
           <h1 className="mt-5 text-4xl font-bold leading-[1.05] tracking-tight md:text-5xl lg:text-6xl">
-            Insights & stories from ZyraTech
+            {t.title}
           </h1>
           <p className="mt-4 max-w-xl text-base leading-relaxed text-white/80 md:text-lg">
-            Explore our journey in tech education, innovation, and community impact through articles, project showcases, and success stories.
+            {t.text}
           </p>
 
           <form role="search" onSubmit={(e) => e.preventDefault()} className="mt-8 flex max-w-xl items-center gap-2 rounded-full bg-white p-1.5 pl-5 shadow-xl">

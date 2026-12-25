@@ -2,20 +2,17 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import ImageWithSkeleton from '../../common/ImageWithSkeleton';
 import projectsService from '../../../services/projectsService';
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/projects';
 
 // Student success rate and delivery time aren't tracked as a single real metric anywhere yet
-// (Q-011) - these two stay as the fixed marketing figures until there's a real number to show
-// instead of an invented one.
+// (Q-011) - admins type these two in the page editor; projects delivered is a real count.
 const FALLBACK_PROJECTS_DELIVERED = 50;
-const FIXED_SUCCESS_PERCENT = 100;
-const FIXED_DELIVERY_WEEKS = '2-8';
 
-const NewProjectsHero = () => {
+const NewProjectsHero = ({ preview }) => {
+  const t = useSection(WORDS, 'hero', preview);
   const [projects, setProjects] = useState(0);
-  const [success, setSuccess] = useState(0);
   const [targetProjects, setTargetProjects] = useState(FALLBACK_PROJECTS_DELIVERED);
-  const deliveryWeeks = FIXED_DELIVERY_WEEKS;
-  const targetSuccess = FIXED_SUCCESS_PERCENT;
 
   // Q-011: "Projects Delivered" is a real count (published case studies) - a single row is
   // enough, the total comes from pagination, not from counting what's returned.
@@ -40,22 +37,17 @@ const NewProjectsHero = () => {
       setProjects(prev => prev < targetProjects ? prev + Math.ceil(targetProjects / 50) : targetProjects);
     }, 30);
 
-    const successInterval = setInterval(() => {
-      setSuccess(prev => prev < targetSuccess ? prev + Math.ceil(targetSuccess / 50) : targetSuccess);
-    }, 15);
-
     return () => {
       clearInterval(projectsInterval);
-      clearInterval(successInterval);
     };
-  }, [targetProjects, targetSuccess]);
+  }, [targetProjects]);
 
   return (
     <section className="relative text-white overflow-visible">
       {/* Background Image with Overlays */}
       <div className="absolute inset-0">
         <ImageWithSkeleton
-          src="/images/parallax1.webp"
+          src={t.imageUrl}
           alt="ZyraTech Projects"
           className="h-full w-full object-cover"
           skeletonClassName="bg-gray-800"
@@ -82,7 +74,7 @@ const NewProjectsHero = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0 }}
           >
-            Turn Your Ideas Into Reality
+            {t.title}
           </motion.h1>
 
           <motion.p 
@@ -92,7 +84,7 @@ const NewProjectsHero = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.1 }}
           >
-            Custom projects for students, startups, and businesses. From final year projects to full-scale applications, we build it with you.
+            {t.text}
           </motion.p>
 
         </motion.div>
@@ -108,11 +100,11 @@ const NewProjectsHero = () => {
                 <div className="text-xs sm:text-base text-gray-700 font-medium">Projects Delivered</div>
               </div>
               <div className="text-center border-x-2 border-gray-200 px-1 sm:px-4">
-                <div className="text-xl sm:text-4xl md:text-5xl font-bold text-[#004fa2] mb-1 sm:mb-2 break-words">{success}%</div>
+                <div className="text-xl sm:text-4xl md:text-5xl font-bold text-[#004fa2] mb-1 sm:mb-2 break-words">{t.success}</div>
                 <div className="text-xs sm:text-base text-gray-700 font-medium">Student Success</div>
               </div>
               <div className="text-center">
-                <div className="text-xl sm:text-4xl md:text-5xl font-bold text-[#004fa2] mb-1 sm:mb-2 break-words">{deliveryWeeks}</div>
+                <div className="text-xl sm:text-4xl md:text-5xl font-bold text-[#004fa2] mb-1 sm:mb-2 break-words">{t.weeks}</div>
                 <div className="text-xs sm:text-base text-gray-700 font-medium">Weeks Delivery</div>
               </div>
             </div>

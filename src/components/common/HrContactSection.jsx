@@ -1,10 +1,15 @@
 import { Mail } from 'lucide-react';
 import useSiteDetails from '../../hooks/useSiteDetails';
 import { BUILT_IN_HR_PHOTO } from '../../utils/siteDetails';
+import useSection from '../../content/pageText/useSection';
+import WORDS from '../../content/pageText/shared';
 
 // The person comes from Settings > Contact (C-111)
-const HrContactSection = () => {
+const HrContactSection = ({ preview }) => {
+  const t = useSection(WORDS, 'hr', preview);
   const { hrName, hrTitle, hrEmail, hrPhotoUrl } = useSiteDetails();
+
+  if (t.hidden) return null;
 
   return (
     <section className="py-16 bg-white">
@@ -12,10 +17,10 @@ const HrContactSection = () => {
         <div className="flex flex-col md:flex-row items-center gap-8 lg:gap-12">
           <div className="w-full md:w-2/5 lg:w-2/5">
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 mb-6">
-              Do you have any questions?
+              {t.title}
             </h2>
             <p className="text-lg text-gray-600 leading-relaxed mb-8">
-              Please feel free to contact {hrName}, our {hrTitle} in Ghana. We're here to help you with any questions about our training programs and enrollment process.
+              Please feel free to contact {hrName}, our {hrTitle} in Ghana. {t.text}
             </p>
 
             <a
@@ -23,7 +28,7 @@ const HrContactSection = () => {
               className="inline-flex items-center gap-3 bg-[#004fa2] hover:bg-[#2A2D7C] text-white px-8 py-4 rounded-lg font-semibold text-lg transition-all duration-300 hover:shadow-lg transform hover:-translate-y-1"
             >
               <Mail size={20} />
-              Contact Us
+              {t.buttonText}
             </a>
           </div>
 

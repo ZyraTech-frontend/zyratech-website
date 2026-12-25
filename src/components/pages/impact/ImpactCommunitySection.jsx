@@ -1,14 +1,15 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { useScrollAnimation } from '../../../hooks/useScrollAnimation';
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/impact';
 
-const ImpactCommunitySection = ({
-  title = 'The ZyraTech Community',
-  description =
-  'The ZyraTech community is a vibrant and diverse network of learners, mentors, educators, and partners dedicated to building practical skills and technology solutions that matter. United by a common goal, we collaborate across different backgrounds and perspectives—working together to create opportunity, strengthen local innovation, and build a more connected future through technology.'
-}) => {
+const ImpactCommunitySection = ({ preview }) => {
+  const t = useSection(WORDS, 'community', preview);
   const titleAnimation = useScrollAnimation({ type: 'slideUp', delay: 0 });
   const contentAnimation = useScrollAnimation({ type: 'slideUp', delay: 0.1 });
+
+  if (t.hidden) return null;
 
   return (
     <section className="py-12 bg-white">
@@ -22,7 +23,7 @@ const ImpactCommunitySection = ({
             transition={titleAnimation.transition}
             className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-black mb-6"
           >
-            {title}
+            {t.title}
           </motion.h2>
           <motion.p
             ref={contentAnimation.ref}
@@ -32,7 +33,7 @@ const ImpactCommunitySection = ({
             transition={contentAnimation.transition}
             className="text-lg text-gray-700 leading-relaxed"
           >
-            {description}
+            {t.text}
           </motion.p>
         </div>
       </div>

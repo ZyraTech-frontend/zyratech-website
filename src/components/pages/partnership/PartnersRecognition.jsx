@@ -2,8 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Award, Building2, ExternalLink, X } from 'lucide-react';
 import partnersService from '../../../services/partnersService';
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/partnership';
 
-const PartnersRecognition = () => {
+const PartnersRecognition = ({ preview }) => {
+  const t = useSection(WORDS, 'partners', preview);
   const [partners, setPartners] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedPartner, setSelectedPartner] = useState(null);
@@ -65,11 +68,11 @@ const PartnersRecognition = () => {
           <div className="flex items-center justify-center gap-3 mb-4">
             <Award className="w-8 h-8 text-[#004fa2]" />
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900">
-              Our Partners
+              {t.title}
             </h2>
           </div>
           <p className="text-gray-600 max-w-4xl mx-auto">
-            At ZyraTech, our partnerships are the cornerstone of our mission to connect IT talent with global markets.
+            {t.text}
           </p>
         </motion.div>
 
@@ -186,7 +189,7 @@ const PartnersRecognition = () => {
           className="mt-16 text-center"
         >
           <p className="text-gray-600 text-lg max-w-2xl mx-auto">
-            Join a growing community of organizations committed to driving innovation and creating positive social impact across Africa.
+            {t.closing}
           </p>
         </motion.div>
       </div>

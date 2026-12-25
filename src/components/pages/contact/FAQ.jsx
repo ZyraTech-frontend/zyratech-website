@@ -1,27 +1,19 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/contact';
 
-const FAQ = () => {
+const FAQ = ({ preview }) => {
+  const t = useSection(WORDS, 'faq', preview);
   const [openFAQ, setOpenFAQ] = useState(null);
 
-  const faqs = [
-    {
-      question: "Can illiterate youth join Zyra Tech Hub programs?",
-      answer: "Yes. We design inclusive programs with hands-on learning and mentorship pathways that do not require prior literacy."
-    },
-    {
-      question: "Do you accept e-waste donations on-site?",
-      answer: "We accept select components and devices during designated drop-off windows. Please contact us to confirm accepted items."
-    },
-    {
-      question: "How can my company collaborate?",
-      answer: "We offer partnerships across education, manufacturing, and events. Share your goals via the form and our team will follow up."
-    }
-  ];
+  const faqs = t.items;
 
   const toggleFAQ = (index) => {
     setOpenFAQ(openFAQ === index ? null : index);
   };
+
+  if (t.hidden) return null;
 
   return (
     <section className="pt-4 pb-16 bg-white from-gray-50 to-white">
@@ -29,7 +21,7 @@ const FAQ = () => {
         
         <div className="mb-8">
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-black mb-4">
-            Frequently Asked Questions
+            {t.title}
           </h2>
         </div>
 

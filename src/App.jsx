@@ -93,6 +93,7 @@ const ServiceFormPage = lazy(() => import('./pages/admin/content/ServiceFormPage
 const BenefitsManagementPage = lazy(() => import('./pages/admin/content/BenefitsManagementPage'));
 const BenefitFormPage = lazy(() => import('./pages/admin/content/BenefitFormPage'));
 const PartnershipStoryFormPage = lazy(() => import('./pages/admin/content/PartnershipStoryFormPage'));
+const PageTextPage = lazy(() => import('./pages/admin/content/PageTextPage'));
 const AboutEditorPage = lazy(() => import('./pages/admin/content/AboutEditorPage'));
 const AboutQuoteManagementPage = lazy(() => import('./pages/admin/content/AboutQuoteManagementPage'));
 const PartnershipContentManagementPage = lazy(() => import('./pages/admin/content/PartnershipContentManagementPage'));
@@ -215,6 +216,7 @@ function App() {
                 <Route path="/admin/content/benefits/add" element={<ProtectedRoute><BenefitFormPage /></ProtectedRoute>} />
                 <Route path="/admin/content/benefits/edit/:id" element={<ProtectedRoute><BenefitFormPage /></ProtectedRoute>} />
                 <Route path="/admin/content/about" element={<ProtectedRoute><AboutQuoteManagementPage /></ProtectedRoute>} />
+                <Route path="/admin/content/page-text" element={<ProtectedRoute><PageTextPage /></ProtectedRoute>} />
                 <Route path="/admin/content/about-page" element={<ProtectedRoute><AboutEditorPage /></ProtectedRoute>} />
                 <Route path="/admin/content/partnership" element={<ProtectedRoute><PartnershipContentManagementPage /></ProtectedRoute>} />
                 <Route path="/admin/content/partnership/story/add" element={<ProtectedRoute><PartnershipStoryFormPage /></ProtectedRoute>} />

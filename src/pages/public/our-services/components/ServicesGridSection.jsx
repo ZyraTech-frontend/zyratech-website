@@ -10,6 +10,8 @@ import contentService from '../../../../services/contentService';
 import { containerVariants, itemVariants } from '../motionVariants';
 
 import { DelayedSkeleton, ErrorState, SkeletonCards } from '../../../../components/states';
+import useSection from '../../../../content/pageText/useSection';
+import WORDS from '../../../../content/pageText/services';
 // Icon mapping - MUST match ServiceFormPage ICON_OPTIONS
 const ICON_MAP = {
   'Code2': Code2,
@@ -32,7 +34,8 @@ const ICON_MAP = {
   'DollarSign': DollarSign
 };
 
-const ServicesGridSection = () => {
+const ServicesGridSection = ({ preview }) => {
+  const t = useSection(WORDS, 'list', preview);
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
@@ -79,11 +82,9 @@ const ServicesGridSection = () => {
     <section className="py-16 bg-white">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl">
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-black mb-6">Our Services</h2>
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-black mb-6">{t.title}</h2>
           <p className="text-base sm:text-lg text-gray-700 leading-relaxed">
-            Our forward-thinking approach and commitment to reliability make us a trusted partner for enhancing your
-            business through technology. Explore how ZyraTech Services can transform your operations and propel you
-            towards your strategic objectives.
+            {t.text}
           </p>
         </div>
 

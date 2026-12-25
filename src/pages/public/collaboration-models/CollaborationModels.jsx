@@ -7,15 +7,12 @@ import CollaborationTestimonialSection from '../../../components/pages/collabora
 import CollaborationProcessSection from '../../../components/pages/collaboration-models/CollaborationProcessSection';
 import BackToTopButton from '../../../components/common/BackToTopButton';
 import ParallaxDivider from '../../../components/common/ParallaxDivider.jsx';
-import {
-  collaborationHero,
-  collaborationModels,
-  collaborationProcessSteps,
-  collaborationTestimonial,
-} from '../../../data/collaborationModelsData';
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/collaboration';
 import useSEO from '../../../hooks/useSEO';
 
 const CollaborationModels = () => {
+  const models = useSection(WORDS, 'models');
   useSEO({
     title: 'Collaboration Models',
     description: 'Discover Zyra Tech Hub\'s flexible collaboration models — from project-based partnerships to long-term strategic alliances for technology development.',
@@ -26,25 +23,25 @@ const CollaborationModels = () => {
   return (
     <div className="bg-white">
       {/* Hero */}
-      <CollaborationHeroSection hero={collaborationHero} />
+      <CollaborationHeroSection />
 
       <ParallaxDivider heightClassName="h-24 sm:h-32 md:h-40" imageUrl="/images/parallax8.webp" />
 
       {/* Models */}
-      <CollaborationModelsNavSection models={collaborationModels} />
-      {collaborationModels.map((model, idx) => (
-        <CollaborationModelSection key={model.id} model={model} reverse={idx % 2 !== 0} />
+      <CollaborationModelsNavSection />
+      {models.items.map((model, idx) => (
+        <CollaborationModelSection key={idx} id={`model-${idx + 1}`} model={model} button={{ text: models.buttonText, path: models.buttonPath }} reverse={idx % 2 !== 0} />
       ))}
 
       <ParallaxDivider heightClassName="h-24 sm:h-32 md:h-40" imageUrl="/images/parallax9.webp" />
 
       {/* Value Proposition + Markets */}
-      <CollaborationTestimonialSection testimonial={collaborationTestimonial} />
+      <CollaborationTestimonialSection />
 
       <ParallaxDivider heightClassName="h-24 sm:h-32 md:h-40" imageUrl="/images/parallax10.webp" />
 
       {/* Process / Steps */}
-      <CollaborationProcessSection steps={collaborationProcessSteps} />
+      <CollaborationProcessSection />
 
       <ParallaxDivider heightClassName="h-24 sm:h-32 md:h-40" imageUrl="/images/parallax1.webp" />
 

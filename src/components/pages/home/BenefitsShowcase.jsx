@@ -4,6 +4,8 @@ import { ShieldCheck, Cog, TrendingUp, DollarSign, Users, Globe } from 'lucide-r
 import { motion } from 'framer-motion';
 import { useScrollAnimation } from '../../../hooks/useScrollAnimation';
 import contentService from '../../../services/contentService';
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/home';
 
 const ICON_MAP = {
   ShieldCheck,
@@ -14,7 +16,8 @@ const ICON_MAP = {
   Globe
 };
 
-const BenefitsShowcase = () => {
+const BenefitsShowcase = ({ preview }) => {
+  const t = useSection(WORDS, 'benefits', preview);
   const titleAnimation = useScrollAnimation({ type: 'slideUp', delay: 0 });
   const cardsAnimation = useScrollAnimation({ type: 'fadeIn', delay: 0.2 });
 
@@ -45,6 +48,8 @@ const BenefitsShowcase = () => {
     fetchBenefits();
   }, []);
 
+  if (t.hidden) return null;
+
   return (
     <section className="py-20 bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -57,13 +62,13 @@ const BenefitsShowcase = () => {
           className="text-center mb-16"
         >
           <div className="inline-flex items-center px-4 py-2 bg-[#004fa2] text-white rounded-full text-sm font-medium mb-6">
-            Why Choose ZyraTech
+            {t.label}
           </div>
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 mb-6">
-            Benefits Of Working With Us
+            {t.title}
           </h2>
           <p className="text-lg sm:text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
-            Drive Forward Your Digital Agenda While Creating Social Impact
+            {t.text}
           </p>
         </motion.div>
 
@@ -106,7 +111,7 @@ const BenefitsShowcase = () => {
             to="/work-with-us"
             className="inline-flex items-center px-8 py-4 bg-[#004fa2] hover:bg-[#003d7a] text-white font-semibold rounded-xl transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1"
           >
-            Learn More
+            {t.buttonText}
             <svg className="ml-2 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
             </svg>

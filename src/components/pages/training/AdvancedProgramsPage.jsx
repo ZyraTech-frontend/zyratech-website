@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import CoursePrice from '../../training/CoursePrice';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import PageLink from '../../common/PageLink';
 import { motion } from 'framer-motion';
 import { Globe, Cpu, Server, Clock, Users, Star, ChevronRight, Target, Award, Network, Rocket, Database } from 'lucide-react';
 import { useScrollAnimation } from '../../../hooks/useScrollAnimation.js';
@@ -13,7 +14,10 @@ import TrainingBreadcrumb from './TrainingBreadcrumb';
 import useSEO from '../../../hooks/useSEO';
 
 import { DataState } from '../../states';
-const AdvancedProgramsPage = () => {
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/programs';
+const AdvancedProgramsPage = ({ preview }) => {
+  const t = useSection(WORDS, 'advanced', preview);
   useSEO({
     title: 'Advanced Training Programs',
     description: 'Master cutting-edge technologies with advanced courses in AI, machine learning, and full-stack development at Zyra Tech Hub.',
@@ -67,23 +71,12 @@ const AdvancedProgramsPage = () => {
     return () => { isMounted = false; };
   }, [reloadKey]);
 
-  const benefits = [
-    {
-      icon: Target,
-      title: 'Expert-Level Mastery',
-      description: 'Become a recognized expert in cutting-edge technologies and methodologies'
-    },
-    {
-      icon: Rocket,
-      title: 'Innovation Leadership',
-      description: 'Lead digital transformation initiatives and drive technological innovation'
-    },
-    {
-      icon: Globe,
-      title: 'Industry Recognition',
-      description: 'Position yourself as a thought leader and technology pioneer'
-    }
+  const LOOKS = [
+    { icon: Target },
+    { icon: Rocket },
+    { icon: Globe },
   ];
+  const benefits = t.items.map((item, i) => ({ ...LOOKS[i % LOOKS.length], ...item }));
 
   const learningFeatures = [
     {
@@ -159,7 +152,7 @@ const AdvancedProgramsPage = () => {
         <div className="absolute inset-0">
           <img 
             decoding="async"
-            src="/images/image3.webp"
+            src={t.imageUrl}
             alt="Advanced programs banner"
             className="h-full w-full object-cover object-center brightness-110"
           />
@@ -182,7 +175,7 @@ const AdvancedProgramsPage = () => {
               style={{ textShadow: '2px 2px 8px rgba(0,0,0,0.5)' }}
               className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold leading-tight mb-4 tracking-tight text-white whitespace-nowrap"
             >
-              Master Cutting-Edge Technologies
+              {t.title}
             </motion.h1>
 
             <motion.p
@@ -192,7 +185,7 @@ const AdvancedProgramsPage = () => {
               style={{ textShadow: '1px 1px 4px rgba(0,0,0,0.5)' }}
               className="text-base md:text-lg lg:text-xl font-normal text-gray-200 mb-8 leading-relaxed max-w-2xl"
             >
-              For seasoned professionals ready to pioneer innovation. Lead technological transformation and become an industry expert.
+              {t.text}
             </motion.p>
 
             <motion.div
@@ -205,17 +198,17 @@ const AdvancedProgramsPage = () => {
                 href="#programs"
                 className="bg-[#004fa2] hover:bg-[#003b7a] text-white px-8 py-3.5 rounded text-base md:text-lg font-medium transition-all duration-300 transform hover:-translate-y-1 inline-flex items-center justify-center shadow-lg gap-2"
               >
-                <span>Explore Advanced Programs</span>
+                <span>{t.buttonText}</span>
                 <ChevronRight className="w-5 h-5" />
               </a>
 
-              <Link
-                to="/training/programs"
+              <PageLink
+                to={t.button2Path}
                 className="bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/30 text-white px-8 py-3.5 rounded text-base md:text-lg font-medium transition-all duration-300 transform hover:-translate-y-1 inline-flex items-center justify-center gap-2"
               >
-                <span>View All Programs</span>
+                <span>{t.button2Text}</span>
                 <ChevronRight className="w-5 h-5" />
-              </Link>
+              </PageLink>
             </motion.div>
           </motion.div>
         </div>
@@ -240,10 +233,10 @@ const AdvancedProgramsPage = () => {
             className="text-center mb-8"
           >
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 mb-4">
-              Advanced Programs
+              {t.listTitle}
             </h2>
             <p className="text-base sm:text-lg text-gray-600 max-w-3xl mx-auto">
-              For seasoned professionals ready to pioneer innovation. Master cutting-edge technologies and lead digital transformation.
+              {t.listText}
             </p>
           </motion.div>
 
@@ -371,10 +364,10 @@ const AdvancedProgramsPage = () => {
             className="text-center mb-8 sm:mb-12"
           >
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 mb-3 sm:mb-4">
-              Why Choose Our Advanced Programs?
+              {t.whyTitle}
             </h2>
             <p className="text-base sm:text-lg text-gray-600 max-w-3xl mx-auto">
-              Designed for industry veterans and technology pioneers. Master cutting-edge concepts and lead digital transformation initiatives.
+              {t.whyText}
             </p>
           </motion.div>
 

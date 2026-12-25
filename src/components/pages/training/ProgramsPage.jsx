@@ -1,13 +1,16 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import PageLink from '../../common/PageLink';
 import { motion } from 'framer-motion';
 import { BookOpen, Award, Rocket, Briefcase, Users, ChevronRight, Check } from 'lucide-react';
 import { useScrollAnimation } from '../../../hooks/useScrollAnimation.js';
 import HrContactSection from '../../common/HrContactSection.jsx'
 import NewsletterHero from '../home/NewsletterHero.jsx';
 import useSEO from '../../../hooks/useSEO';
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/programs';
 
-const ProgramsPage = () => {
+const ProgramsPage = ({ preview }) => {
+  const t = useSection(WORDS, 'all', preview);
   useSEO({
     title: 'All Training Programs',
     description: 'Browse all training categories at Zyra Tech Hub - Basic, Intermediate, Advanced, Internship, and Matured programs for every skill level.',
@@ -20,45 +23,35 @@ const ProgramsPage = () => {
   const programCategories = [
     {
       id: 'basic',
-      title: 'Basic Programs',
-      description: 'Foundational Digital Literacy — Perfect for absolute beginners. Master the Microsoft Office Suite and core computer skills in just 1 month.',
       icon: BookOpen,
       link: '/training/programs/basic',
       color: 'bg-blue-500'
     },
     {
       id: 'intermediate',
-      title: 'Intermediate Programs',
-      description: 'Design & Logic Foundations — Advance your skills in Graphic Design, Python Programming, or Web Design over a 2-month period.',
       icon: Award,
       link: '/training/programs/intermediate',
       color: 'bg-green-500'
     },
     {
       id: 'advanced',
-      title: 'Advanced Programs',
-      description: 'Professional Specialization — For those ready for mastery. Intensive 2-3 month tracks in Full-Stack Development, Mobile Apps, or UI/UX Design.',
       icon: Rocket,
       link: '/training/programs/advanced',
       color: 'bg-purple-500'
     },
     {
       id: 'internship',
-      title: 'Immersive Internship Programme',
-      description: 'Portfolio & Industry Ready — Work on real-world projects and build a portfolio that stands out to global employers.',
       icon: Briefcase,
       link: '/training/programs/internship',
       color: 'bg-[#5c3a21]'
     },
     {
       id: 'matured',
-      title: 'Matured Programme',
-      description: 'Strategic Career Pivot — Designed for working professionals and career changers with flexible, hybrid scheduling.',
       icon: Users,
       link: '/training/programs/matured',
       color: 'bg-indigo-500'
     }
-  ];
+  ].map((group, i) => ({ ...group, title: t.groups[i].title, description: t.groups[i].text }));
 
   return (
     <div className="min-h-screen bg-white">
@@ -68,7 +61,7 @@ const ProgramsPage = () => {
         <div className="absolute inset-0">
           <img 
             decoding="async"
-            src="/images/traingbout.png"
+            src={t.imageUrl}
             alt="Training programs banner"
             className="h-full w-full object-cover object-center brightness-110"
           />
@@ -91,7 +84,7 @@ const ProgramsPage = () => {
               style={{ textShadow: '2px 2px 8px rgba(0,0,0,0.5)' }}
               className="text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold leading-tight mb-4 tracking-tight text-white"
             >
-              Transform Your Career
+              {t.title}
             </motion.h1>
 
             <motion.p
@@ -101,7 +94,7 @@ const ProgramsPage = () => {
               style={{ textShadow: '1px 1px 4px rgba(0,0,0,0.5)' }}
               className="text-base md:text-lg lg:text-xl font-normal text-gray-200 mb-8 leading-relaxed max-w-2xl"
             >
-              Unlock your potential with industry-validated training programs designed to empower you with the skills and experience needed to excel in the technology industry.
+              {t.text}
             </motion.p>
 
             <motion.div
@@ -114,17 +107,17 @@ const ProgramsPage = () => {
                 href="#program-categories"
                 className="bg-[#004fa2] hover:bg-[#003b7a] text-white px-8 py-3.5 rounded text-base md:text-lg font-medium transition-all duration-300 transform hover:-translate-y-1 inline-flex items-center justify-center shadow-lg gap-2"
               >
-                <span>Discover Your Path</span>
+                <span>{t.buttonText}</span>
                 <ChevronRight className="w-5 h-5" />
               </a>
 
-              <Link
-                to="/contact"
+              <PageLink
+                to={t.button2Path}
                 className="bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/30 text-white px-8 py-3.5 rounded text-base md:text-lg font-medium transition-all duration-300 transform hover:-translate-y-1 inline-flex items-center justify-center gap-2"
               >
-                <span>Get Started Today</span>
+                <span>{t.button2Text}</span>
                 <ChevronRight className="w-5 h-5" />
-              </Link>
+              </PageLink>
             </motion.div>
           </motion.div>
         </div>
@@ -142,102 +135,46 @@ const ProgramsPage = () => {
             className="text-center mb-10 sm:mb-16"
           >
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 mb-3 sm:mb-4">
-              Explore Our Programmes In Ghana
+              {t.exploreTitle}
             </h2>
             <p className="text-base sm:text-lg text-gray-600 max-w-3xl mx-auto">
-              Unlock your potential with industry-aligned programs designed to bridge the gap between academic theory and practical technology. At ZyraTech, we provide the skills, mentorship, and real-world experience needed to excel in the global digital economy.
+              {t.exploreText}
             </p>
           </motion.div>
 
           <div className="pt-4 sm:pt-6 grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16 items-start">
             <div className="flex flex-col justify-center">
-              <h3 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 mb-6 sm:mb-8">How to Choose a Programme</h3>
+              <h3 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 mb-6 sm:mb-8">{t.chooseTitle}</h3>
 
               <div className="space-y-4 sm:space-y-6">
-                <div className="flex items-start gap-4">
-                  <div className="mt-1 flex-shrink-0">
-                    <Check className="w-5 h-5 text-[#5c3a21]" />
+                {t.choose.map((item, i) => (
+                  <div key={i} className="flex items-start gap-4">
+                    <div className="mt-1 flex-shrink-0">
+                      <Check className="w-5 h-5 text-[#5c3a21]" />
+                    </div>
+                    <div>
+                      <div className="font-bold text-slate-900">{item.title}</div>
+                      <p className="text-slate-600 leading-relaxed">{item.text}</p>
+                    </div>
                   </div>
-                  <div>
-                    <div className="font-bold text-slate-900">Basic Programs</div>
-                    <p className="text-slate-600 leading-relaxed">New to tech or starting from zero</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-4">
-                  <div className="mt-1 flex-shrink-0">
-                    <Check className="w-5 h-5 text-[#5c3a21]" />
-                  </div>
-                  <div>
-                    <div className="font-bold text-slate-900">Intermediate Programs</div>
-                    <p className="text-slate-600 leading-relaxed">You have fundamentals and want to specialize</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-4">
-                  <div className="mt-1 flex-shrink-0">
-                    <Check className="w-5 h-5 text-[#5c3a21]" />
-                  </div>
-                  <div>
-                    <div className="font-bold text-slate-900">Advanced Programs</div>
-                    <p className="text-slate-600 leading-relaxed">You’re experienced and want expert-level mastery</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-4">
-                  <div className="mt-1 flex-shrink-0">
-                    <Check className="w-5 h-5 text-[#5c3a21]" />
-                  </div>
-                  <div>
-                    <div className="font-bold text-slate-900">Immersive Internship Programme</div>
-                    <p className="text-slate-600 leading-relaxed">You want real projects and a portfolio</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-4">
-                  <div className="mt-1 flex-shrink-0">
-                    <Check className="w-5 h-5 text-[#5c3a21]" />
-                  </div>
-                  <div>
-                    <div className="font-bold text-slate-900">Matured Programme</div>
-                    <p className="text-slate-600 leading-relaxed">Career switchers who need flexible learning</p>
-                  </div>
-                </div>
+                ))}
               </div>
             </div>
 
             <div>
-              <h3 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 mb-6 sm:mb-8">Next Steps</h3>
+              <h3 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 mb-6 sm:mb-8">{t.nextTitle}</h3>
               <ol className="relative border-l-4 border-[#004fa2] pl-6 sm:pl-8 space-y-6 sm:space-y-8">
-                <li className="relative ml-2">
-                  <div className="absolute -left-5 top-1.5 w-6 h-6 rounded-full bg-[#004fa2] flex items-center justify-center text-white font-bold text-base shadow-md">
-                    1
-                  </div>
-                  <div className="ml-4">
-                    <div className="font-bold text-lg text-[#004fa2] mb-1">Choose a category</div>
-                    <div className="text-gray-700 text-base">Pick a category below that matches your experience level.</div>
-                  </div>
-                </li>
-
-                <li className="relative ml-2">
-                  <div className="absolute -left-5 top-1.5 w-6 h-6 rounded-full bg-[#004fa2] flex items-center justify-center text-white font-bold text-base shadow-md">
-                    2
-                  </div>
-                  <div className="ml-4">
-                    <div className="font-bold text-lg text-[#004fa2] mb-1">Explore programmes</div>
-                    <div className="text-gray-700 text-base">Open the category and review the programmes inside it.</div>
-                  </div>
-                </li>
-
-                <li className="relative ml-2">
-                  <div className="absolute -left-5 top-1.5 w-6 h-6 rounded-full bg-[#004fa2] flex items-center justify-center text-white font-bold text-base shadow-md">
-                    3
-                  </div>
-                  <div className="ml-4">
-                    <div className="font-bold text-lg text-[#004fa2] mb-1">Open a programme</div>
-                    <div className="text-gray-700 text-base">View programme details and proceed from there.</div>
-                  </div>
-                </li>
+                {t.steps.map((step, i) => (
+                  <li key={i} className="relative ml-2">
+                    <div className="absolute -left-5 top-1.5 w-6 h-6 rounded-full bg-[#004fa2] flex items-center justify-center text-white font-bold text-base shadow-md">
+                      {i + 1}
+                    </div>
+                    <div className="ml-4">
+                      <div className="font-bold text-lg text-[#004fa2] mb-1">{step.title}</div>
+                      <div className="text-gray-700 text-base">{step.text}</div>
+                    </div>
+                  </li>
+                ))}
               </ol>
             </div>
           </div>
@@ -261,7 +198,7 @@ const ProgramsPage = () => {
                   viewport={{ once: true }}
                   transition={{ duration: 0.4, delay: index * 0.05 }}
                 >
-                  <Link
+                  <PageLink
                     to={category.link}
                     className="flex items-center gap-3 bg-white rounded-lg p-3 hover:shadow-lg transition-all duration-300 group"
                   >
@@ -278,7 +215,7 @@ const ProgramsPage = () => {
 
                     {/* Arrow */}
                     <ChevronRight size={18} className="text-[#004fa2] flex-shrink-0 group-hover:translate-x-1 transition-transform" />
-                  </Link>
+                  </PageLink>
                 </motion.div>
               );
             })}
@@ -315,13 +252,13 @@ const ProgramsPage = () => {
                     </p>
 
                     {/* Button */}
-                    <Link
+                    <PageLink
                       to={category.link}
                       className="inline-flex items-center gap-2 bg-[#004fa2] hover:bg-[#2A2D7C] text-white px-6 py-2 rounded-lg font-medium transition-all duration-300 hover:shadow-lg text-sm"
                     >
                       Explore Programme
                       <ChevronRight size={16} />
-                    </Link>
+                    </PageLink>
                   </motion.div>
                 );
               })}
@@ -356,13 +293,13 @@ const ProgramsPage = () => {
                     </p>
 
                     {/* Button */}
-                    <Link
+                    <PageLink
                       to={category.link}
                       className="inline-flex items-center gap-2 bg-[#004fa2] hover:bg-[#2A2D7C] text-white px-6 py-2 rounded-lg font-medium transition-all duration-300 hover:shadow-lg text-sm"
                     >
                       Explore Programme
                       <ChevronRight size={16} />
-                    </Link>
+                    </PageLink>
                   </motion.div>
                 );
               })}
@@ -373,47 +310,7 @@ const ProgramsPage = () => {
 
       <HrContactSection />
 
-      {/* Newsletter Subscription Section */}
-      <section className="py-12 sm:py-16 bg-gradient-to-br from-[#004fa2] to-[#2A2D7C]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-            className="text-center"
-          >
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white mb-3 sm:mb-4">
-              Subscribe to Our Newsletter
-            </h2>
-            <p className="text-base sm:text-lg text-white/90 mb-6 sm:mb-8 max-w-3xl mx-auto">
-              Stay updated with our latest training programs, industry insights, and exclusive offers. Join our community of tech professionals in Ghana.
-            </p>
-
-            <div className="max-w-md mx-auto">
-              <form className="flex flex-col sm:flex-row gap-4">
-                <input
-                  type="email"
-                  placeholder="Enter your email address"
-                  className="flex-grow px-4 py-3 rounded-lg border border-white/20 focus:outline-none focus:ring-2 focus:ring-white focus:border-transparent text-gray-900 bg-white"
-                  required
-                />
-                <button
-                  type="submit"
-                  className="bg-white hover:bg-gray-100 text-[#004fa2] px-6 py-3 rounded-lg font-semibold transition-all duration-300 hover:shadow-lg transform hover:-translate-y-1"
-                >
-                  Subscribe
-                </button>
-              </form>
-
-              <p className="text-sm text-white/80 mt-4">
-                By subscribing, you agree to our privacy policy. You can unsubscribe at any time.
-              </p>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
+      <NewsletterHero />
     </div>
   );
 };

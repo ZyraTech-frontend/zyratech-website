@@ -1,40 +1,30 @@
 import React, { useState } from 'react';
 import { FileText, MessageSquare, Code, Rocket } from 'lucide-react';
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/projects';
 
-const HowItWorks = () => {
+const HowItWorks = ({ preview }) => {
+  const t = useSection(WORDS, 'steps', preview);
   const [hoveredStep, setHoveredStep] = useState(null);
-  const steps = [
-    {
-      icon: <FileText className="w-5 h-5 md:w-7 md:h-7 lg:w-5 lg:h-5 xl:w-6 xl:h-6" />,
-      title: 'Submit Your Idea',
-      description: 'Fill out our simple form with your project details, requirements, and timeline'
-    },
-    {
-      icon: <MessageSquare className="w-5 h-5 md:w-7 md:h-7 lg:w-5 lg:h-5 xl:w-6 xl:h-6" />,
-      title: 'Get a Quote',
-      description: 'We review your request and provide a detailed quote within 24 hours'
-    },
-    {
-      icon: <Code className="w-5 h-5 md:w-7 md:h-7 lg:w-5 lg:h-5 xl:w-6 xl:h-6" />,
-      title: 'We Build Together',
-      description: 'Collaborate with our team throughout development with regular updates'
-    },
-    {
-      icon: <Rocket className="w-5 h-5 md:w-7 md:h-7 lg:w-5 lg:h-5 xl:w-6 xl:h-6" />,
-      title: 'Launch & Support',
-      description: 'Deploy your project and get ongoing support for a successful launch'
-    }
+  const LOOKS = [
+    { icon: <FileText className="w-5 h-5 md:w-7 md:h-7 lg:w-5 lg:h-5 xl:w-6 xl:h-6" /> },
+    { icon: <MessageSquare className="w-5 h-5 md:w-7 md:h-7 lg:w-5 lg:h-5 xl:w-6 xl:h-6" /> },
+    { icon: <Code className="w-5 h-5 md:w-7 md:h-7 lg:w-5 lg:h-5 xl:w-6 xl:h-6" /> },
+    { icon: <Rocket className="w-5 h-5 md:w-7 md:h-7 lg:w-5 lg:h-5 xl:w-6 xl:h-6" /> },
   ];
+  const steps = t.items.map((item, i) => ({ ...LOOKS[i % LOOKS.length], ...item }));
+
+  if (t.hidden) return null;
 
   return (
     <section className="py-16 bg-[#004fa2]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white mb-4">
-            How It Works
+            {t.title}
           </h2>
           <p className="text-lg text-white/90">
-            Simple, transparent process from idea to launch
+            {t.text}
           </p>
         </div>
 

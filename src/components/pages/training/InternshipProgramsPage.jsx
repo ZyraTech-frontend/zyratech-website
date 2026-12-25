@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import CoursePrice from '../../training/CoursePrice';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import PageLink from '../../common/PageLink';
 import { motion } from 'framer-motion';
 import { Briefcase, Users, Clock, Star, Award, Target, BookOpen, Building, Rocket, Handshake, ChevronRight } from 'lucide-react';
 import { useScrollAnimation } from '../../../hooks/useScrollAnimation.js';
@@ -13,7 +14,10 @@ import TrainingBreadcrumb from './TrainingBreadcrumb';
 import useSEO from '../../../hooks/useSEO';
 
 import { DataState } from '../../states';
-const InternshipProgramsPage = () => {
+import useSection from '../../../content/pageText/useSection';
+import WORDS from '../../../content/pageText/programs';
+const InternshipProgramsPage = ({ preview }) => {
+  const t = useSection(WORDS, 'internship', preview);
   useSEO({
     title: 'Immersive Internship Programmes',
     description: 'Gain real-world experience with hands-on internship programs at Zyra Tech Hub. Build your portfolio while learning from industry professionals.',
@@ -68,28 +72,13 @@ const InternshipProgramsPage = () => {
     return () => { isMounted = false; };
   }, [reloadKey]);
 
-  const benefits = [
-    {
-      icon: Handshake,
-      title: 'Real Projects',
-      description: 'Work on actual client projects and build your portfolio'
-    },
-    {
-      icon: Users,
-      title: 'Expert Mentorship',
-      description: 'One-on-one guidance from industry professionals'
-    },
-    {
-      icon: Award,
-      title: 'Certificate',
-      description: 'Industry-recognized certification upon completion'
-    },
-    {
-      icon: Briefcase,
-      title: 'Job Placement',
-      description: 'Assistance with job placement and career opportunities'
-    }
+  const LOOKS = [
+    { icon: Handshake },
+    { icon: Users },
+    { icon: Award },
+    { icon: Briefcase },
   ];
+  const benefits = t.items.map((item, i) => ({ ...LOOKS[i % LOOKS.length], ...item }));
 
   const learningFeatures = [
     {
@@ -165,7 +154,7 @@ const InternshipProgramsPage = () => {
         <div className="absolute inset-0">
           <img 
             decoding="async"
-            src="/images/image3.webp"
+            src={t.imageUrl}
             alt="Internship programs banner"
             className="h-full w-full object-cover object-center brightness-110"
           />
@@ -188,7 +177,7 @@ const InternshipProgramsPage = () => {
               style={{ textShadow: '2px 2px 8px rgba(0,0,0,0.5)' }}
               className="text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold leading-tight mb-4 tracking-tight text-white"
             >
-              Start Your Career
+              {t.title}
             </motion.h1>
 
             <motion.p
@@ -198,7 +187,7 @@ const InternshipProgramsPage = () => {
               style={{ textShadow: '1px 1px 4px rgba(0,0,0,0.5)' }}
               className="text-base md:text-lg lg:text-xl font-normal text-gray-200 mb-8 leading-relaxed max-w-2xl"
             >
-              Gain real-world experience through hands-on projects. Build your portfolio and launch your tech career with expert mentorship.
+              {t.text}
             </motion.p>
 
             <motion.div
@@ -211,17 +200,17 @@ const InternshipProgramsPage = () => {
                 href="#programs"
                 className="bg-[#004fa2] hover:bg-[#003b7a] text-white px-8 py-3.5 rounded text-base md:text-lg font-medium transition-all duration-300 transform hover:-translate-y-1 inline-flex items-center justify-center shadow-lg gap-2"
               >
-                <span>Explore Internship Programme</span>
+                <span>{t.buttonText}</span>
                 <ChevronRight className="w-5 h-5" />
               </a>
 
-              <Link
-                to="/training/programs"
+              <PageLink
+                to={t.button2Path}
                 className="bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/30 text-white px-8 py-3.5 rounded text-base md:text-lg font-medium transition-all duration-300 transform hover:-translate-y-1 inline-flex items-center justify-center gap-2"
               >
-                <span>View All Programs</span>
+                <span>{t.button2Text}</span>
                 <ChevronRight className="w-5 h-5" />
-              </Link>
+              </PageLink>
             </motion.div>
           </motion.div>
         </div>
@@ -246,10 +235,10 @@ const InternshipProgramsPage = () => {
             className="text-center mb-8"
           >
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 mb-4">
-              Immersive Internship Programme
+              {t.listTitle}
             </h2>
             <p className="text-base sm:text-lg text-gray-600 max-w-3xl mx-auto">
-              Gain real-world experience through hands-on projects. Build your portfolio and launch your tech career with confidence.
+              {t.listText}
             </p>
           </motion.div>
 
@@ -377,10 +366,10 @@ const InternshipProgramsPage = () => {
             className="text-center mb-8 sm:mb-12"
           >
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 mb-3 sm:mb-4">
-              Why Choose Our Internship Programme?
+              {t.whyTitle}
             </h2>
             <p className="text-base sm:text-lg text-gray-600 max-w-3xl mx-auto">
-              Perfect for students and recent graduates. Gain practical experience, build your portfolio, and launch your career with confidence.
+              {t.whyText}
             </p>
           </motion.div>
 
