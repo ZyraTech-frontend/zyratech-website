@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Linkedin, Facebook, Twitter, Mail, Copy } from 'lucide-react';
+import { CalendarX, Linkedin, Facebook, Twitter, Mail, Copy } from 'lucide-react';
 import DetailPageSkeleton from '../../common/skeletons/DetailPageSkeleton';
 import jobsService from '../../../services/jobsService';
+import { formatCourseDate } from '../../../utils/courseSchedule';
 
 import { DelayedSkeleton, ErrorState } from '../../states';
 const JobDetail = () => {
@@ -97,16 +98,31 @@ const JobDetail = () => {
             <h2 className="text-lg sm:text-xl font-bold">{job.title}</h2>
             <p className="text-gray-300 text-xs sm:text-sm">Remote / Hybrid / On-site • {job.type}</p>
           </div>
-          <button 
-            onClick={() => navigate(`/jobs/${id}/apply`)}
-            className="bg-white text-[#004fa2] px-4 sm:px-8 py-2 rounded hover:bg-gray-100 font-medium text-sm border border-white self-start sm:self-auto"
-          >
-            I'm interested
-          </button>
+          {job.isExpired ? (
+            <span className="border border-white/50 px-4 sm:px-8 py-2 rounded font-medium text-sm self-start sm:self-auto">Applications closed</span>
+          ) : (
+            <button 
+              onClick={() => navigate(`/jobs/${id}/apply`)}
+              className="bg-white text-[#004fa2] px-4 sm:px-8 py-2 rounded hover:bg-gray-100 font-medium text-sm border border-white self-start sm:self-auto"
+            >
+              I'm interested
+            </button>
+          )}
         </div>
       </div>
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+        {/* C-106: late visitors, and anyone sent back from the application form, see why */}
+        {job.isExpired && (
+          <div role="status" className="mb-8 flex flex-col sm:flex-row sm:items-center gap-4 rounded-xl border border-amber-200 bg-amber-50 p-5">
+            <CalendarX className="w-6 h-6 shrink-0 text-amber-700" aria-hidden="true" />
+            <div className="flex-1">
+              <p className="font-semibold text-gray-900">Applications for this job are closed</p>
+              <p className="text-sm text-gray-700 mt-0.5">The deadline was {formatCourseDate(job.applicationDeadline)}.</p>
+            </div>
+            <button onClick={() => navigate('/jobs')} className="self-start sm:self-auto bg-[#004fa2] text-white px-5 py-2.5 rounded hover:bg-[#003d7a] font-medium text-sm transition-colors">See open jobs</button>
+          </div>
+        )}
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 lg:gap-8">
           {/* Main Content - Full width on mobile, 3 columns on desktop */}
           <div className="lg:col-span-3 space-y-6 sm:space-y-8">
@@ -212,6 +228,12 @@ const JobDetail = () => {
                   <span className="text-gray-600">Work Arrangement:</span>
                   <p className="font-medium text-gray-900">Remote / Hybrid / On-site</p>
                 </div>
+                {job.applicationDeadline && (
+                  <div>
+                    <span className="text-gray-600">Application deadline:</span>
+                    <p className="font-medium text-gray-900">{formatCourseDate(job.applicationDeadline)}</p>
+                  </div>
+                )}
                 {job.salary && (
                   <div className="pt-1.5 sm:pt-2 border-t border-[#004fa2]/10">
                     <span className="text-gray-600">Salary Range:</span>

@@ -259,6 +259,7 @@ Generated 2026-12-13. Type ending `?` = optional. Attributes shortened.
 | `benefits` | `String[]` |  |
 | `salary` | `String?` |  |
 | `status` | `JobStatus` | @default(draft) |
+| `applicationDeadline` | `DateTime?` | // C-106: last day to apply; closed from the next day. Empty = no deadline. The API also returns `isExpired` |
 | `createdAt` | `DateTime` | @default(now()) |
 | `updatedAt` | `DateTime` | @updatedAt |
 | `applications` | `JobApplication[]` |  |

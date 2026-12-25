@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MapPin, DollarSign } from 'lucide-react';
+import { CalendarClock, MapPin, DollarSign } from 'lucide-react';
+import { formatCourseDate } from '../../../utils/courseSchedule';
 
 const JobCard = ({ job }) => {
   const navigate = useNavigate();
@@ -12,6 +13,13 @@ const JobCard = ({ job }) => {
           <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-2 sm:mb-3">{job.title}</h3>
           <p className="text-gray-700 text-sm sm:text-base leading-relaxed line-clamp-3 mb-3 lg:mb-0">{job.description}</p>
           
+          {job.applicationDeadline && (
+            <p className="mt-2 mb-3 lg:mb-0 flex items-center gap-2 text-sm text-gray-600">
+              <CalendarClock className="w-4 h-4 text-[#004fa2]" aria-hidden="true" />
+              <span>Apply by <span className="font-semibold text-gray-900">{formatCourseDate(job.applicationDeadline)}</span></span>
+            </p>
+          )}
+
           {/* Salary Display */}
           {(job.salaryMin || job.salaryMax) && (
             <div className="flex items-center gap-2 text-[#004fa2] font-semibold mb-4 lg:mb-0">

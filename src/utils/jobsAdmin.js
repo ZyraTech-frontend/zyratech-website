@@ -26,6 +26,8 @@ export const normalizeJob = (job = {}) => ({
   responsibilities: job.responsibilities || [],
   benefits: job.benefits || job.perks || [],
   status: job.status || 'draft',
+  // What people see: an open job whose deadline has passed takes no applications (C-106)
+  shownStatus: job.status === 'active' && job.isExpired ? 'expired' : job.status || 'draft',
 });
 
 /** Applications from GET /admin/job-applications (one job) with the job attached. */

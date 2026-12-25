@@ -6,7 +6,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import {
-  Briefcase, Building2, CheckCircle2, Edit3, ExternalLink, EyeOff, Gift, Globe, Hash, ListChecks, MapPin, SearchX, Target,
+  Briefcase, Building2, CalendarClock, CheckCircle2, Edit3, ExternalLink, EyeOff, Gift, Globe, Hash, ListChecks, MapPin, SearchX, Target,
   Users, Wallet,
 } from 'lucide-react';
 import { addNotification } from '../../../store/slices/uiSlice';
@@ -20,6 +20,7 @@ import { Avatar, BackLink, Button, CopyChip, Field, PageHeader, Pill } from '../
 import { APP_STATUS, JOB_STATUS } from '../../../components/admin/jobs/jobsConfig';
 import { appStats, jobLevelLabel, normalizeApplication, normalizeJob } from '../../../utils/jobsAdmin';
 import { timeAgo } from '../../../utils/activityLogView';
+import { formatCourseDate } from '../../../utils/courseSchedule';
 
 const List = ({ items, icon: Icon }) => (
   <ul className="space-y-2.5">
@@ -70,10 +71,10 @@ const JobDetailsPage = () => {
     const next = job.status === 'active' ? 'draft' : 'active';
     try {
       await jobsService.updateJob(job.id, { status: next });
-      setJob((prev) => ({ ...prev, status: next }));
+      setJob((prev) => normalizeJob({ ...prev, status: next }));
       dispatch(addNotification({ type: 'success', message: next === 'active' ? 'The job is open on the website' : 'The job moved to drafts' }));
-    } catch {
-      dispatch(addNotification({ type: 'error', message: "Couldn't update the job. Please try again." }));
+    } catch (err) {
+      dispatch(addNotification({ type: 'error', message: err?.response?.data?.error?.message || "Couldn't update the job. Please try again." }));
     }
   };
 
@@ -103,7 +104,7 @@ const JobDetailsPage = () => {
     <AdminLayout>
       <PageHeader
         back={back}
-        eyebrow={<><Pill config={JOB_STATUS[job.status] || JOB_STATUS.draft} /><span className="text-sm text-gray-400">{job.typeLabel}</span></>}
+        eyebrow={<><Pill config={JOB_STATUS[job.shownStatus] || JOB_STATUS.draft} /><span className="text-sm text-gray-400">{job.typeLabel}</span></>}
         title={job.title}
         subtitle={[job.locations.join(', '), job.department, job.createdAt && `posted ${/^(Just|Yesterday)/.test(timeAgo(job.createdAt)) ? timeAgo(job.createdAt).toLowerCase() : timeAgo(job.createdAt)}`].filter(Boolean).join(' · ')}
         actions={(
@@ -178,6 +179,9 @@ const JobDetailsPage = () => {
             <Field icon={MapPin} label="Location">{job.locations.join(', ') || 'Not set'}</Field>
             {job.department && <Field icon={Building2} label="Team">{job.department}</Field>}
             {job.salary && <Field icon={Wallet} label="Pay">{job.salary}</Field>}
+            <Field icon={CalendarClock} label="Application deadline">
+              {job.applicationDeadline ? `${formatCourseDate(job.applicationDeadline)}${job.isExpired ? ' (passed)' : ''}` : 'No deadline'}
+            </Field>
             <Field icon={Hash} label="Job ID"><CopyChip value={job.id} label="Copy job ID" /></Field>
           </Card>
         </div>

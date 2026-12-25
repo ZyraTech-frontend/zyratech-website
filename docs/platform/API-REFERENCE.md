@@ -125,9 +125,9 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | GET | `/jobs` | Public | `listPublicJobs` |
 | GET | `/jobs/:id` | Public | `getJob` |
 | POST | `/jobs/applications` | Public | `submitApplication` |
-| GET | `/admin/jobs` | Admin · `jobs` | `listAdminJobs` |
+| GET | `/admin/jobs` | Admin · `jobs` · `?status=open` = active and before the deadline (C-106) | `listAdminJobs` |
 | GET | `/admin/jobs/:jobId/applications` | Admin · `job_applications` | `listJobApplications` |
-| POST | `/admin/jobs` | Admin · `jobs` | `createJob` |
+| POST | `/admin/jobs` | Admin · `jobs` · body may include `applicationDeadline` (YYYY-MM-DD, C-106) | `createJob` |
 | PATCH | `/admin/jobs/:id` | Admin · `jobs` | `updateJob` |
 | PUT | `/admin/jobs/:id` | Admin · `jobs` | `updateJob` |
 | DELETE | `/admin/jobs/:id` | Admin · `jobs` | `deleteJob` |

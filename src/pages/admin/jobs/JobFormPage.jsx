@@ -11,6 +11,7 @@ import { useDispatch } from 'react-redux';
 import { openConfirmDialog } from '../../../store/slices/uiSlice';
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import jobsService from '../../../services/jobsService';
+import { formatCourseDate } from '../../../utils/courseSchedule';
 import {
     ChevronLeft,
     ChevronRight,
@@ -87,6 +88,7 @@ const JobFormPage = () => {
         description: '',
         department: 'Engineering',
         level: 'Junior',
+        applicationDeadline: '', // C-106: YYYY-MM-DD, empty = no deadline
 
         // Salary Range
         salaryMin: '',
@@ -118,6 +120,9 @@ const JobFormPage = () => {
                         setFormData({
                             title: job.title || '',
                             type: job.type || 'Full-time',
+                            department: job.department || '',
+                            level: job.level || 'Junior',
+                            applicationDeadline: job.applicationDeadline || '',
                             description: job.description || '',
                             jobDescription: job.jobDescription || '',
                             companyDescription: job.companyDescription || '',
@@ -169,6 +174,7 @@ const JobFormPage = () => {
                 department: formData.department || 'Engineering',
                 level: formData.level || 'Junior',
                 location: formData.locationsText.split(',')[0]?.trim() || 'Remote',
+                applicationDeadline: formData.applicationDeadline || null,
             };
         } else if (stepKey === 'details') {
             stepData = {
@@ -237,6 +243,10 @@ const JobFormPage = () => {
                 setCurrentStep(prev => Math.min(prev + 1, STEPS.length - 1));
             } catch (error) {
                 console.error('Failed to save step before proceeding:', error);
+                if (error?.response?.data?.error?.code === 'INVALID_DEADLINE') {
+                    setErrors({ applicationDeadline: error.response.data.error.message });
+                    return;
+                }
                 dispatch(openConfirmDialog({
                     title: 'Save Error',
                     message: 'Failed to save your changes. Please try again.',
@@ -279,6 +289,7 @@ const JobFormPage = () => {
                     department: formData.department || 'Engineering',
                     level: formData.level || 'Junior',
                     location: formData.locationsText.split(',')[0]?.trim() || 'Remote',
+                    applicationDeadline: formData.applicationDeadline || null,
                     requirements: formData.qualificationsText.split('\n').map(q => q.trim()).filter(Boolean),
                     responsibilities: formData.responsibilitiesText.split('\n').map(r => r.trim()).filter(Boolean),
                     benefits: formData.perksText.split('\n').map(p => p.trim()).filter(Boolean),
@@ -289,9 +300,8 @@ const JobFormPage = () => {
                 };
                 const response = await jobsService.createJob(jobData);
                 setJobId(response.id);
-            } else {
-                // Job exists, make final PATCH to set status to active
-                console.log(`📝 Final submission: Publishing job ${jobId}`);
+            } else if (!isEditing) {
+                // Every step is already saved. A new job stays a draft; an edited one keeps its status.
                 await jobsService.updateJob(jobId, { status: 'draft' });
             }
 
@@ -431,6 +441,23 @@ const JobFormPage = () => {
                                     className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] transition-all"
                                 />
                             </div>
+                        </div>
+
+                        <div className="md:w-1/2 md:pr-3">
+                            <label htmlFor="job-deadline" className="block text-sm font-medium text-gray-700 mb-2">Application deadline (optional)</label>
+                            <input
+                                id="job-deadline"
+                                type="date"
+                                name="applicationDeadline"
+                                value={formData.applicationDeadline}
+                                onChange={handleInputChange}
+                                aria-invalid={!!errors.applicationDeadline}
+                                aria-describedby="job-deadline-help"
+                                className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] transition-all ${errors.applicationDeadline ? 'border-red-300 bg-red-50' : 'border-gray-200'}`}
+                            />
+                            <p id="job-deadline-help" className={`text-xs mt-2 ${errors.applicationDeadline ? 'text-red-600' : 'text-gray-500'}`}>
+                                {errors.applicationDeadline || 'People can apply until the end of this day. Leave it empty for no deadline.'}
+                            </p>
                         </div>
 
                         <div>
@@ -588,6 +615,10 @@ const JobFormPage = () => {
                                 <div>
                                     <p className="text-xs text-gray-500 mb-1">Job Type</p>
                                     <p className="font-semibold text-gray-900">{formData.type || '-'}</p>
+                                </div>
+                                <div>
+                                    <p className="text-xs text-gray-500 mb-1">Application deadline</p>
+                                    <p className="font-semibold text-gray-900">{formData.applicationDeadline ? formatCourseDate(formData.applicationDeadline) : 'No deadline'}</p>
                                 </div>
                             </div>
 
