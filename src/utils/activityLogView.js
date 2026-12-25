@@ -54,6 +54,9 @@ export const changeRows = (changes) => {
     }));
 };
 
+/** Who the line is about: a failed sign-in to no known account has nobody. ("System" is the name the service gives such lines.) */
+export const nameOf = (log) => (log?.type === 'login_failed' && !log.user?.email ? 'Unknown' : log?.user?.name || 'System');
+
 /** Plain words for the place: "Accra, Greater Accra, Ghana" or null. */
 export const placeOf = (log) => [log?.city, log?.region, log?.country].filter(Boolean).join(', ') || null;
 

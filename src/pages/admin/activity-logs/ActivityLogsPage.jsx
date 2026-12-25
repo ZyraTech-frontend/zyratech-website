@@ -1,10 +1,10 @@
 /**
  * Activity logs (admin) - C-073 redesign in the dashboard style: a timeline grouped by day.
- * Shows the newest 100 events from GET /admin/logs.
+ * The API pages, filters and searches the whole history (C-122).
  * Five states: loading (delayed skeleton), empty, error (Try again), populated, offline (global banner).
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronRight, Download, Globe, MapPin, RefreshCw } from 'lucide-react';
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import activityLogService from '../../../services/activityLogService';
@@ -13,7 +13,7 @@ import {
   Avatar, Button, PageHeader, Pager, SearchInput, Select, StatRow, Tabs, Toolbar,
 } from '../../../components/admin/ui/AdminKit';
 import { CATEGORIES, TONES, typeOf } from '../../../components/admin/activity/activityConfig';
-import { groupByDay, placeOf, timeAgo } from '../../../utils/activityLogView';
+import { groupByDay, nameOf, placeOf, timeAgo } from '../../../utils/activityLogView';
 
 const PER_PAGE = 25;
 const RANGES = { all: 'Any time', today: 'Today', week: 'Last 7 days', month: 'Last 30 days' };
@@ -27,80 +27,97 @@ const since = (range) => {
 };
 
 const ActivityLogsPage = () => {
-  const [logs, setLogs] = useState([]);
+  // Filters live in the web address, so Back from an entry returns to the same place
+  const [params, setParams] = useSearchParams();
+  const category = params.get('area') || 'all';
+  const range = RANGES[params.get('time')] ? params.get('time') : 'all';
+  const problemsOnly = params.get('problems') === 'yes';
+  const query = params.get('q') || '';
+  const page = Math.max(1, parseInt(params.get('page'), 10) || 1);
+
+  const [search, setSearch] = useState(query);
+  const [result, setResult] = useState({ logs: [], total: 0 });
+  const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('all');
-  const [range, setRange] = useState('all');
-  const [problemsOnly, setProblemsOnly] = useState(false);
-  const [page, setPage] = useState(1);
+  const [exporting, setExporting] = useState(false);
+  const [exportFailed, setExportFailed] = useState(false);
+  const request = useRef(0);
+  const topRef = useRef(null);
+
+  /** Changes filters; any change but the page itself goes back to page 1. */
+  const change = useCallback((values) => {
+    setParams((now) => {
+      const next = new URLSearchParams(now);
+      next.delete('page');
+      Object.entries(values).forEach(([k, v]) => (v ? next.set(k, v) : next.delete(k)));
+      return next;
+    }, { replace: true });
+  }, [setParams]);
+
+  const filters = useMemo(() => ({
+    area: category === 'all' ? undefined : category,
+    search: query || undefined,
+    problems: problemsOnly || undefined,
+    from: since(range)?.toISOString(),
+  }), [category, query, problemsOnly, range]);
 
   const load = useCallback(async () => {
+    const mine = ++request.current;
     setLoading(true);
     setError(null);
-    try {
-      const { logs: rows, error: apiError } = await activityLogService.getLogs({ limit: 100 });
-      if (apiError) setError(apiError);
-      setLogs([...(rows || [])].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)));
-    } catch (err) {
-      setError(err);
-      setLogs([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    activityLogService.getSummary().then((s) => mine === request.current && setStats(s)).catch(() => {});
+    const { logs, pagination, error: apiError } = await activityLogService.getLogs({ ...filters, page, limit: PER_PAGE });
+    if (mine !== request.current) return; // a newer search has started
+    setError(apiError || null);
+    setResult({ logs: logs || [], total: pagination?.total || 0 });
+    setLoading(false);
+  }, [filters, page]);
 
   useEffect(() => { load(); }, [load]);
 
-  const stats = useMemo(() => {
-    const today = since('today');
-    return {
-      total: logs.length,
-      today: logs.filter((l) => new Date(l.timestamp) >= today).length,
-      signIns: logs.filter((l) => l.type === 'login').length,
-      problems: logs.filter((l) => l.severity === 'error' || l.type === 'login_failed').length,
-      people: new Set(logs.map((l) => l.user?.id).filter(Boolean)).size,
-    };
-  }, [logs]);
+  // Search when the typing pauses
+  useEffect(() => {
+    if (search.trim() === query) return undefined;
+    const timer = setTimeout(() => change({ q: search.trim() }), 400);
+    return () => clearTimeout(timer);
+  }, [search, query, change]);
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const from = since(range);
-    return logs
-      .filter((l) => category === 'all' || typeOf(l).category === category)
-      .filter((l) => !from || new Date(l.timestamp) >= from)
-      .filter((l) => !problemsOnly || l.severity === 'error' || l.severity === 'warning' || l.type === 'login_failed')
-      .filter((l) => !q || [l.id, l.description, l.user?.name, l.user?.email, l.ipAddress, placeOf(l), l.isp].some((v) => String(v || '').toLowerCase().includes(q)));
-  }, [logs, search, category, range, problemsOnly]);
+  // A page past the end (an old link, or a filter that now matches less)
+  const lastPage = Math.max(1, Math.ceil(result.total / PER_PAGE));
+  useEffect(() => { if (!loading && !error && page > lastPage) change({ page: lastPage > 1 ? String(lastPage) : '' }); }, [loading, error, page, lastPage, change]);
 
-  const pages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
-  const current = Math.min(page, pages);
-  const rows = filtered.slice((current - 1) * PER_PAGE, current * PER_PAGE);
+  const rows = result.logs;
   const groups = groupByDay(rows);
-  const filtersOn = search || category !== 'all' || range !== 'all' || problemsOnly;
-  const reset = () => { setSearch(''); setCategory('all'); setRange('all'); setProblemsOnly(false); setPage(1); };
+  const filtersOn = !!(query || category !== 'all' || range !== 'all' || problemsOnly);
+  const reset = () => { setSearch(''); setParams({}, { replace: true }); };
+  const exportRows = async () => {
+    setExporting(true);
+    setExportFailed(!(await activityLogService.exportLogs(filters)));
+    setExporting(false);
+  };
 
   return (
     <AdminLayout>
       <PageHeader
         title="Activity logs"
-        subtitle="Who did what in the admin, newest first. Shows the latest 100 events."
+        subtitle="Everything done in the admin, newest first."
         actions={(
           <>
             <Button icon={RefreshCw} onClick={load} loading={loading}>Refresh</Button>
-            <Button icon={Download} onClick={() => activityLogService.exportLogs()} disabled={!logs.length}>Export</Button>
+            <Button icon={Download} onClick={exportRows} loading={exporting} disabled={!rows.length} title="Saves the newest 1,000 that match your filters">Export</Button>
           </>
         )}
       />
 
       <div className="max-w-[1480px] space-y-5 pb-8">
-        {!loading && logs.length > 0 && (
+        {exportFailed && <p role="alert" className="rounded-2xl bg-red-50 px-5 py-3 text-sm text-red-700">The file could not be made. Please try again.</p>}
+        {stats?.total > 0 && (
           <StatRow items={[
             { label: 'Events', value: stats.total, sub: `${stats.people} people` },
-            { label: 'Today', value: stats.today, sub: 'Since midnight', onClick: () => { setRange(range === 'today' ? 'all' : 'today'); setPage(1); }, active: range === 'today' },
-            { label: 'Sign-ins', value: stats.signIns, onClick: () => { setCategory(category === 'auth' ? 'all' : 'auth'); setPage(1); }, active: category === 'auth' },
-            { label: 'Problems', value: stats.problems, sub: stats.problems ? 'Errors and failed sign-ins' : 'Nothing went wrong', onClick: () => { setProblemsOnly(!problemsOnly); setPage(1); }, active: problemsOnly },
+            { label: 'Today', value: stats.today, sub: 'Since midnight', onClick: () => change({ time: range === 'today' ? '' : 'today' }), active: range === 'today' },
+            { label: 'Sign-ins', value: stats.signIns, sub: 'Since records began', onClick: () => change({ area: category === 'auth' ? '' : 'auth' }), active: category === 'auth' },
+            { label: 'Problems', value: stats.problems, sub: stats.problems ? 'Errors and failed sign-ins' : 'Nothing went wrong', onClick: () => change({ problems: problemsOnly ? '' : 'yes' }), active: problemsOnly },
           ]} />
         )}
 
@@ -108,27 +125,27 @@ const ActivityLogsPage = () => {
           <Tabs
             label="Filter by area"
             value={category}
-            onChange={(v) => { setCategory(v); setPage(1); }}
-            items={[{ value: 'all', label: 'All' }, ...['auth', 'content', 'users', 'payments'].map((k) => ({ value: k, label: CATEGORIES[k] }))]}
+            onChange={(v) => change({ area: v === 'all' ? '' : v })}
+            items={[{ value: 'all', label: 'All' }, ...['auth', 'content', 'users', 'payments'].map((k) => ({ value: k, label: k === 'content' ? 'Content and settings' : CATEGORIES[k] }))]}
           />
           <div className="flex flex-1 flex-wrap items-center gap-2 xl:justify-end">
-            <SearchInput value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder="Search person, action, IP…" />
-            <Select label="Time" value={range} onChange={(v) => { setRange(v); setPage(1); }} options={Object.entries(RANGES).map(([value, label]) => ({ value, label }))} />
+            <SearchInput value={search} onChange={setSearch} placeholder="Search person, place, network, IP…" />
+            <Select label="Time" value={range} onChange={(v) => change({ time: v === 'all' ? '' : v })} options={Object.entries(RANGES).map(([value, label]) => ({ value, label }))} />
             {filtersOn && <Button variant="ghost" onClick={reset} className="px-3">Clear</Button>}
           </div>
         </Toolbar>
 
         <DataState
           loading={loading}
-          error={logs.length === 0 ? error : null}
+          error={error}
           isEmpty={rows.length === 0}
           onRetry={load}
           skeleton={<SkeletonList />}
-          empty={logs.length > 0
+          empty={filtersOn
             ? { message: 'No events match these filters.', actionLabel: 'Clear filters', onAction: reset }
             : { message: 'No activity has been recorded yet.' }}
         >
-          <section className="bg-white rounded-3xl shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-2 sm:p-3">
+          <section ref={topRef} aria-busy={loading} className="bg-white rounded-3xl shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-2 sm:p-3">
             {groups.map((g) => (
               <div key={g.label}>
                 <h2 className="px-3 pt-4 pb-2 text-xs font-medium text-gray-400">{g.label}</h2>
@@ -141,6 +158,7 @@ const ActivityLogsPage = () => {
                       <li key={log.id}>
                         <Link
                           to={`/admin/activity-logs/${log.id}`}
+                          state={{ from: `/admin/activity-logs?${params}` }}
                           className="group flex items-center gap-3 sm:gap-4 rounded-2xl px-3 py-3 hover:bg-gray-50 outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/30"
                         >
                           <span className={`w-10 h-10 shrink-0 rounded-full flex items-center justify-center ${TONES[bad ? 'red' : t.tone]}`}>
@@ -155,8 +173,8 @@ const ActivityLogsPage = () => {
                             </span>
                           </span>
                           <span className="hidden md:flex items-center gap-2 min-w-0 max-w-[200px]">
-                            <Avatar name={log.user?.name} src={log.user?.avatar} size="sm" />
-                            <span className="truncate text-sm text-gray-600">{log.user?.name || 'System'}</span>
+                            <Avatar name={nameOf(log)} src={log.user?.avatar} size="sm" />
+                            <span className="truncate text-sm text-gray-600">{nameOf(log)}</span>
                           </span>
                           <span className="w-24 shrink-0 text-right text-xs text-gray-400 tabular-nums" title={new Date(log.timestamp).toLocaleString('en-GB')}>
                             {timeAgo(log.timestamp)}
@@ -170,7 +188,7 @@ const ActivityLogsPage = () => {
               </div>
             ))}
             <div className="border-t border-gray-100 mt-2 px-3 pt-4 pb-2">
-              <Pager page={current} total={filtered.length} perPage={PER_PAGE} onPage={setPage} />
+              <Pager page={Math.min(page, lastPage)} total={result.total} perPage={PER_PAGE} onPage={(n) => { change({ page: n > 1 ? String(n) : '' }); topRef.current?.scrollIntoView?.({ block: 'start' }); }} />
             </div>
           </section>
         </DataState>

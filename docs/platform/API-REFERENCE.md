@@ -364,7 +364,9 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 
 | Method | Path | Access | Handler |
 | --- | --- | --- | --- |
-| GET | `/admin/logs` | Super admin | `listLogs` |
+| GET | `/admin/logs` | Super admin · `page`, `limit` (max 100), `area` (auth, users, payments, content), `search`, `problems=true`, `from`, `to` (C-122) | `listLogs` |
+| GET | `/admin/logs/summary` | Super admin · totals; `dayStart` (C-122) | `getSummary` |
+| GET | `/admin/logs/:logId` | Super admin (C-122) | `getLog` |
 | GET | `/admin/logs/record/:entity/:entityId` | Super admin | `getRecordHistory` |
 
 ## Webhooks & tracking

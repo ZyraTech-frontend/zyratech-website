@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 const state = vi.hoisted(() => ({ log: null }));
 vi.mock('../../../components/admin/layout/AdminLayout', () => ({ default: ({ children }) => <div>{children}</div> }));
-vi.mock('../../../services/activityLogService', () => ({ default: { getLogs: async () => ({ logs: [state.log] }) } }));
+vi.mock('../../../services/activityLogService', () => ({ default: { getLog: async () => state.log } }));
 import ActivityLogDetailPage from './ActivityLogDetailPage';
 
 const show = async (extra) => {

@@ -31,7 +31,7 @@ const transformLog = (backendLog) => {
     return {
         id: backendLog.id,
         type: mapActionToType(backendLog.action),
-        severity: backendLog.status === 'error' ? 'error' : getSeverityFromAction(backendLog.action),
+        severity: ['error', 'failure'].includes(backendLog.status) ? 'error' : getSeverityFromAction(backendLog.action),
         user: {
             id: backendLog.userId || 'SYSTEM',
             name: backendLog.user?.name || 'System',
@@ -91,6 +91,13 @@ const mapActionToType = (action) => {
         'LOGOUT': 'logout',
         'LOGIN_FAILED': 'login_failed',
         'CHANGE_PASSWORD': 'password_reset',
+        'RESET_PASSWORD': 'password_reset',
+        'CREATE_ADMIN': 'user_created',
+        'UPDATE_ADMIN': 'user_updated',
+        'CHANGE_ADMIN_EMAIL': 'user_updated',
+        'ACTIVATE_ADMIN': 'user_created',
+        'DEACTIVATE_ADMIN': 'user_deleted',
+        'DELETE_ADMIN': 'user_deleted',
         'UPDATE_USER': 'user_updated',
         'ACTIVATE_USER': 'user_created',
         'DEACTIVATE_USER': 'user_deleted',
@@ -107,6 +114,8 @@ const mapActionToType = (action) => {
     };
     if (mapping[action]) return mapping[action];
     // Actions written by the automatic activity trail (e.g. CREATE_GALLERY_ALBUM)
+    if (/^REFUND_/.test(action)) return 'refund_processed';
+    if (/^PUBLISH_/.test(action)) return 'content_published';
     if (/^CREATE_/.test(action)) return 'content_created';
     if (/^UPDATE_/.test(action)) return 'content_updated';
     if (/^DELETE_/.test(action)) return 'content_deleted';
@@ -129,7 +138,11 @@ const getSeverityFromAction = (action) => {
 const PLAIN_ACTIONS = {
     LOGIN: 'signed in',
     LOGOUT: 'signed out',
-    LOGIN_FAILED: 'failed to sign in',
+    CREATE_ADMIN: 'added an administrator',
+    UPDATE_ADMIN: "edited an administrator's details",
+    ACTIVATE_ADMIN: 'reactivated an administrator',
+    DEACTIVATE_ADMIN: 'deactivated an administrator',
+    DELETE_ADMIN: 'deleted an administrator',
     CHANGE_PASSWORD: 'changed their password',
     UPDATE_PERMISSIONS: "changed an administrator's access",
     RESET_2FA: "reset an administrator's two-factor sign-in",
@@ -142,12 +155,14 @@ const PLAIN_ACTIONS = {
 };
 
 const generateDescription = (log) => {
+    // The person named is whose account it was, not who tried
+    if (log.action === 'LOGIN_FAILED') return log.user?.name ? `Failed sign-in to ${log.user.name}'s account` : 'Failed sign-in with an unknown email';
     const user = log.user?.name || 'System';
     if (PLAIN_ACTIONS[log.action]) return `${user} ${PLAIN_ACTIONS[log.action]}`;
     const entity = (log.entity || '').replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
-    const verbs = { CREATE: 'created', UPDATE: 'edited', DELETE: 'deleted' };
+    const verbs = { CREATE: 'created', UPDATE: 'edited', DELETE: 'deleted', REFUND: 'refunded', APPROVE: 'approved', REJECT: 'rejected', PUBLISH: 'published', UNPUBLISH: 'unpublished', ASSIGN: 'assigned', SEND: 'sent', REPLY: 'replied to' };
     const verb = verbs[String(log.action).split('_')[0]];
-    if (verb && entity) return `${user} ${verb} a ${entity}`;
+    if (verb && entity) return `${user} ${verb} ${/^[aeio]/.test(entity) ? 'an' : 'a'} ${entity}`;
 
     const action = log.action.toLowerCase().replace(/_/g, ' ');
     return `${user} performed ${action} on ${log.entity || ''}`.trim();
@@ -168,7 +183,10 @@ const activityLogService = {
                 ...(params.entity && { entity: params.entity }),
                 ...(params.userId && { userId: params.userId }),
                 ...(params.from && { from: params.from }),
-                ...(params.to && { to: params.to })
+                ...(params.to && { to: params.to }),
+                ...(params.area && { area: params.area }),
+                ...(params.search && { search: params.search }),
+                ...(params.problems && { problems: 'true' })
             };
             
             console.log('[activityLogService] Fetching logs from API:', queryParams);
@@ -203,6 +221,25 @@ const activityLogService = {
         const api = createApiClient();
         const response = await api.get(`/record/${encodeURIComponent(entity)}/${encodeURIComponent(entityId)}`);
         return response.data?.data || { created: null, lastEdited: null, entries: [] };
+    },
+
+    /** One entry, however old; null when it doesn't exist. Throws on other failures. */
+    getLog: async (id) => {
+        try {
+            const response = await createApiClient().get(`/${encodeURIComponent(id)}`);
+            return transformLog(response.data.data);
+        } catch (error) {
+            if (error.response?.status === 404) return null;
+            throw error;
+        }
+    },
+
+    /** Totals over the whole history: { total, today, signIns, problems, people }. Throws on failure. */
+    getSummary: async () => {
+        const dayStart = new Date();
+        dayStart.setHours(0, 0, 0, 0);
+        const response = await createApiClient().get('/summary', { params: { dayStart: dayStart.toISOString() } });
+        return response.data.data;
     },
 
     getStats: async () => {
@@ -242,9 +279,16 @@ const activityLogService = {
         }
     },
 
-    exportLogs: async () => {
+    /** Saves the newest 1,000 entries that match the filters as a file. */
+    exportLogs: async (filters = {}) => {
         try {
-            const { logs } = await activityLogService.getLogs({ limit: 100 });
+            const logs = [];
+            for (let page = 1; page <= 10; page += 1) {
+                const result = await activityLogService.getLogs({ ...filters, page, limit: 100 });
+                if (result.error) throw new Error(result.error);
+                logs.push(...result.logs);
+                if (logs.length >= result.pagination.total || !result.logs.length) break;
+            }
             const blob = new Blob([JSON.stringify(logs, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -254,8 +298,10 @@ const activityLogService = {
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
+            return true;
         } catch (error) {
-            console.error('[activityLogService] Error exporting logs:', error);
+            console.error('[activityLogService] Error exporting logs:', error.message);
+            return false;
         }
     },
 

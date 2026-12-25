@@ -3,7 +3,7 @@
  * Five states: loading (delayed skeleton), error (Try again), not found, populated, offline (global banner).
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
 import {
   CalendarClock, Check, Copy, Cpu, ExternalLink, FileText, Globe, Hash, MapPin, Monitor, SearchX, User, Wifi,
 } from 'lucide-react';
@@ -15,7 +15,7 @@ import {
   Avatar, BackLink, Button, CopyChip, Field, PageHeader,
 } from '../../../components/admin/ui/AdminKit';
 import { TONES, typeOf } from '../../../components/admin/activity/activityConfig';
-import { browserOf, changeRows, deviceOf, networkOf, osOf, placeOf, timeAgo, whereOf } from '../../../utils/activityLogView';
+import { browserOf, changeRows, deviceOf, nameOf, networkOf, osOf, placeOf, timeAgo, whereOf } from '../../../utils/activityLogView';
 
 const fullTime = (d) => new Date(d).toLocaleString('en-GB', {
   weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit',
@@ -25,6 +25,7 @@ const pretty = (s) => String(s || '').replace(/([a-z0-9])([A-Z])/g, '$1 $2').rep
 const ActivityLogDetailPage = () => {
   const { logId } = useParams();
   const [log, setLog] = useState(null);
+  const location = useLocation();
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -33,8 +34,7 @@ const ActivityLogDetailPage = () => {
     setLoadError(null);
     setLoading(true);
     try {
-      const { logs } = await activityLogService.getLogs({ limit: 1000 });
-      setLog((logs || []).find((l) => l.id === logId) || null);
+      setLog(await activityLogService.getLog(logId));
     } catch (err) {
       setLoadError(err);
     } finally {
@@ -44,7 +44,7 @@ const ActivityLogDetailPage = () => {
 
   useEffect(() => { load(); }, [load]);
 
-  const back = <BackLink to="/admin/activity-logs" label="Activity logs" />;
+  const back = <BackLink to={location.state?.from || '/admin/activity-logs'} label="Activity logs" />;
 
   if (loading) return <AdminLayout><div className="max-w-[1480px] space-y-5">{back}<DelayedSkeleton><SkeletonDetail /></DelayedSkeleton></div></AdminLayout>;
   if (loadError) return <AdminLayout><div className="max-w-[1480px] space-y-5">{back}<div className="bg-white rounded-3xl"><ErrorState error={loadError} onRetry={load} /></div></div></AdminLayout>;
@@ -56,7 +56,7 @@ const ActivityLogDetailPage = () => {
           <div className="bg-white rounded-3xl px-6 py-14 text-center">
             <SearchX className="mx-auto text-gray-300" size={36} aria-hidden="true" />
             <p className="mt-3 font-medium text-gray-900">Event not found</p>
-            <p className="text-sm text-gray-500 mt-1">It may be older than the events the admin keeps.</p>
+            <p className="text-sm text-gray-500 mt-1">Check the link, or find it in the list.</p>
           </div>
         </div>
       </AdminLayout>
@@ -158,11 +158,11 @@ const ActivityLogDetailPage = () => {
 
         <div className="lg:col-span-4 space-y-5">
           <Card className="p-6">
-            <p className="flex items-center gap-1.5 text-xs text-gray-500"><User size={13} aria-hidden="true" />Done by</p>
+            <p className="flex items-center gap-1.5 text-xs text-gray-500"><User size={13} aria-hidden="true" />{log.type === 'login_failed' ? 'Account tried' : 'Done by'}</p>
             <div className="mt-3 flex items-center gap-3">
-              <Avatar name={log.user?.name} src={log.user?.avatar} size="lg" />
+              <Avatar name={nameOf(log)} src={log.user?.avatar} size="lg" />
               <div className="min-w-0">
-                <p className="font-medium text-gray-900 truncate">{log.user?.name || 'System'}</p>
+                <p className="font-medium text-gray-900 truncate">{nameOf(log)}</p>
                 {log.user?.email && <p className="text-sm text-gray-500 truncate">{log.user.email}</p>}
               </div>
             </div>
