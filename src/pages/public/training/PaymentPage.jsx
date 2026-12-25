@@ -291,7 +291,7 @@ const TrainingPaymentPage = () => {
                     <p className="text-sm text-gray-600 mb-4">We'll send your payment receipt and course confirmation to these details.</p>
                     <p className="mb-5 flex gap-2.5 rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-sm text-gray-800">
                       <Clock size={18} className="mt-0.5 shrink-0 text-amber-700" aria-hidden="true" />
-                      <span>Pay now to complete your application. If it isn't paid within 60 minutes, you'll need to apply again.</span>
+                      <span>Pay now to complete your application. If it isn't paid within 60 minutes, you'll need to apply again. We don't take cash: course fees are paid only on this page, through Paystack.</span>
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>

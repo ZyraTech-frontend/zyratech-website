@@ -29,6 +29,7 @@ vi.mock('../../../services/trainingApplicationService', () => ({
   },
 }));
 
+import { approveBlock } from '../../../utils/trainingAdmin';
 import TrainingCoursesPage from './TrainingCoursesPage';
 import CourseApplicationsPage from './CourseApplicationsPage';
 
@@ -89,6 +90,8 @@ describe('Training screens (C-085)', () => {
     const approve = screen.getByRole('menuitem', { name: 'Approve' });
     expect(approve.disabled).toBe(true);
     expect(approve.title).toMatch(/not paid yet/);
+    expect(approveBlock({ paymentStatus: null })).toMatch(/no price/);
+    expect(approveBlock({ paymentStatus: 'paid' })).toBeNull();
     fireEvent.change(screen.getByLabelText('Payment'), { target: { value: 'paid' } });
     expect(screen.queryByText('Yaw Test')).toBeNull();
     expect(screen.getAllByText('Ama Test').length).toBeGreaterThan(0);

@@ -28,8 +28,9 @@ export const PAYMENT_STATUS = {
   refunded: { label: 'Refunded', pill: 'bg-violet-50 text-violet-700', dot: 'bg-violet-400' },
 };
 /** Why this application can't be approved yet, or null. The API checks it too. */
-export const approveBlock = (a) => (
-  { unpaid: "They have not paid yet, so you can't approve them", refunded: "Their payment was refunded, so you can't approve them" }[a?.paymentStatus] || null
+export const approveBlock = (a) => (a?.paymentStatus === null
+  ? "This course has no price, so nobody can pay for it. Add a price first"
+  : { unpaid: "They have not paid yet, so you can't approve them", refunded: "Their payment was refunded, so you can't approve them" }[a?.paymentStatus] || null
 );
 
 export const courseStatus = (c) => (c?.status === 'published' || (c?.isPublished && !c?.status) ? 'active' : c?.status || 'draft');
