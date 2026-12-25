@@ -7,6 +7,7 @@ import useSEO from '../../../hooks/useSEO';
 import trainingApplicationService from '../../../services/trainingApplicationService';
 import trainingService from '../../../services/trainingService';
 import applicationDraftService from '../../../services/applicationDraftService';
+import { closedCourseOf } from '../../../utils/courseSchedule';
 import { validatePhoneNumber, getPhoneInputAttributes } from '../../../utils/phoneValidation';
 import { Upload, X, FileText, Linkedin, Globe, Loader2 } from 'lucide-react';
 import { FUNNEL_EVENTS, trackFunnel } from '../../../utils/funnelEvents';
@@ -46,6 +47,14 @@ const getInitialFormData = (courseId) => {
   return { formData: defaultData, stepIndex: 0 };
 };
 
+const clearDraft = () => {
+  try {
+    localStorage.removeItem(DRAFT_STORAGE_KEY);
+  } catch {
+    // Ignore
+  }
+};
+
 const CourseApplicationForm = () => {
   const { courseId } = useParams();
   const location = useLocation();
@@ -58,17 +67,27 @@ const CourseApplicationForm = () => {
   const stateCourseCategory = location.state?.category || '';
   const [fetchedCourse, setFetchedCourse] = useState(null);
 
+  // C-107: closed or gone - the course page says which, before anyone fills in the form
+  const leaveForm = useCallback(() => {
+    clearDraft();
+    navigate(`/training/course/${courseId}`, { replace: true });
+  }, [courseId, navigate]);
+
   useEffect(() => {
     if (!courseId) return undefined;
     let isMounted = true;
     trainingService.getCourse(courseId)
       .then((data) => {
         const course = data?.course || data;
+        if (isMounted && course?.isExpired) { leaveForm(); return; } // signed-in admins still get the course
         if (isMounted && course) setFetchedCourse({ title: course.title || '', category: course.category || '', cohorts: Array.isArray(course.cohorts) ? course.cohorts : [] });
       })
-      .catch((err) => console.error('Failed to load course:', err));
+      .catch((err) => {
+        console.error('Failed to load course:', err);
+        if (isMounted && (closedCourseOf(err) || err?.response?.status === 404)) leaveForm();
+      });
     return () => { isMounted = false; };
-  }, [courseId]);
+  }, [courseId, leaveForm]);
 
   const resolvedCourseTitle = stateCourseTitle || fetchedCourse?.title || '';
   const courseCategory = fetchedCourse?.category || stateCourseCategory || 'basic';
@@ -110,15 +129,6 @@ const CourseApplicationForm = () => {
   useEffect(() => {
     saveDraft();
   }, [saveDraft]);
-
-  // Clear draft after successful submission
-  const clearDraft = () => {
-    try {
-      localStorage.removeItem(DRAFT_STORAGE_KEY);
-    } catch {
-      // Ignore
-    }
-  };
 
   const steps = useMemo(
     () => {
@@ -280,6 +290,11 @@ const CourseApplicationForm = () => {
       console.log('✅ NAVIGATE CALLED');
     } catch (error) {
       console.error('❌ APPLICATION SUBMISSION FAILED:', error);
+      // C-107: the course closed while the form was being filled in
+      if (['COURSE_EXPIRED', 'COURSE_NOT_ACTIVE'].includes(error.response?.data?.error?.code)) {
+        leaveForm();
+        return;
+      }
       const errorMessage = error.response?.data?.error?.message || 
                           error.message || 
                           'Failed to submit application. Please try again.';

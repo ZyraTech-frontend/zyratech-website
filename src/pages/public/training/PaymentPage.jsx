@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { coursePriceInfo } from '../../../utils/courseSchedule';
+import { closedCourseOf, coursePriceInfo } from '../../../utils/courseSchedule';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { 
   Lock, Shield, CheckCircle, CreditCard, Smartphone, 
@@ -7,6 +7,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import TrainingLayout from '../../../components/TrainingLayout';
+import CourseClosed from '../../../components/pages/training/CourseClosed';
 import TrainingBreadcrumb from '../../../components/pages/training/TrainingBreadcrumb';
 import trainingService from '../../../services/trainingService';
 import useSEO from '../../../hooks/useSEO';
@@ -37,6 +38,7 @@ const TrainingPaymentPage = () => {
 
   // Fetch course from API only (no mock data)
   const [course, setCourse] = useState(null);
+  const [closedCourse, setClosedCourse] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -45,8 +47,10 @@ const TrainingPaymentPage = () => {
         const response = await trainingService.getCourse(courseId);
         const apiCourse = response?.course || response?.data || response;
         setCourse(apiCourse);
+        if (apiCourse?.isExpired) setClosedCourse(apiCourse); // signed-in admins still get the course
       } catch (error) {
         console.error('Error fetching course:', error);
+        setClosedCourse(closedCourseOf(error));
         setCourse(null);
       } finally {
         setLoading(false);
@@ -157,6 +161,8 @@ const TrainingPaymentPage = () => {
       </TrainingLayout>
     );
   }
+
+  if (closedCourse) return <TrainingLayout><CourseClosed course={closedCourse} /></TrainingLayout>;
 
   if (!course) {
     return (
