@@ -329,7 +329,7 @@ const UsersPage = () => {
               <div className="p-6 space-y-5">
                 <div className="grid grid-cols-2 gap-x-6 gap-y-5">
                   <Field icon={Briefcase} label="Team">{sel.department || 'No team yet'}</Field>
-                  <Field icon={Phone} label="Phone">{sel.phone || 'Not given'}</Field>
+                  <Field icon={Phone} label="Phone">{sel.phone || 'Not added yet'}</Field>
                   <Field icon={CalendarDays} label="Account created">{dateText(sel.createdAt) || 'Unknown'}</Field>
                   <Field icon={Clock} label="Last sign-in">{loginText(sel.lastLogin || sel.lastLoginAt)}</Field>
                   <Field icon={ShieldCheck} label="Access">

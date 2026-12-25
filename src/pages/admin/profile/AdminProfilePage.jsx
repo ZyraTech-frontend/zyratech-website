@@ -166,7 +166,10 @@ const AdminProfilePage = () => {
     const next = {};
     if (!form.firstName.trim()) next.firstName = 'Add your first name';
     if (!form.lastName.trim()) next.lastName = 'Add your last name';
-    if (form.phone.trim() && !/^\+?[0-9\s-]{9,16}$/.test(form.phone.trim())) next.phone = 'Use digits only, for example 024 000 0000 or +233 24 000 0000';
+    const phone = form.phone.trim();
+    const digits = phone.replace(/\D/g, '').length;
+    if (!phone && !isSuper) next.phone = 'Add your phone number';
+    else if (phone && !(/^\+?[0-9 ()-]+$/.test(phone) && digits >= 9 && digits <= 15)) next.phone = 'Use digits only, for example 024 000 0000 or +233 24 000 0000';
     setErrors(next);
     if (Object.keys(next).length) return;
     setSaving(true);
@@ -340,8 +343,8 @@ const AdminProfilePage = () => {
                   </div>
                   <div>
                     <label htmlFor="pf-phone" className="text-sm font-medium text-gray-700">Phone</label>
-                    <input id="pf-phone" type="tel" inputMode="tel" value={form.phone} onChange={set('phone')} autoComplete="tel" placeholder="024 000 0000" className={inputClass(errors.phone)} aria-invalid={!!errors.phone} />
-                    {errors.phone && <p className="mt-1 text-xs text-red-600">{errors.phone}</p>}
+                    <input id="pf-phone" type="tel" inputMode="tel" value={form.phone} onChange={set('phone')} autoComplete="tel" placeholder="024 000 0000" className={inputClass(errors.phone)} aria-invalid={!!errors.phone} aria-describedby="pf-phone-hint" maxLength={20} />
+                    <p id="pf-phone-hint" className={`mt-1 text-xs ${errors.phone ? 'text-red-600' : 'text-gray-500'}`}>{errors.phone || 'Only you can change this. Super admins can see it.'}</p>
                   </div>
                   <div>
                     <label htmlFor="pf-team" className="text-sm font-medium text-gray-700">Team</label>
