@@ -12,7 +12,7 @@ list: `API-REFERENCE.md`. All emails are sent **by the API**, never by the brows
 | FR-TRN-02 | Visitor applies for a course (form; email checked for MX record and disposable domains). **No email is sent at this step** (C-054); the application waits in admin as pending until paid | `POST /training/applications` (10/h/IP) | Course application, application success | ✅ |
 | FR-TRN-03 | Visitor pays the course fee through Paystack; **after a successful payment**, once per payment (verify call or webhook, whichever is first), the applicant gets one "enrolled + receipt" email and the training inbox one paid-enrolment alert, both with the application and payment details; the course's enrolment count goes up only then (C-054) | FR-PAY-01/02 | Training payment, verify, success | ✅ |
 | FR-TRN-04 | Admin creates, edits, publishes and deletes courses. **A published course has an application deadline** that has not passed; applications stay open through that day and the course closes the next day (Ghana time): it leaves the public site, takes no applications or payments, and the hourly job sets it to `archived`. **Price + optional discount** (1–90 %, optional end date): the public page shows the old price crossed out and the discounted price, and payments charge the discounted price. **Cohorts** are set per course; the application form offers only those (C-065, replaces the start/end dates of C-063) |
-| FR-TRN-05 | Admin lists applications, checks whether the applicant paid (`canRefund` when paid), approves or rejects. **Rejecting does not refund**: the admin refunds separately (FR-PAY-05) | `/admin/enrollments`, `…/:id/payment-status`, `PUT …/:id/status` (`enrollments`) | A: Course applications, application details | ✅ |
+| FR-TRN-05 | Admin lists applications, checks whether the applicant paid (`canRefund` when paid), approves or rejects. When the applicant has paid, an admin who also has `transactions` can refund and reject in one step (refund first, C-103); otherwise the refund is done from Payments (FR-PAY-05) | `/admin/enrollments`, `…/:id/payment-status`, `PUT …/:id/status` (`enrollments`) | A: Course applications, application details | ✅ |
 
 ## PAY — Payments and refunds
 
@@ -22,7 +22,7 @@ list: `API-REFERENCE.md`. All emails are sent **by the API**, never by the brows
 | FR-PAY-02 | Verify a payment after redirect; Paystack webhook confirms server-to-server (HMAC-SHA512 signature checked) | `GET /payments/verify[/:reference]`, `POST /payments/webhook` | ✅ |
 | FR-PAY-03 | Project deposit = 60 % of the amount the client chose within their budget category + fee 1.5 % + GHS 0.50; balance stored. A "Custom" budget has no amount: the team sends a quote and there is no online payment; only the deposit is payable online (C-056, C-066) | `POST /payments/initialize` | ✅ |
 | FR-PAY-04 | Admin views transactions, a transaction, a receipt (PDF), revenue figures | `GET /admin/transactions…` | ✅ (any admin can read — Q-006) |
-| FR-PAY-05 | Admin refunds a completed payment; runs in the background, customer emailed, admins alerted on failure | `POST /admin/transactions/:reference/refund` (`transactions`) | ✅ |
+| FR-PAY-05 | Admin refunds a completed payment and waits for Paystack's answer; customer emailed on success, 422 with the reason and an alert to admins on failure | `POST /admin/transactions/:reference/refund` (`transactions`) | ✅ |
 | FR-PAY-06 | Export transactions as CSV | `GET /admin/transactions/export/csv` | ⚠️ fixed in code 2026-12-12, needs deploy (D-010) |
 
 ## JOB — Jobs
