@@ -25,7 +25,7 @@ export const TextField = ({ label, value, onChange, error, hint, wide, as: Tag =
 };
 
 /** Shows the picture in use, uploads a new one, or goes back to the one built into the website. */
-export const ImageField = ({ label, value, builtIn, onChange, error, hint, round, cover }) => {
+export const ImageField = ({ label, value, builtIn, onChange, error, hint, round, cover, upload: send = settingsService.uploadImage }) => {
   const file = useRef(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
@@ -36,8 +36,8 @@ export const ImageField = ({ label, value, builtIn, onChange, error, hint, round
     if (!picked) return;
     setBusy(true);
     setProblem('');
-    try { onChange(await settingsService.uploadImage(picked)); } catch (err) {
-      setProblem(err?.userMessage || "Couldn't upload the image. Please try again.");
+    try { onChange(await send(picked)); } catch (err) {
+      setProblem(err?.userMessage || (!err?.response && err?.message) || "Couldn't upload the image. Please try again.");
     } finally { setBusy(false); }
   };
 

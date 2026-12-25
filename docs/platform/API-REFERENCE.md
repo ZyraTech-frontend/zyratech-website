@@ -286,6 +286,7 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | --- | --- | --- | --- |
 | GET | `/content/items/:section` | Public | `getPublicItems` |
 | GET | `/content/pages/:section` | Public | `getPublicPage` |
+| GET | `/content/about` | Public · the About page (C-113) | `AboutController.getPublic` |
 | GET | `/admin/content/items/section/:section` | Admin · `content` | `listAdminItems` |
 | GET | `/admin/content/items/:id` | Admin · `content` | `getItem` |
 | GET | `/admin/content/pages/:section` | Admin · `content` | `getAdminPage` |
@@ -294,6 +295,8 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | PUT | `/admin/content/items/:id` | Admin · `content` | `updateItem` |
 | DELETE | `/admin/content/items/:id` | Admin · `content` | `deleteItem` |
 | PUT | `/admin/content/pages` | Admin · `content` | `upsertPage` |
+| GET | `/admin/content/about` | Admin · `content` · `{ about, original }` | `AboutController.get` |
+| PUT | `/admin/content/about` | Admin · `content` · body `{ about }`; mistakes come back per field | `AboutController.save` |
 | POST | `/admin/content/upload` | Admin · `content` | `uploadFile` |
 
 ## Settings

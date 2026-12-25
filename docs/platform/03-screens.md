@@ -71,12 +71,8 @@ screen is decided by the backend permission key (see `02-users-roles.md`); the f
 | A22 | `/admin/content/benefits` | BenefitsManagementPage | `pages/admin/content/BenefitsManagementPage.jsx` | contentService |  |
 | A23 | `/admin/content/benefits/add` | BenefitFormPage | `pages/admin/content/BenefitFormPage.jsx` | contentService |  |
 | A24 | `/admin/content/benefits/edit/:id` | BenefitFormPage | `pages/admin/content/BenefitFormPage.jsx` | contentService |  |
-| A25 | `/admin/content/about` | AboutQuoteManagementPage | `pages/admin/content/AboutQuoteManagementPage.jsx` | contentService |  |
-| A26 | `/admin/content/about-page` | AboutPageManagementPage | `pages/admin/content/AboutPageManagementPage.jsx` | contentService |  |
-| A27 | `/admin/content/about-page/milestone/add` | MilestoneFormPage | `pages/admin/content/MilestoneFormPage.jsx` | contentService |  |
-| A28 | `/admin/content/about-page/milestone/edit/:id` | MilestoneFormPage | `pages/admin/content/MilestoneFormPage.jsx` | contentService |  |
-| A29 | `/admin/content/about-page/timeline/add` | TimelineItemFormPage | `pages/admin/content/TimelineItemFormPage.jsx` | contentService |  |
-| A30 | `/admin/content/about-page/timeline/edit/:id` | TimelineItemFormPage | `pages/admin/content/TimelineItemFormPage.jsx` | contentService |  |
+| A25 | `/admin/content/about` | AboutQuoteManagementPage | `pages/admin/content/AboutQuoteManagementPage.jsx` | contentService | The home page's about section |
+| A26 | `/admin/content/about-page` | AboutEditorPage | `pages/admin/content/AboutEditorPage.jsx` | contentService | All seven sections with live preview (C-113) |
 | A31 | `/admin/content/partnership` | PartnershipContentManagementPage | `pages/admin/content/PartnershipContentManagementPage.jsx` | contentService |  |
 | A32 | `/admin/content/partnership/story/add` | PartnershipStoryFormPage | `pages/admin/content/PartnershipStoryFormPage.jsx` | contentService |  |
 | A33 | `/admin/content/partnership/story/edit/:id` | PartnershipStoryFormPage | `pages/admin/content/PartnershipStoryFormPage.jsx` | contentService |  |
