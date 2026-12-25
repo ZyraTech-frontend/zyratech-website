@@ -1,12 +1,11 @@
 /**
  * Abandoned forms (super admin) - people who ticked "save my progress" on a course application and
  * did not finish (C-088, C-091). Real rows from GET /admin/application-drafts; the reminder is the
- * editable "application_draft_recovery" email. The API only keeps name, email, course and the last
+ * "application_draft_recovery" email, whose wording lives in the API code (C-105). The API only keeps name, email, course and the last
  * step saved, so nothing else is shown. Rows are deleted 30 days after their last change.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useDispatch } from 'react-redux';
-import { Link } from 'react-router-dom';
 import { CalendarDays, Clock, GraduationCap, ListChecks, Mail, Send } from 'lucide-react';
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import {
@@ -188,11 +187,6 @@ const AbandonedFormsPage = () => {
                   ? 'This changed less than an hour ago. They may still be filling in the form.'
                   : `This emails ${open.email} straight away, with a link back to the application form.`)}
               </p>
-              {!blocked && (
-                <p className="mt-3 text-sm text-gray-500">
-                  Want different wording? <Link to="/admin/settings/email/templates" className="font-medium text-[#004fa2] hover:underline outline-none focus-visible:underline">Edit the email template</Link>.
-                </p>
-              )}
               {sendError && <p role="alert" className="mt-4 rounded-2xl bg-red-50 p-3 text-sm text-red-700">{sendError}</p>}
             </div>
             <div className="flex flex-col-reverse gap-2 border-t border-gray-100 p-5 sm:flex-row sm:justify-end">
