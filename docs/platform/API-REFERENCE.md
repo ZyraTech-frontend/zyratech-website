@@ -70,7 +70,7 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | GET | `/admin/users` | Super admin · includes `phone`, read only (C-118) | `listUsers` |
 | GET | `/admin/users/:userId` | Super admin | `getUser` |
 | POST | `/admin/users` | Super admin | `createUser` |
-| PUT | `/admin/users/:userId` | Super admin | `updateUser` |
+| PUT | `/admin/users/:userId` | Super admin · `email` changes the sign-in email and ends their sign-ins; 409 if used, 400 for a super admin (C-119) | `updateUser` |
 | PUT | `/admin/users/:userId/permissions` | Super admin | `updatePermissions` |
 | PUT | `/admin/users/:userId/activate` | Super admin | `activateUser` |
 | PUT | `/admin/users/:userId/deactivate` | Super admin | `deactivateUser` |

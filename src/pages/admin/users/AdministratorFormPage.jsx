@@ -4,12 +4,13 @@
  * Follows the same pattern as JobFormPage / CourseFormPage
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { PERMISSION_CATALOG } from '../../../utils/adminAccess';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { openConfirmDialog, addNotification } from '../../../store/slices/uiSlice';
-import { createUser, updateUser } from '../../../store/slices/usersSlice';
+import { createUser, updateUser, fetchUsers } from '../../../store/slices/usersSlice';
+import { DataState, SkeletonForm } from '../../../components/states';
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import { useAuth } from '../../../hooks/useAuth';
 import { isSuperAdmin } from '../../../utils/permissionHelper';
@@ -120,8 +121,19 @@ const AdministratorFormPage = () => {
   const isSuperAdminUser = isSuperAdmin(userRole);
 
   const isEditing = Boolean(id);
-  const { items: administrators } = useSelector((state) => state.users);
+  const { items: administrators, error: loadError } = useSelector((state) => state.users);
   const existingAdmin = isEditing ? administrators.find(a => a.id === id) : null;
+
+  // Opened directly or refreshed: the list isn't in memory yet, so load it before saying "not found"
+  const [asked, setAsked] = useState(false);
+  const missing = isEditing && !existingAdmin;
+  const loadAdmins = useCallback(() => {
+    setAsked(false);
+    dispatch(fetchUsers({ page: 1, limit: 100 })).finally(() => setAsked(true));
+  }, [dispatch]);
+  useEffect(() => { if (missing) loadAdmins(); }, [missing, loadAdmins]);
+
+  const sameEmail = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
 
   // Step state
   const [currentStep, setCurrentStep] = useState(0);
@@ -154,6 +166,8 @@ const AdministratorFormPage = () => {
       });
     }
   }, [isEditing, existingAdmin]);
+
+  const emailChanged = isEditing && !!existingAdmin && !!formData.email.trim() && !sameEmail(formData.email, existingAdmin.email);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -220,7 +234,7 @@ const AdministratorFormPage = () => {
       const effectivePerms = formData.permissions.length > 0
         ? formData.permissions
         : (DEPARTMENT_PERMISSIONS_MAP[formData.department] || []);
-      if (effectivePerms.length === 0) {
+      if (!isEditing && effectivePerms.length === 0) { // when editing, access is changed on the list, not here
         newErrors.permissions = 'At least one permission is required';
       }
     }
@@ -267,7 +281,8 @@ const AdministratorFormPage = () => {
       if (isEditing) {
         const updatedData = {
           name: formData.name.trim(),
-          email: formData.email.trim().toLowerCase(),
+          // Sent only when it changes: a new email ends their sign-ins (C-119)
+          ...(emailChanged && { email: formData.email.trim().toLowerCase() }),
           role: formData.role,
           department: formData.department.trim(),
           permissions: activePermissions
@@ -276,7 +291,7 @@ const AdministratorFormPage = () => {
         await dispatch(updateUser({ id, data: updatedData })).unwrap();
         dispatch(addNotification({
           type: 'success',
-          message: `"${formData.name}" has been updated successfully.`
+          message: emailChanged ? `Saved. ${formData.name} now signs in with ${updatedData.email}.` : `"${formData.name}" has been updated successfully.`
         }));
       } else {
         const newAdmin = {
@@ -345,21 +360,17 @@ const AdministratorFormPage = () => {
     setFormData(prev => ({ ...prev, tempPassword: generateTempPassword() }));
   };
 
-  // If editing and admin not found
-  if (isEditing && !existingAdmin) {
+  if (missing) {
     return (
       <AdminLayout>
-        <div className="flex flex-col items-center justify-center min-h-[60vh]">
-          <AlertCircle size={48} className="text-red-500 mb-4" />
-          <h2 className="text-xl font-bold text-gray-900 mb-2">Administrator Not Found</h2>
-          <p className="text-gray-500 mb-4">The administrator you&apos;re trying to edit doesn&apos;t exist.</p>
-          <button
-            onClick={() => navigate('/admin/users')}
-            className="text-[#004fa2] hover:underline font-medium"
-          >
-            Return to Administrators
-          </button>
-        </div>
+        <DataState
+          loading={!asked}
+          error={asked ? loadError : null}
+          isEmpty
+          onRetry={loadAdmins}
+          skeleton={<SkeletonForm />}
+          empty={{ message: 'This administrator was not found.', actionLabel: 'Back to Administrators', onAction: () => navigate('/admin/users') }}
+        />
       </AdminLayout>
     );
   }
@@ -408,6 +419,11 @@ const AdministratorFormPage = () => {
                 />
               </div>
               {errors.email && <p className="text-red-500 text-sm mt-1">{errors.email}</p>}
+              {emailChanged && !errors.email && (
+                <p role="status" className="mt-2 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                  This changes how they sign in. They have to sign in again with the new email (a screen they already have open can last up to an hour), and both addresses get a notice. Please check the spelling.
+                </p>
+              )}
             </div>
 
             {/* The phone number is theirs to add (C-118) */}
@@ -569,7 +585,7 @@ const AdministratorFormPage = () => {
 
                 <div className="pt-2 flex items-center justify-between text-xs text-gray-500 font-medium">
                   <span>Selected: <strong className="text-gray-900">{formData.permissions.length}</strong> modules</span>
-                  {formData.permissions.length === 0 && (
+                  {!isEditing && formData.permissions.length === 0 && (
                     <span className="text-amber-600 font-semibold">⚠️ At least 1 permission required</span>
                   )}
                 </div>

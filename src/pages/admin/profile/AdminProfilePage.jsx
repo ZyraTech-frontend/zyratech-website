@@ -339,7 +339,7 @@ const AdminProfilePage = () => {
                   <div>
                     <label htmlFor="pf-email" className="text-sm font-medium text-gray-700">Email</label>
                     <input id="pf-email" value={user?.email || ''} disabled className={inputClass()} aria-describedby="pf-email-hint" />
-                    <p id="pf-email-hint" className="mt-1 flex items-center gap-1 text-xs text-gray-400"><Lock size={12} aria-hidden="true" />Used to sign in. A super admin can change it.</p>
+                    <p id="pf-email-hint" className="mt-1 flex items-center gap-1 text-xs text-gray-400"><Lock size={12} aria-hidden="true" />{user?.role === 'super_admin' ? "Used to sign in. It can't be changed here." : 'Used to sign in. A super admin can change it.'}</p>
                   </div>
                   <div>
                     <label htmlFor="pf-phone" className="text-sm font-medium text-gray-700">Phone</label>
