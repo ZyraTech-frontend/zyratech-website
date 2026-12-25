@@ -164,7 +164,7 @@ const AboutQuoteManagementPage = () => {
                         <div className="w-6 h-6 md:w-8 md:h-8 md:w-10 md:h-10 bg-blue-100 rounded-xl flex items-center justify-center shrink-0">
                             <Quote className="text-blue-600" size={22} />
                         </div>
-                        About Section Management
+                        Home: about section
                     </h1>
                     <p className="text-sm text-gray-500 mt-2 sm:mt-1 sm:ml-[52px]">
                         Manage the introductory quote and statistics on the homepage

@@ -1,9 +1,9 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { useScrollAnimation } from '../../../hooks/useScrollAnimation';
-import { Link } from 'react-router-dom';
+import PageLink from '../../common/PageLink';
 
-const ImpactCTA = () => {
+const ImpactCTA = ({ data }) => {
   const anim = useScrollAnimation({ type: 'fadeIn', delay: 0 });
 
   return (
@@ -36,17 +36,16 @@ const ImpactCTA = () => {
       >
         <div className="max-w-2xl mx-auto">
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight mb-4 max-w-4xl">
-            <span className="block">Building a Sustainable Tech Ecosystem</span>
-            <span className="block">To Drive Economic Growth Across Ghana</span>
+            <span className="block">{data.title}</span>
+            {data.title2 && <span className="block">{data.title2}</span>}
           </h2>
 
-          <Link
-            to="/impact"
+          <PageLink
+            to={data.linkPath}
             className="inline-flex items-center gap-3 bg-white hover:bg-white/90 text-[#004fa2] font-semibold px-6 py-2.5 rounded-md shadow-lg hover:shadow-2xl transform transition-all duration-200 hover:scale-105 mx-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#004fa2]"
-            aria-label="Learn more about our impact"
           >
-            Learn More
-          </Link>
+            {data.linkText}
+          </PageLink>
         </div>
       </motion.div>
     </section>

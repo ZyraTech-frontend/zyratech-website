@@ -133,71 +133,12 @@ const contentService = {
     return response.data?.data || response.data;
   },
 
-  // ===== ABOUT PAGE (10 endpoints) =====
-  
-  // MILESTONES
-  getMilestones: async () => {
-    const response = await api.get('/admin/content/items/section/milestones');
-    return response.data?.data || response.data;
-  },
-
-  getMilestone: async (id) => {
-    const response = await api.get(`/admin/content/items/${id}`);
-    return response.data?.data || response.data;
-  },
-
-  createMilestone: async (data) => {
-    const response = await api.post('/admin/content/items', {
-      ...data,
-      section: 'milestones'
-    });
-    return response.data?.data || response.data;
-  },
-
-  updateMilestone: async (id, data) => {
-    const response = await api.put(`/admin/content/items/${id}`, {
-      ...data,
-      section: 'milestones'
-    });
-    return response.data?.data || response.data;
-  },
-
-  deleteMilestone: async (id) => {
-    const response = await api.delete(`/admin/content/items/${id}`);
-    return response.data;
-  },
-
-  // TIMELINE
-  getTimeline: async () => {
-    const response = await api.get('/admin/content/items/section/timeline');
-    return response.data?.data || response.data;
-  },
-
-  getTimelineItem: async (id) => {
-    const response = await api.get(`/admin/content/items/${id}`);
-    return response.data?.data || response.data;
-  },
-
-  createTimelineItem: async (data) => {
-    const response = await api.post('/admin/content/items', {
-      ...data,
-      section: 'timeline'
-    });
-    return response.data?.data || response.data;
-  },
-
-  updateTimelineItem: async (id, data) => {
-    const response = await api.put(`/admin/content/items/${id}`, {
-      ...data,
-      section: 'timeline'
-    });
-    return response.data?.data || response.data;
-  },
-
-  deleteTimelineItem: async (id) => {
-    const response = await api.delete(`/admin/content/items/${id}`);
-    return response.data;
-  },
+  // ===== ABOUT PAGE (C-113): the whole page is one record =====
+  // PUBLIC
+  getAbout: async () => (await api.get('/content/about')).data.data,
+  // ADMIN: { about, original }
+  getAdminAbout: async () => (await api.get('/admin/content/about')).data.data,
+  saveAbout: async (about) => (await api.put('/admin/content/about', { about })).data.data,
 
   // ===== PARTNERSHIP PAGE (5 endpoints) =====
 
@@ -489,18 +430,6 @@ const contentService = {
   },
 
   // ===== PUBLIC ENDPOINTS (No authentication required) =====
-
-  // PUBLIC: Get published milestones
-  getPublicMilestones: async () => {
-    const response = await api.get('/content/items/milestones');
-    return response.data?.data || response.data;
-  },
-
-  // PUBLIC: Get published timeline
-  getPublicTimeline: async () => {
-    const response = await api.get('/content/items/timeline');
-    return response.data?.data || response.data;
-  },
 
   // PUBLIC: Get published partnerships
   getPublicPartnerships: async () => {
