@@ -4,7 +4,7 @@ import jobsService from '../../../services/jobsService';
 import emailNotificationService from '../../../services/emailNotificationService';
 import { validatePhoneNumber, getPhoneInputAttributes } from '../../../utils/phoneValidation';
 
-const JobApplicationForm = ({ job, onSubmit }) => {
+const JobApplicationForm = ({ job, onSubmit, onClosed }) => {
   const [step, setStep] = useState(1);
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -267,6 +267,11 @@ Privacy Policy Agreement: ${formData.agreePrivacy ? 'Yes' : 'No'}
       
     } catch (error) {
       console.error('❌ Failed to submit job application:', error);
+      // The job closed while the form was being filled in (C-106)
+      if (onClosed && ['JOB_DEADLINE_PASSED', 'JOB_NOT_ACTIVE'].includes(error.response?.data?.error?.code)) {
+        onClosed();
+        return;
+      }
       alert('Failed to submit application. Please try again. Error: ' + (error.response?.data?.message || error.message));
     } finally {
       // The success screen replaces the form, so unlocking here only matters after an error.

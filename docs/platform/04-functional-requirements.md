@@ -32,6 +32,7 @@ list: `API-REFERENCE.md`. All emails are sent **by the API**, never by the brows
 | FR-JOB-01 | Visitors see active jobs and a job page | `GET /jobs`, `GET /jobs/:id` | ✅ |
 | FR-JOB-02 | Visitor applies with CV; emails to applicant and `CAREERS_TEAM_EMAIL` | `POST /jobs/applications` (10/h/IP) | ✅ |
 | FR-JOB-03 | Admin manages listings (draft/active/closed) | `/admin/jobs` (`jobs`) | ✅ |
+| FR-JOB-05 | A job can have an application deadline: open through that day (Ghana time), then no applications, off the public list, and late visitors are sent back to the job page with the reason (C-106) | `POST /jobs/applications`, `/admin/jobs` | ⚠️ in review |
 | FR-JOB-04 | Admin reviews applications and sets status `pending`/`approved`/`rejected` with review notes; UI "Hire" = `approved` | `PUT /admin/job-applications/:id/status` (`job_applications`) | ⚠️ frontend fixed 2026-12-12 (D-011), needs deploy |
 
 ## PRT — Partnerships

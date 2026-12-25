@@ -23,6 +23,7 @@ import {
 } from '../../../components/admin/ui/AdminKit';
 import { appStats, countsByJob, normalizeApplication, normalizeJob } from '../../../utils/jobsAdmin';
 import { timeAgo } from '../../../utils/activityLogView';
+import { formatCourseDate } from '../../../utils/courseSchedule';
 import { APP_STATUS, JOB_STATUS } from '../../../components/admin/jobs/jobsConfig';
 
 const JOBS_PER_PAGE = 9;
@@ -89,16 +90,16 @@ const JobsManagementPage = () => {
   const aStats = useMemo(() => appStats(apps), [apps]);
   const jStats = useMemo(() => ({
     total: jobs.length,
-    active: jobs.filter((j) => j.status === 'active').length,
+    active: jobs.filter((j) => j.shownStatus === 'active').length,
     draft: jobs.filter((j) => j.status === 'draft').length,
-    closed: jobs.filter((j) => j.status === 'closed').length,
+    closed: jobs.filter((j) => ['closed', 'expired'].includes(j.shownStatus)).length,
   }), [jobs]);
   const types = useMemo(() => [...new Set(jobs.map((j) => j.typeLabel))].sort(), [jobs]);
 
   const filteredJobs = useMemo(() => {
     const q = jobSearch.trim().toLowerCase();
     return jobs
-      .filter((j) => jobStatus === 'all' || j.status === jobStatus)
+      .filter((j) => jobStatus === 'all' || j.shownStatus === jobStatus || (jobStatus === 'closed' && j.shownStatus === 'expired'))
       .filter((j) => jobType === 'all' || j.typeLabel === jobType)
       .filter((j) => !q || [j.title, j.description, j.department, ...j.locations].some((v) => String(v || '').toLowerCase().includes(q)));
   }, [jobs, jobSearch, jobStatus, jobType]);
@@ -128,10 +129,10 @@ const JobsManagementPage = () => {
     const next = job.status === 'active' ? 'draft' : 'active';
     try {
       await jobsService.updateJob(job.id, { status: next });
-      setJobs((prev) => prev.map((j) => (j.id === job.id ? { ...j, status: next } : j)));
+      setJobs((prev) => prev.map((j) => (j.id === job.id ? normalizeJob({ ...j, status: next }) : j)));
       dispatch(addNotification({ type: 'success', message: next === 'active' ? `"${job.title}" is open on the website` : `"${job.title}" moved to drafts` }));
-    } catch {
-      dispatch(addNotification({ type: 'error', message: "Couldn't update the job. Please try again." }));
+    } catch (err) {
+      dispatch(addNotification({ type: 'error', message: err?.response?.data?.error?.message || "Couldn't update the job. Please try again." }));
     }
   };
 
@@ -244,7 +245,7 @@ const JobsManagementPage = () => {
                       <div className="flex items-start justify-between gap-3">
                         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#004fa2]/10 text-[#004fa2]"><Briefcase size={19} aria-hidden="true" /></span>
                         <div className="flex items-center gap-1">
-                          <Pill config={JOB_STATUS[j.status] || JOB_STATUS.draft} />
+                          <Pill config={JOB_STATUS[j.shownStatus] || JOB_STATUS.draft} />
                           <ActionsMenu items={jobMenu(j)} label={`Actions for ${j.title}`} />
                         </div>
                       </div>
@@ -265,7 +266,7 @@ const JobsManagementPage = () => {
                           <span className="inline-flex items-center gap-2 text-gray-700"><Users size={15} aria-hidden="true" />{appsLoading ? 'Counting…' : `${c.total} application${c.total === 1 ? '' : 's'}`}</span>
                           {c.pending > 0 && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">{c.pending} to review</span>}
                         </button>
-                        <p className="mt-3 text-xs text-gray-400">Posted {timeAgo(j.createdAt)}</p>
+                        <p className="mt-3 text-xs text-gray-400">Posted {timeAgo(j.createdAt)}{j.applicationDeadline && ` · ${j.isExpired ? 'Closed' : 'Apply by'} ${formatCourseDate(j.applicationDeadline)}`}</p>
                       </div>
                     </article>
                   );

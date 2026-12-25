@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Navigate, useParams, useNavigate } from 'react-router-dom';
 import Navbar from '../../../components/Navbar';
 import JobApplicationForm from '../../../components/pages/jobs/JobApplicationForm';
 import jobsService from '../../../services/jobsService';
@@ -48,6 +48,9 @@ const JobApplicationPage = () => {
     keywords: 'job application, apply for job, Zyra Tech Hub careers, tech jobs Ghana'
   });
 
+  // C-106: after the deadline nobody reaches the form; the job page says why
+  if (job?.isExpired) return <Navigate to={`/jobs/${id}`} replace />;
+
   return (
     <div className="min-h-screen bg-gray-50">
       <Navbar />
@@ -75,6 +78,7 @@ const JobApplicationPage = () => {
               <JobApplicationForm 
                 job={job} 
                 onSubmit={() => navigate(`/jobs/${id}`)} 
+                onClosed={() => navigate(`/jobs/${id}`, { replace: true })}
               />
 
               {/* Additional Info */}

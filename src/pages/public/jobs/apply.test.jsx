@@ -20,6 +20,7 @@ const renderPage = () =>
     <MemoryRouter initialEntries={['/jobs/j1/apply']}>
       <Routes>
         <Route path="/jobs/:id/apply" element={<JobApplicationPage />} />
+        <Route path="/jobs/:id" element={<div>job page</div>} />
       </Routes>
     </MemoryRouter>
   );
@@ -31,5 +32,12 @@ describe('Job application page', () => {
     resolveJob({ id: 'j1', title: 'Frontend Developer Intern' });
     expect(await screen.findByText('form for Frontend Developer Intern')).toBeTruthy();
     expect(screen.getByText(/Apply for Frontend Developer Intern/)).toBeTruthy();
+  });
+
+  it('sends late visitors back to the job page (C-106)', async () => {
+    renderPage();
+    resolveJob({ id: 'j1', title: 'Frontend Developer Intern', applicationDeadline: '2026-12-01', isExpired: true });
+    expect(await screen.findByText('job page')).toBeTruthy();
+    expect(screen.queryByText(/form for/)).toBeNull();
   });
 });

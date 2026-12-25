@@ -345,7 +345,7 @@ const getDashboardData = async (access = null) => {
 
       // 3. Active Jobs (for "from X active jobs" count) - already status-filtered, so
       // pagination.total is the count; a small page is enough for the "open jobs" preview.
-      gated(access, 'jobs', () => api.get('/admin/jobs', { params: { status: 'active', limit: PREVIEW_LIMIT } })),
+      gated(access, 'jobs', () => api.get('/admin/jobs', { params: { status: 'open', limit: PREVIEW_LIMIT } })),
 
       // 4. Contact Inquiries - NEW (backend says: 'pending' doesn't exist, use 'new'). Same as
       // above: already status-filtered, pagination.total is the count.

@@ -2,6 +2,7 @@
 export const JOB_STATUS = {
   active: { label: 'Open', pill: 'bg-emerald-50 text-emerald-700', dot: 'bg-emerald-500' },
   draft: { label: 'Draft', pill: 'bg-gray-100 text-gray-600', dot: 'bg-gray-400' },
+  expired: { label: 'Deadline passed', pill: 'bg-red-50 text-red-600', dot: 'bg-red-400' },
   closed: { label: 'Closed', pill: 'bg-red-50 text-red-600', dot: 'bg-red-400' },
 };
 export const APP_STATUS = {
