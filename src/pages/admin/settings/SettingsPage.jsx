@@ -1244,7 +1244,7 @@ const SettingsPage = () => {
                           <Edit2 size={24} />
                         </div>
                         <h4 className="text-base font-bold text-gray-900 mb-2">Email Templates</h4>
-                        <p className="text-xs text-gray-600 mb-4">Create and manage email templates with variables</p>
+                        <p className="text-xs text-gray-600 mb-4">Change the wording, logo and colours of every email</p>
                         <div className="flex items-center gap-2 text-purple-600 font-bold text-sm mt-auto">
                           Manage
                           <ExternalLink size={14} />

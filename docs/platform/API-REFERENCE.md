@@ -32,7 +32,7 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 - [CMS content](#cms-content) (11)
 - [Settings](#settings) (10)
 - [Email addresses](#email-addresses) (6)
-- [Email templates](#email-templates) (8)
+- [Email templates](#email-templates) (16)
 - [Analytics](#analytics) (2)
 - [Activity logs](#activity-logs) (2)
 - [Webhooks & tracking](#webhooks--tracking) (2)
@@ -326,6 +326,14 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 
 | Method | Path | Access | Handler |
 | --- | --- | --- | --- |
+| GET | `/admin/email-templates/system` | Super admin | `SystemEmails.list` (emails the API sends, C-105) |
+| GET | `/admin/email-templates/system/:name` | Super admin | `SystemEmails.get` |
+| PUT | `/admin/email-templates/system/:name` | Super admin | `SystemEmails.save` (`{ content }`) |
+| DELETE | `/admin/email-templates/system/:name` | Super admin | `SystemEmails.reset` (back to the original wording) |
+| POST | `/admin/email-templates/system/:name/preview` | Super admin | `SystemEmails.preview` |
+| POST | `/admin/email-templates/system/:name/test` | Super admin | `SystemEmails.test` (sent only to the signed-in super admin) |
+| GET | `/admin/email-templates/brand` | Super admin | `SystemEmails.getBrand` |
+| PUT | `/admin/email-templates/brand` | Super admin | `SystemEmails.saveBrand` (`{ brand }`) |
 | GET | `/admin/email-templates` | Admin · `settings` | `listEmailTemplates` |
 | GET | `/admin/email-templates/:id` | Admin · `settings` | `getEmailTemplate` |
 | GET | `/admin/email-templates/name/:name` | Admin · `settings` | `getEmailTemplateByName` |

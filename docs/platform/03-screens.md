@@ -60,7 +60,8 @@ screen is decided by the backend permission key (see `02-users-roles.md`); the f
 | A12 | `/admin/settings` | SettingsPage | `pages/admin/settings/SettingsPage.jsx` | api | Paystack keys stored encrypted (D-007) |
 | A13 | `/admin/settings/email/smtp` | SmtpConfigPage | `pages/admin/settings/email/SmtpConfigPage.jsx` | emailService | Values stored encrypted (D-007) |
 | A14 | `/admin/settings/email/addresses` | EmailAddressesPage | `pages/admin/settings/email/EmailAddressesPage.jsx` | emailService |  |
-| A15 | `/admin/settings/email/templates` | EmailTemplatesPage | `pages/admin/settings/email/EmailTemplatesPage.jsx` | emailService |  |
+| A15 | `/admin/settings/email/templates` | EmailTemplatesPage | `pages/admin/settings/email/EmailTemplatesPage.jsx` | emailWordingService |  |
+| A15b | `/admin/settings/email/templates/:name` | EmailEditorPage | `pages/admin/settings/email/EmailEditorPage.jsx` | emailWordingService |  |
 | A16 | `/admin/content/hero` | HeroSlidesManagementPage | `pages/admin/content/HeroSlidesManagementPage.jsx` | heroService |  |
 | A17 | `/admin/content/hero/add` | HeroSlideFormPage | `pages/admin/content/HeroSlideFormPage.jsx` | contentService, heroService | "Keep in view" picker (C-084) |
 | A18 | `/admin/content/hero/edit/:id` | HeroSlideFormPage | `pages/admin/content/HeroSlideFormPage.jsx` | contentService, heroService | "Keep in view" picker (C-084) |

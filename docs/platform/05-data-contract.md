@@ -657,6 +657,7 @@ Generated 2026-12-13. Type ending `?` = optional. Attributes shortened.
 | `fromType` | `String` | @default("noreply") // References EmailAddress.type |
 | `isActive` | `Boolean` | @default(true) |
 | `isSystem` | `Boolean` | @default(false) // System templates cannot be deleted |
+| `content` | `Json?` | // Our own emails: the parts a super admin reworded (C-105) |
 | `version` | `Int` | @default(1) // Template versioning |
 | `lastUsedAt` | `DateTime?` |  |
 | `createdBy` | `String?` | // Admin user ID who created the template |
