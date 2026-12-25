@@ -32,6 +32,8 @@ API, set `AUTH_COOKIE_SAMESITE=none` on that API (cross-site cookies need it).
   Administrators → Review ID (`GET`/`PUT /admin/users/:userId/kyc`); nobody reviews their own ID; a rejection needs a
   reason, and a new upload sets the status back to `pending` and clears the old reason (Q-012, C-078).
 - 2FA: `POST /auth/2fa/generate` (QR) → `/2fa/enable` (confirm code) → `/2fa/disable`.
+- 2FA is compulsory (C-093, C-101): until it is on, the API answers 403 `TWO_FACTOR_SETUP_REQUIRED` to everything except
+  2FA `generate`/`enable`, change password, `me` and logout. This includes accounts used in Postman.
 - 2FA recovery (C-100): `POST /auth/2fa/recovery-codes` (needs an app code; makes 10, cancels the old) · `POST /auth/2fa/recover`
   `{ tempToken, recoveryCode, replaceDevice }` signs in without the phone · `PUT /admin/users/:userId/2fa/reset` `{ reason }` (super admin, not yourself).
 

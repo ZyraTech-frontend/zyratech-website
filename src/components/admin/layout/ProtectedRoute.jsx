@@ -35,7 +35,7 @@ const NotAllowed = ({ permissionKey }) => {
 const ProtectedRoute = ({ children, requiredPermission = null, requiredRole = null }) => {
   const dispatch = useDispatch();
   const location = useLocation();
-  const { isAuthenticated, userRole, userPermissions } = useAuth();
+  const { user, isAuthenticated, userRole, userPermissions } = useAuth();
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -44,6 +44,12 @@ const ProtectedRoute = ({ children, requiredPermission = null, requiredRole = nu
   }, [dispatch, isAuthenticated]);
 
   if (!isAuthenticated) {
+    return <Navigate to="/admin/login" replace />;
+  }
+
+  // C-101: signed in earlier but two-factor sign-in is off (or was reset). The sign-in page shows
+  // the setup step; the API refuses everything else until it is done.
+  if (user?.twoFactorEnabled === false) {
     return <Navigate to="/admin/login" replace />;
   }
 
