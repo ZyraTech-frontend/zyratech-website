@@ -258,7 +258,7 @@ const CourseApplicationsPage = () => {
                       </td>
                       {isSuper && <td className="px-5 py-3.5"><AssignedTo name={a.assignedToName} avatar={a.assignedToAvatar} size={22} /></td>}
                       <td className="px-5 py-3.5 text-gray-600 whitespace-nowrap" title={a.appliedAt ? new Date(a.appliedAt).toLocaleString('en-GB') : undefined}>{timeAgo(a.appliedAt)}</td>
-                      <td className="px-5 py-3.5">{PAYMENT_STATUS[a.paymentStatus] ? <Pill config={PAYMENT_STATUS[a.paymentStatus]} /> : a.paymentStatus === null && <span className="text-gray-400">No online price</span>}</td>
+                      <td className="px-5 py-3.5">{PAYMENT_STATUS[a.paymentStatus] ? <Pill config={PAYMENT_STATUS[a.paymentStatus]} /> : a.paymentStatus === null && <span className="text-gray-400">No price set</span>}</td>
                       <td className="px-5 py-3.5"><Pill config={APP_STATUS[a.status] || APP_STATUS.pending} /></td>
                       <td className="px-5 py-3.5"><div className="flex justify-end"><ActionsMenu items={menu(a)} label={`Actions for ${a.name}`} /></div></td>
                     </tr>
