@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { browserOf, changeRows, dayLabel, groupByDay, placeOf, timeAgo } from './activityLogView';
+import { browserOf, changeRows, dayLabel, groupByDay, placeOf, networkOf, whereOf, timeAgo } from './activityLogView';
 
 const now = new Date('2026-12-18T12:00:00');
 
@@ -32,5 +32,17 @@ describe('activity log view helpers', () => {
     expect(placeOf({ city: 'Accra', country: 'Ghana' })).toBe('Accra, Ghana');
     expect(placeOf({})).toBeNull();
     expect(browserOf({ browserName: 'Chrome', browserVersion: '156' })).toBe('Chrome 156');
+  });
+
+  it('the exact spot, how exact it is, and a map link', () => {
+    const changes = '{"fields":["title"],"clientLocation":{"accuracyMeters":18,"ageSeconds":130}}';
+    expect(whereOf({ latitude: 6.0941, longitude: -0.2591, details: { changes } })).toEqual({
+      coordinates: '6.094100, -0.259100', mapUrl: 'https://www.google.com/maps/search/?api=1&query=6.094100%2C-0.259100',
+      accuracy: 'Within about 18 m', rough: false, age: 'Read 2 min before this action',
+    });
+    expect(whereOf({ latitude: 5, longitude: 0, details: { changes: '{"clientLocation":{"accuracyMeters":4200}}' } })).toMatchObject({ accuracy: 'Within about 4.2 km', rough: true, age: null });
+    expect(whereOf({ latitude: null, longitude: null })).toBeNull();
+    expect(changeRows(changes)).toEqual([{ label: 'Fields changed', value: 'title' }]);
+    expect(networkOf({ isp: 'Scancom Ltd.' })).toBe('MTN Ghana (Scancom Ltd.)');
   });
 });

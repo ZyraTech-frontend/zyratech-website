@@ -5,6 +5,7 @@
  */
 
 import api, { clearAuthStorage, storeAuthTokens, refreshAccessToken } from './api';
+import { tryLocation } from './clientLocation';
 
 export const authService = {
   // 1. Register User
@@ -15,6 +16,7 @@ export const authService = {
 
   // 2. Primary Login
   login: async (email, password) => {
+    await tryLocation(); // C-120: the API refuses a sign-in without one
     const response = await api.post('/auth/login', { email, password });
     const payload = response.data?.data || response.data;
     if (payload?.token) {
@@ -42,6 +44,7 @@ export const authService = {
   // 5. Logout
   logout: async () => {
     try {
+      await tryLocation(3000); // signing out never waits long for it
       await api.post('/auth/logout');
     } catch (_err) {
       // Even if server call fails (e.g. network offline), always clear local storage
@@ -92,6 +95,7 @@ export const authService = {
     // 1. verify2FACode(code) - for compatibility, gets tempToken from localStorage
     // 2. verify2FACode(tempToken, code) - new pattern
     // 3. verify2FACode({tempToken, code}) - object pattern
+    await tryLocation();
     let tempToken, code;
     
     if (typeof codeOrOptions === 'object') {
@@ -125,6 +129,7 @@ export const authService = {
   // 12b. Sign in with a one-time recovery code when the phone is lost (C-100).
   // replaceDevice: also turns the old phone off, so a new one is set up straight away.
   recover2FA: async (recoveryCode, replaceDevice) => {
+    await tryLocation();
     const response = await api.post('/auth/2fa/recover', { tempToken: localStorage.getItem('tempToken'), recoveryCode, replaceDevice });
     localStorage.removeItem('tempToken');
     return response.data?.data || response.data;

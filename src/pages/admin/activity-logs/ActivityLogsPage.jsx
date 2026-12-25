@@ -5,7 +5,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, Download, Globe, RefreshCw } from 'lucide-react';
+import { ChevronRight, Download, Globe, MapPin, RefreshCw } from 'lucide-react';
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import activityLogService from '../../../services/activityLogService';
 import { DataState, SkeletonList } from '../../../components/states';
@@ -13,7 +13,7 @@ import {
   Avatar, Button, PageHeader, Pager, SearchInput, Select, StatRow, Tabs, Toolbar,
 } from '../../../components/admin/ui/AdminKit';
 import { CATEGORIES, TONES, typeOf } from '../../../components/admin/activity/activityConfig';
-import { groupByDay, timeAgo } from '../../../utils/activityLogView';
+import { groupByDay, placeOf, timeAgo } from '../../../utils/activityLogView';
 
 const PER_PAGE = 25;
 const RANGES = { all: 'Any time', today: 'Today', week: 'Last 7 days', month: 'Last 30 days' };
@@ -71,7 +71,7 @@ const ActivityLogsPage = () => {
       .filter((l) => category === 'all' || typeOf(l).category === category)
       .filter((l) => !from || new Date(l.timestamp) >= from)
       .filter((l) => !problemsOnly || l.severity === 'error' || l.severity === 'warning' || l.type === 'login_failed')
-      .filter((l) => !q || [l.id, l.description, l.user?.name, l.user?.email, l.ipAddress].some((v) => String(v || '').toLowerCase().includes(q)));
+      .filter((l) => !q || [l.id, l.description, l.user?.name, l.user?.email, l.ipAddress, placeOf(l), l.isp].some((v) => String(v || '').toLowerCase().includes(q)));
   }, [logs, search, category, range, problemsOnly]);
 
   const pages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
@@ -150,6 +150,7 @@ const ActivityLogsPage = () => {
                             <span className="block text-sm font-medium text-gray-900 truncate">{log.description}</span>
                             <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-gray-500">
                               <span>{t.label}</span>
+                              {placeOf(log) && <span className="inline-flex items-center gap-1"><MapPin size={12} aria-hidden="true" />{placeOf(log)}</span>}
                               {log.ipAddress && <span className="hidden sm:inline-flex items-center gap-1"><Globe size={12} aria-hidden="true" />{log.ipAddress}</span>}
                             </span>
                           </span>

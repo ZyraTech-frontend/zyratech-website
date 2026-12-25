@@ -10,6 +10,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { useAuth } from '../../../hooks/useAuth';
 import { verifySession } from '../../../store/slices/authSlice';
+import LocationGate from '../auth/LocationGate';
 import { requiredAccessFor, canUseKey, isSuperRole } from '../../../utils/adminAccess';
 import { PERMISSION_TO_DEPARTMENT } from '../../../utils/permissionHelper';
 
@@ -58,7 +59,7 @@ const ProtectedRoute = ({ children, requiredPermission = null, requiredRole = nu
     return <NotAllowed permissionKey={needed} />;
   }
 
-  return children;
+  return <LocationGate>{children}</LocationGate>;
 };
 
 export default ProtectedRoute;

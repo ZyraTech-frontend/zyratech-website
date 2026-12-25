@@ -46,6 +46,7 @@ export const changeRows = (changes) => {
   const label = (k) => ({ method: 'Request', path: 'Address', fields: 'Fields changed', status: 'Status', assignedTo: 'Assigned to' }[k]
     || k.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/^\w/, (x) => x.toUpperCase()));
   return Object.entries(c)
+    .filter(([k]) => k !== 'clientLocation') // shown with the place, see whereOf
     .filter(([k, v]) => v !== null && v !== undefined && v !== '' && !k.endsWith('Id'))
     .map(([k, v]) => ({
       label: label(k),
@@ -55,6 +56,26 @@ export const changeRows = (changes) => {
 
 /** Plain words for the place: "Accra, Greater Accra, Ghana" or null. */
 export const placeOf = (log) => [log?.city, log?.region, log?.country].filter(Boolean).join(', ') || null;
+
+/** The spot the person's device reported (C-120): coordinates, how exact, how old and a map link; null when there is none. */
+export const whereOf = (log) => {
+  if (!Number.isFinite(log?.latitude) || !Number.isFinite(log?.longitude)) return null;
+  let info = {};
+  try { info = JSON.parse(log.details?.changes || '{}')?.clientLocation || {}; } catch { /* older line */ }
+  const m = info.accuracyMeters;
+  const coordinates = `${log.latitude.toFixed(6)}, ${log.longitude.toFixed(6)}`;
+  const minutes = Math.round((info.ageSeconds || 0) / 60);
+  return {
+    coordinates,
+    mapUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coordinates.replace(' ', ''))}`,
+    accuracy: Number.isFinite(m) ? `Within about ${m < 1000 ? `${Math.max(1, m)} m` : `${(m / 1000).toFixed(1)} km`}` : null,
+    rough: m > 1000,
+    age: minutes >= 1 ? `Read ${minutes} min before this action` : null,
+  };
+};
+
+/** The network's everyday name: MTN Ghana is registered as Scancom. */
+export const networkOf = (log) => (/^scancom/i.test(log?.isp || '') ? `MTN Ghana (${log.isp})` : log?.isp || null);
 export const deviceOf = (log) => [log?.deviceBrand, log?.deviceModel].filter(Boolean).join(' ') || (log?.deviceType ? log.deviceType.replace(/^\w/, (x) => x.toUpperCase()) : null);
 export const osOf = (log) => [log?.osName, log?.osVersion].filter(Boolean).join(' ') || null;
 export const browserOf = (log) => [log?.browserName, log?.browserVersion].filter(Boolean).join(' ') || null;

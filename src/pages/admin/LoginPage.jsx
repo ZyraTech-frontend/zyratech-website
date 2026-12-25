@@ -21,12 +21,14 @@ import { loginUser, changePassword, submitKyc, verify2FACode, recoverTwoFactor, 
 import authService from '../../services/authService';
 import emailNotificationService from '../../services/emailNotificationService';
 import {
-  ArrowLeft, CheckCircle2, FileCheck, IdCard, KeyRound, LifeBuoy, Lock, LogIn, MailCheck, ShieldCheck, Upload,
+  ArrowLeft, CheckCircle2, FileCheck, IdCard, KeyRound, LifeBuoy, Lock, LogIn, MailCheck, MapPin, ShieldCheck, Upload,
 } from 'lucide-react';
 import {
   AuthAlert, AuthButton, AuthField, AuthShell, PasswordChecklist, PasswordField, TextButton,
 } from '../../components/admin/auth/AuthKit';
 import RecoveryCodes from '../../components/admin/auth/RecoveryCodes';
+import LocationHelp, { LOCATION_NOTICE } from '../../components/admin/auth/LocationHelp';
+import { locationReason } from '../../services/clientLocation';
 import { passwordProblem } from '../../utils/passwordRules';
 
 // ─── STEP 1: Sign in ─────────────────────────────────────────────────
@@ -48,7 +50,9 @@ const LoginView = ({
       <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="h-4 w-4 rounded border-gray-300 text-[#004fa2] focus:ring-[#004fa2]/30" />
       Remember my email on this device
     </label>
+    <p className="flex items-start gap-2 text-xs leading-relaxed text-gray-500"><MapPin size={14} className="mt-0.5 shrink-0" aria-hidden="true" />{LOCATION_NOTICE}</p>
     {error && <AuthAlert>{error}</AuthAlert>}
+    {/share your location/i.test(error || '') && <LocationHelp reason={locationReason()} />}
     <AuthButton disabled={!email || !password} loading={loading} loadingText="Signing in…">Sign in</AuthButton>
   </form>
 );
