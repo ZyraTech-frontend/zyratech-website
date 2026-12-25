@@ -120,16 +120,16 @@ const CourseApplicationsPage = () => {
     }
   };
 
-  const confirmReject = async (shouldRefund, reviewNotes) => {
+  const confirmReject = async (refund, reviewNotes) => {
     try {
-      await trainingApplicationService.updateApplicationStatus(rejecting.id, 'rejected', { shouldRefund, reviewNotes });
-      dispatch(addNotification({ type: 'success', message: shouldRefund ? 'Application rejected and refund started' : 'Application rejected' }));
+      await trainingApplicationService.rejectApplication(rejecting.id, { reviewNotes, refundReference: refund ? paymentInfo?.payment?.reference : null });
+      dispatch(addNotification({ type: 'success', message: refund ? 'Application rejected and payment refunded' : 'Application rejected' }));
       setRejecting(null);
       setPaymentInfo(null);
       await load();
     } catch (e) {
-      dispatch(addNotification({ type: 'error', message: e?.response?.data?.message || 'Could not reject this application' }));
-      throw e;
+      if (e?.refunded) setPaymentInfo({ hasPaid: false, payment: null });
+      throw e; // shown in the box, which stays open
     }
   };
 
@@ -292,6 +292,7 @@ const CourseApplicationsPage = () => {
         onConfirm={confirmReject}
         paymentInfo={paymentInfo}
         applicantName={rejecting?.name}
+        canRefund={userRole === 'super_admin' || (userPermissions || []).includes('transactions')}
       />
     </AdminLayout>
   );

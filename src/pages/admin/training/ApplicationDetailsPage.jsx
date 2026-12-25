@@ -4,7 +4,9 @@ import { useDispatch } from 'react-redux';
 import { openConfirmDialog, addNotification } from '../../../store/slices/uiSlice';
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import trainingApplicationService from '../../../services/trainingApplicationService';
-import api from '../../../services/api';
+import paymentService from '../../../services/paymentService';
+import { useAuth } from '../../../hooks/useAuth';
+import { canUseKey } from '../../../utils/adminAccess';
 import LoadingSpinner from '../../../components/admin/shared/LoadingSpinner';
 import RejectApplicationDialog from '../../../components/admin/training/RejectApplicationDialog';
 import {
@@ -35,6 +37,7 @@ const ApplicationDetailsPage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const dispatch = useDispatch();
+    const { userRole, userPermissions } = useAuth();
     
     const [application, setApplication] = useState(null);
     const [payment, setPayment] = useState(null);
@@ -149,28 +152,24 @@ const ApplicationDetailsPage = () => {
         }
     };
     
-    const handleConfirmReject = async (shouldRefund, reviewNotes) => {
+    const handleConfirmReject = async (refund, reviewNotes) => {
         try {
-            await trainingApplicationService.updateApplicationStatus(
-                application.id,
-                'rejected',
-                { shouldRefund, reviewNotes }
-            );
+            await trainingApplicationService.rejectApplication(application.id, {
+                reviewNotes,
+                refundReference: refund ? paymentInfo?.payment?.reference : null
+            });
             
             dispatch(addNotification({
                 type: 'success',
-                message: shouldRefund 
-                    ? 'Application rejected and refund processed ✅'
+                message: refund
+                    ? 'Application rejected and payment refunded'
                     : 'Application rejected'
             }));
             
             navigate('/admin/training');
         } catch (error) {
-            dispatch(addNotification({
-                type: 'error',
-                message: error.response?.data?.message || 'Failed to reject application'
-            }));
-            throw error; // Re-throw to keep dialog open
+            if (error?.refunded) setPaymentInfo({ hasPaid: false, payment: null });
+            throw error; // Shown in the dialog, which stays open
         }
     };
     
@@ -195,35 +194,15 @@ const ApplicationDetailsPage = () => {
                 setRefundLoading(true); // Show loading state
                 
                 try {
-                    // Call refund API - now waits for Paystack response (2-5 seconds)
-                    const response = await api.post(`/admin/transactions/${payment.reference}/refund`, {
+                    const result = await paymentService.refundPayment(payment.reference, {
                         reason: reason || 'Refund requested by admin'
                     });
-                    
-                    // NEW: Check for success/failed status from backend (updated workflow)
-                    if (response.data.status === 'success') {
-                        dispatch(addNotification({
-                            type: 'success',
-                            message: response.data.message || 'Refund successful! Customer has been notified.'
-                        }));
-                        fetchApplication(); // Refresh to show refunded status
-                    } else if (response.data.status === 'failed') {
-                        dispatch(addNotification({
-                            type: 'error',
-                            message: `Refund failed: ${response.data.error || response.data.message || 'Unknown error'}`
-                        }));
-                    } else {
-                        // Fallback for unexpected responses
-                        dispatch(addNotification({
-                            type: 'warning',
-                            message: response.data.message || 'Refund status unknown. Please check transaction details.'
-                        }));
-                        fetchApplication();
-                    }
+                    dispatch(addNotification({ type: 'success', message: result.message }));
+                    fetchApplication(); // Refresh to show refunded status
                 } catch (error) {
                     dispatch(addNotification({
                         type: 'error',
-                        message: error.response?.data?.message || 'Failed to process refund. Please try again.'
+                        message: error.userMessage || 'Failed to process refund. Please try again.'
                     }));
                 } finally {
                     setRefundLoading(false); // Clear loading state
@@ -609,6 +588,7 @@ const ApplicationDetailsPage = () => {
                 onConfirm={handleConfirmReject}
                 paymentInfo={paymentInfo}
                 applicantName={application.applicantName}
+                canRefund={canUseKey('transactions', { role: userRole, permissions: userPermissions })}
             />
         </AdminLayout>
     );

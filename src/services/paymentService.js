@@ -38,10 +38,17 @@ export const paymentService = {
     return response.data;
   },
 
-  // Admin: Refund payment
+  // Admin: refund a payment through Paystack. Resolves only when the refund went through; otherwise
+  // throws with `userMessage`. The older API answers 200 with data.status 'failed', so that is checked too.
   refundPayment: async (reference, data) => {
     const response = await api.post(`/admin/transactions/${reference}/refund`, data);
-    return response.data;
+    const result = response.data?.data;
+    if (result?.status !== 'success') {
+      const error = new Error('Refund failed');
+      error.userMessage = result?.message || 'The refund result is unknown. Check the payment before trying again.';
+      throw error;
+    }
+    return result;
   },
 
   // Admin: Export transactions as CSV
