@@ -158,7 +158,7 @@ const ActivityLogDetailPage = () => {
 
         <div className="lg:col-span-4 space-y-5">
           <Card className="p-6">
-            <p className="flex items-center gap-1.5 text-xs text-gray-500"><User size={13} aria-hidden="true" />{log.type === 'login_failed' ? 'Account tried' : 'Done by'}</p>
+            <p className="flex items-center gap-1.5 text-xs text-gray-500"><User size={13} aria-hidden="true" />{log.type === 'login_failed' ? 'Account tried' : log.metadata?.action === 'AUTO_DEACTIVATE_ADMIN' ? 'Account' : 'Done by'}</p>
             <div className="mt-3 flex items-center gap-3">
               <Avatar name={nameOf(log)} src={log.user?.avatar} size="lg" />
               <div className="min-w-0">
