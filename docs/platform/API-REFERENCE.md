@@ -305,11 +305,11 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | PUT | `/admin/settings/site` | Super admin · body `{ site }`; mistakes come back per field | `SiteController.save` |
 | POST | `/admin/settings/site/image` | Super admin · multipart `image` → `{ url }` | `SiteController.uploadImage` |
 | GET | `/admin/settings` | Super admin (C-111) | `listAdminSettings` |
-| GET | `/admin/settings/payment` | Admin · `settings` | `getPaymentSettings` |
+| GET | `/admin/settings/payment` | Super admin (C-138) | `getPaymentSettings` |
 | PUT | `/admin/settings` | Super admin (C-111) | `updateSetting` |
 | POST | `/admin/settings/bulk` | Super admin (C-111) | `bulkUpdateSettings` |
-| PUT | `/admin/settings/payment` | Admin · `settings` | `updatePaymentSettings` |
-| POST | `/admin/settings/payment/test` | Admin · `settings` | `testPaystackConnection` |
+| PUT | `/admin/settings/payment` | Super admin (C-138) | `updatePaymentSettings` |
+| POST | `/admin/settings/payment/test` | Super admin (C-138) | `testPaystackConnection` |
 | GET | `/admin/settings/email/smtp` | Admin · `settings` | `getSMTPConfig` |
 | PUT | `/admin/settings/email/smtp` | Admin · `settings` | `updateSMTPConfig` |
 | POST | `/admin/settings/email/smtp/test` | Admin · `settings` | `testSMTPConnection` |

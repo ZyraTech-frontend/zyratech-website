@@ -201,8 +201,8 @@ function App() {
 
 
                 {/* Email Management */}
-                <Route path="/admin/settings/email/smtp" element={<ProtectedRoute requiredRole="super_admin"><SmtpConfigPage /></ProtectedRoute>} />
-                <Route path="/admin/settings/email/addresses" element={<ProtectedRoute requiredRole="super_admin"><EmailAddressesPage /></ProtectedRoute>} />
+                <Route path="/admin/settings/email/smtp" element={<ProtectedRoute><SmtpConfigPage /></ProtectedRoute>} />
+                <Route path="/admin/settings/email/addresses" element={<ProtectedRoute><EmailAddressesPage /></ProtectedRoute>} />
                 <Route path="/admin/settings/email/templates" element={<ProtectedRoute requiredRole="super_admin"><EmailTemplatesPage /></ProtectedRoute>} />
                 <Route path="/admin/settings/email/templates/:name" element={<ProtectedRoute requiredRole="super_admin"><EmailEditorPage /></ProtectedRoute>} />
                 {/* CMS Content Management */}
