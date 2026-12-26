@@ -96,7 +96,7 @@ screen is decided by the backend permission key (see `02-users-roles.md`); the f
 | A50 | `/admin/blog/:id` | BlogDetailsPage | `pages/admin/blog/BlogDetailsPage.jsx` | blogService | Redesigned C-079 |
 | A51 | `/admin/gallery` | GalleryManagementPage | `pages/admin/gallery/GalleryManagementPage.jsx` | galleryService |  |
 | A52 | `/admin/gallery/new` | AlbumFormPage | `pages/admin/gallery/AlbumFormPage.jsx` | galleryService |  |
-| A53 | `/admin/gallery/edit/:id` | AlbumFormPage | `pages/admin/gallery/AlbumFormPage.jsx` | galleryService |  |
+| A53 | `/admin/gallery/:id` (also `/edit/:id`) | AlbumFormPage | `pages/admin/gallery/AlbumFormPage.jsx` | galleryService | C-144: photos and details of one album |
 | A54 | `/admin/projects` | ProjectsManagementPage | `pages/admin/projects/ProjectsManagementPage.jsx` | projectsService | Redesigned C-072: real statuses (published/draft/archived) |
 | A55 | `/admin/projects/new` | ProjectFormPage | `pages/admin/projects/ProjectFormPage.jsx` | api, projectsService |  |
 | A56 | `/admin/projects/edit/:id` | ProjectFormPage | `pages/admin/projects/ProjectFormPage.jsx` | api, projectsService |  |
@@ -117,11 +117,14 @@ screen is decided by the backend permission key (see `02-users-roles.md`); the f
 | A71 | `/admin/impact/stories/new` | ImpactStoryFormPage | `pages/admin/impact/ImpactStoryFormPage.jsx` | impactService | Uses `impactService` mock data. Q-001 |
 | A72 | `/admin/impact/stories/:id` | ImpactStoryFormPage | `pages/admin/impact/ImpactStoryFormPage.jsx` | impactService | Same as above. Q-001 |
 | A73 | `/admin/partnerships` | PartnershipsManagementPage | `pages/admin/partnerships/PartnershipsManagementPage.jsx` | partnersService | Redesigned C-073; Approve only while not approved (approving adds a public partner) |
+| A73a | `/admin/partnerships/:id` | PartnershipDetailsPage | `pages/admin/partnerships/PartnershipDetailsPage.jsx` | partnersService | C-145 |
 | A74 | `/admin/contact-inquiries` | ContactInquiriesPage | `pages/admin/contact-inquiries/ContactInquiriesPage.jsx` | contactInquiryService | Redesigned C-073; permission `messages` |
 | A75 | `/admin/contact-inquiries/:id` | ContactInquiryDetailsPage | `pages/admin/contact-inquiries/ContactInquiryDetailsPage.jsx` | contactInquiryService | Redesigned C-073; mark read/new, reply, delete |
 | A76 | `/admin/pending-actions` | PendingActionsPage | `pages/admin/pending-actions/PendingActionsPage.jsx` | dashboardService |  |
 | A77 | `/admin/newsletter` | NewsletterManagementPage | `pages/admin/newsletter/NewsletterManagementPage.jsx` | newsletterService, emailService | Redesigned C-082: subscribers, sent newsletters, write and send. Permission `content` |
 | A78 | `/admin/newsletter/templates` | NewsletterTemplatesPage | `pages/admin/newsletter/NewsletterTemplatesPage.jsx` | emailService | Rebuilt C-082: real `marketing` email templates. Permission `settings` |
+| A78a | `/admin/newsletter/write` | NewsletterWritePage | `pages/admin/newsletter/NewsletterWritePage.jsx` | newsletterService, emailService | C-146. Permission `content` |
+| A78b | `/admin/newsletter/templates/new`, `/:id` | NewsletterTemplateFormPage | `pages/admin/newsletter/NewsletterTemplateFormPage.jsx` | emailService, newsletterService | C-146 |
 | A79 | `/admin/activity-logs` | ActivityLogsPage | `pages/admin/activity-logs/ActivityLogsPage.jsx` | activityLogService | Super admin only (`GET /admin/logs`). Redesigned C-073: timeline by day |
 | A80 | `/admin/activity-logs/:logId` | ActivityLogDetailPage | `pages/admin/activity-logs/ActivityLogDetailPage.jsx` | activityLogService | Super admin only. Redesigned C-073 |
 | A81 | `/admin/reports` | ReportsPage | `pages/admin/reports/ReportsPage.jsx` | analyticsService | Real figures from `/admin/analytics/overview` (C-024); redesigned C-087 |

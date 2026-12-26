@@ -32,6 +32,13 @@ export const subscribersCsv = (list) => [
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+/** One escaped line, with web addresses made clickable (a full stop or bracket after one is not part of it). */
+const line = (l) => esc(l).replace(/https?:\/\/(?:(?!&quot;|&lt;|&gt;)[^\s<])+/g, (url) => {
+  const end = url.match(/[.,;:!?)\]]*$/)[0];
+  const link = end ? url.slice(0, -end.length) : url;
+  return `<a href="${link}" style="color:#004fa2">${link}</a>${end}`;
+});
+
 /**
  * The message an admin types (plain text) → simple email HTML. Blank line = new paragraph,
  * "## " = heading, "- " = list. Everything is escaped, so no HTML can be injected.
@@ -47,9 +54,9 @@ export const textToEmailHtml = (text) => String(text || '')
       return `<h2 style="margin:24px 0 8px;font-size:20px;color:#111827">${esc(lines[0].replace(/^#{1,3}\s+/, ''))}</h2>`;
     }
     if (lines.every((l) => /^[-*•]\s+/.test(l))) {
-      return `<ul style="margin:0 0 16px;padding-left:20px">${lines.map((l) => `<li style="margin:4px 0">${esc(l.replace(/^[-*•]\s+/, ''))}</li>`).join('')}</ul>`;
+      return `<ul style="margin:0 0 16px;padding-left:20px">${lines.map((l) => `<li style="margin:4px 0">${line(l.replace(/^[-*•]\s+/, ''))}</li>`).join('')}</ul>`;
     }
-    return `<p style="margin:0 0 16px;line-height:1.6">${lines.map(esc).join('<br>')}</p>`;
+    return `<p style="margin:0 0 16px;line-height:1.6">${lines.map(line).join('<br>')}</p>`;
   })
   .join('\n');
 

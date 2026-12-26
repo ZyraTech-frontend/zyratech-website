@@ -51,7 +51,7 @@ describe('Partnership applications (C-073)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Actions for Test Bank/ }));
     expect(screen.queryByRole('menuitem', { name: 'Approve' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
-    expect(partnerSvc.updatePartnershipStatus).toHaveBeenCalledWith('a1', 'approved', '');
+    expect(partnerSvc.updatePartnershipStatus).toHaveBeenCalledWith('a1', 'approved');
   });
 });
 

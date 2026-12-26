@@ -1,120 +1,34 @@
 /**
- * Gallery Service
- * Manage image albums and gallery content
- * 
- * NOTE: Backend endpoints verified with Postman collection:
- * - POST /admin/gallery/albums ✅
- * - GET /admin/gallery/albums/:id ✅
- * - POST /admin/gallery/albums/{id}/images ✅
- * - DELETE /admin/gallery/media/{id} ✅
- * 
- * MISSING: GET /admin/gallery/albums (list all) - Need backend to create this
+ * Gallery Service: albums and photos, for the admin and the public gallery.
  */
 
 import api from './api';
 
 export const galleryService = {
-  // Admin: Get all albums with pagination
-  // NOTE: Backend needs to create GET /admin/gallery/albums endpoint
-  // Currently only supports getting single albums by ID
-  getAllAlbums: async (page = 1, limit = 20) => {
-    try {
-      console.log('[galleryService] Fetching albums from /admin/gallery/albums', { page, limit });
-      const response = await api.get('/admin/gallery/albums', {
-        params: { page, limit }
-      });
-      
-      const data = response.data;
-      console.log('[galleryService] Raw response data structure:', {
-        hasSuccess: !!data.success,
-        hasData: !!data.data,
-        dataKeys: Object.keys(data),
-        nestedDataKeys: Object.keys(data.data || {}),
-        status: response.status
-      });
-      console.log('[galleryService] Full response:', data);
-      
-      let albums = [];
-      let pagination = {};
-      
-      // Format 1: { success: true, data: { data: [...], pagination: {...} } }
-      // This is the ACTUAL backend format - double nested
-      if (data.success && data.data) {
-        console.log('[galleryService] Using format 1 (success + data wrapper)');
-        // Check for double-nested: data.data.data or data.data.albums
-        albums = data.data.data || data.data.albums || [];
-        pagination = data.data.pagination || {};
-      }
-      // Format 2: Fallback to direct data.data array if no pagination
-      else if (Array.isArray(data.data)) {
-        console.log('[galleryService] Using format 2 (direct array in data)');
-        albums = data.data;
-        pagination = data.pagination || {};
-      }
-      // Format 3: Direct response
-      else {
-        console.log('[galleryService] Using format 3 (direct response)');
-        albums = data.albums || data || [];
-      }
-      
-      console.log('[galleryService] Extracted albums:', { count: albums.length, sample: albums[0] });
-      
-      // Ensure albums is array
-      if (!Array.isArray(albums)) {
-        albums = [];
-      }
-      
-      // Fetch image counts for each album to ensure accurate counts
-      // This works around backend listAlbums not including imageCount
-      const albumsWithCounts = await Promise.all(
-        albums.map(async (album) => {
-          try {
-            // Try to get image count from the images endpoint
-            const imagesResponse = await galleryService.getAlbumImages(album.id || album._id, 1, 1);
-            const imageCount = imagesResponse.pagination?.total || 0;
-            
-            return {
-              ...album,
-              id: album.id || album._id,
-              title: album.title || 'Untitled Album',
-              description: album.description || '',
-              coverImageUrl: album.coverImageUrl || album.cover || album.coverImage || '',
-              imageCount: imageCount, // Use actual count from images endpoint
-              status: album.status || 'draft', // Ensure status is set
-              createdAt: album.createdAt || new Date().toISOString(),
-              updatedAt: album.updatedAt || album.createdAt || new Date().toISOString()
-            };
-          } catch (err) {
-            console.warn(`[galleryService] Failed to fetch image count for album ${album.id}:`, err);
-            // Fallback to original imageCount if fetch fails
-            return {
-              ...album,
-              id: album.id || album._id,
-              title: album.title || 'Untitled Album',
-              description: album.description || '',
-              coverImageUrl: album.coverImageUrl || album.cover || album.coverImage || '',
-              imageCount: album.imageCount || album.images?.length || 0,
-              status: album.status || 'draft', // Ensure status is set
-              createdAt: album.createdAt || new Date().toISOString(),
-              updatedAt: album.updatedAt || album.createdAt || new Date().toISOString()
-            };
-          }
-        })
-      );
-      
-      return {
-        albums: albumsWithCounts,
-        pagination: {
-          page: pagination.page || page,
-          limit: pagination.limit || limit,
-          total: pagination.total || albums.length,
-          pages: pagination.pages || Math.ceil((pagination.total || albums.length) / limit)
-        }
-      };
-    } catch (error) {
-      console.error('Error fetching albums:', error);
-      throw error;
+  // Admin: every album with its photos, newest first (pages of 100) (C-144)
+  listAlbums: async () => {
+    const all = [];
+    for (let page = 1; page <= 20; page += 1) {
+      const response = await api.get('/admin/gallery/albums', { params: { page, limit: 100 } });
+      const payload = response.data?.data;
+      const rows = Array.isArray(payload) ? payload : (payload?.data || []);
+      all.push(...rows);
+      if (rows.length < 100) break;
     }
+    return all;
+  },
+
+  // Admin: change only what is given: status, or coverMediaId (one of the album's photos) (C-144)
+  changeAlbum: async (albumId, fields) => {
+    const form = new FormData();
+    Object.entries(fields).forEach(([k, v]) => form.append(k, v));
+    const response = await api.put(`/admin/gallery/albums/${albumId}`, form);
+    return response.data?.data || response.data;
+  },
+
+  // Admin: save the order of the photos (C-144)
+  reorderPhotos: async (albumId, orderedIds) => {
+    await api.put(`/admin/gallery/albums/${albumId}/media/reorder`, { orderedIds });
   },
 
   // Admin: Get single album by ID (uses admin endpoint)

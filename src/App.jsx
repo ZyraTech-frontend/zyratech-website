@@ -79,6 +79,9 @@ const ContactInquiryDetailsPage = lazy(() => import('./pages/admin/contact-inqui
 const PendingActionsPage = lazy(() => import('./pages/admin/pending-actions/PendingActionsPage'));
 const NewsletterManagementPage = lazy(() => import('./pages/admin/newsletter/NewsletterManagementPage'));
 const NewsletterTemplatesPage = lazy(() => import('./pages/admin/newsletter/NewsletterTemplatesPage'));
+const NewsletterWritePage = lazy(() => import('./pages/admin/newsletter/NewsletterWritePage'));
+const NewsletterTemplateFormPage = lazy(() => import('./pages/admin/newsletter/NewsletterTemplateFormPage'));
+const PartnershipDetailsPage = lazy(() => import('./pages/admin/partnerships/PartnershipDetailsPage'));
 const ImpactManagementPage = lazy(() => import('./pages/admin/impact/ImpactManagementPage'));
 const ImpactMetricFormPage = lazy(() => import('./pages/admin/impact/ImpactMetricFormPage'));
 const ImpactStoryFormPage = lazy(() => import('./pages/admin/impact/ImpactStoryFormPage'));
@@ -252,6 +255,7 @@ function App() {
                 <Route path="/admin/gallery" element={<ProtectedRoute><GalleryManagementPage /></ProtectedRoute>} />
                 <Route path="/admin/gallery/new" element={<ProtectedRoute><AlbumFormPage /></ProtectedRoute>} />
                 <Route path="/admin/gallery/edit/:id" element={<ProtectedRoute><AlbumFormPage /></ProtectedRoute>} />
+                <Route path="/admin/gallery/:id" element={<ProtectedRoute><AlbumFormPage /></ProtectedRoute>} />
 
                 {/* Projects Management */}
                 <Route path="/admin/projects" element={<ProtectedRoute><ProjectsManagementPage /></ProtectedRoute>} />
@@ -284,11 +288,15 @@ function App() {
 
                 {/* Inquiries & Communications */}
                 <Route path="/admin/partnerships" element={<ProtectedRoute><PartnershipsManagementPage /></ProtectedRoute>} />
+                <Route path="/admin/partnerships/:id" element={<ProtectedRoute><PartnershipDetailsPage /></ProtectedRoute>} />
                 <Route path="/admin/contact-inquiries" element={<ProtectedRoute><ContactInquiriesPage /></ProtectedRoute>} />
                 <Route path="/admin/contact-inquiries/:id" element={<ProtectedRoute><ContactInquiryDetailsPage /></ProtectedRoute>} />
                 <Route path="/admin/pending-actions" element={<ProtectedRoute><PendingActionsPage /></ProtectedRoute>} />
                 <Route path="/admin/newsletter" element={<ProtectedRoute><NewsletterManagementPage /></ProtectedRoute>} />
                 <Route path="/admin/newsletter/templates" element={<ProtectedRoute><NewsletterTemplatesPage /></ProtectedRoute>} />
+                <Route path="/admin/newsletter/write" element={<ProtectedRoute><NewsletterWritePage /></ProtectedRoute>} />
+                <Route path="/admin/newsletter/templates/new" element={<ProtectedRoute><NewsletterTemplateFormPage key="new" /></ProtectedRoute>} />
+                <Route path="/admin/newsletter/templates/:id" element={<ProtectedRoute><NewsletterTemplateFormPage /></ProtectedRoute>} />
 
                 {/* Activity & Reports */}
                 <Route path="/admin/activity-logs" element={<ProtectedRoute><ActivityLogsPage /></ProtectedRoute>} />
