@@ -31,7 +31,8 @@ const transformLog = (backendLog) => {
     return {
         id: backendLog.id,
         type: mapActionToType(backendLog.action),
-        severity: ['error', 'failure'].includes(backendLog.status) ? 'error' : getSeverityFromAction(backendLog.action),
+        // An alert that was sent is a warning to look at, not something that failed
+        severity: backendLog.action === 'FAILED_SIGN_IN_ALERT' ? 'warning' : ['error', 'failure'].includes(backendLog.status) ? 'error' : getSeverityFromAction(backendLog.action),
         user: {
             id: backendLog.userId || 'SYSTEM',
             name: backendLog.user?.name || 'System',
@@ -99,7 +100,7 @@ const mapActionToType = (action) => {
         'DEACTIVATE_ADMIN': 'user_deleted',
         'DELETE_ADMIN': 'user_deleted',
         'AUTO_DEACTIVATE_ADMIN': 'user_deleted',
-        'FAILED_SIGN_IN_ALERT': 'login_failed',
+        'FAILED_SIGN_IN_ALERT': 'notification_sent',
         'UPDATE_USER': 'user_updated',
         'ACTIVATE_USER': 'user_created',
         'DEACTIVATE_USER': 'user_deleted',

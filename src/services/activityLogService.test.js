@@ -21,6 +21,7 @@ describe('activity log service (C-122)', () => {
       line({ action: 'LOGIN_FAILED', status: 'failure' }),
       line({ action: 'LOGIN_FAILED', status: 'failure', user: null }),
       line({ action: 'AUTO_DEACTIVATE_ADMIN', status: 'failure' }),
+      line({ action: 'FAILED_SIGN_IN_ALERT', status: 'failure' }),
       line({ action: 'DELETE_ADMIN' }),
       line({ action: 'REFUND_PAYMENT', entity: 'Payment' }),
     ]));
@@ -29,6 +30,7 @@ describe('activity log service (C-122)', () => {
       ["Failed sign-in to Yaw Test's account", 'login_failed', 'error'],
       ['Failed sign-in with an unknown email', 'login_failed', 'error'],
       ["Yaw Test's account was deactivated after 5 failed sign-ins", 'user_deleted', 'error'],
+      ["Super admins were told about failed sign-ins to Yaw Test's account", 'notification_sent', 'warning'],
       ['Yaw Test deleted an administrator', 'user_deleted', 'warning'],
       ['Yaw Test refunded a payment', 'refund_processed', 'info'],
     ]);
