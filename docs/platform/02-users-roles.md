@@ -23,7 +23,7 @@ these keys; `department` (enum `Department`) is a label used for display and def
 | Media | `gallery` | manage gallery albums and media |
 | Media | `partnerships` | manage partnership applications and partnerships |
 | Software | `projects` | manage projects and project requests; the words and pictures of the Projects page (C-130, not Media) |
-| Software / CAO | `messages` | read and reply to contact inquiries and messages |
+| CAO | `messages` | read and reply to contact inquiries and messages (C-133: CAO only) |
 | Software | `settings` | change system, payment (Paystack) and SMTP settings |
 | Training | `training_courses` | create and manage courses; the words and pictures of the Training and Programs pages (C-128, not Media) |
 | Training | `enrollments` | approve/reject course applications (refunds need `transactions`) |

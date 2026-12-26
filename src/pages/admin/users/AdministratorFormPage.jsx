@@ -50,7 +50,7 @@ const DEPARTMENTS = [
 // Mapping of department to its default backend permissions
 const DEPARTMENT_PERMISSIONS_MAP = {
   'Media': ['content', 'blog_articles', 'gallery', 'partnerships'],
-  'Software': ['projects', 'messages', 'settings'],
+  'Software': ['projects', 'settings'],
   'Training': ['training_courses', 'enrollments'],
   'CAO': ['transactions', 'jobs', 'job_applications', 'messages']
 };
@@ -58,7 +58,7 @@ const DEPARTMENT_PERMISSIONS_MAP = {
 
 // The real keys the server checks (single source: src/utils/adminAccess.js)
 const AVAILABLE_PERMISSIONS = PERMISSION_CATALOG.map((p) => ({ id: p.key, label: p.label, section: p.department }));
-const PERMISSION_GROUPS = ['Media', 'Software', 'Software / CAO', 'Training', 'CAO'];
+const PERMISSION_GROUPS = ['Media', 'Software', 'Training', 'CAO'];
 
 // Step definitions
 const STEPS = [

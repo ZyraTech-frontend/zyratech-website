@@ -70,7 +70,7 @@ export const PERMISSION_CATALOG = [
   { key: 'gallery', label: 'Gallery', department: 'Media', opens: 'Gallery albums and media' },
   { key: 'partnerships', label: 'Partnerships', department: 'Media', opens: 'Partnership requests: review, approve, reject and delete' },
   { key: 'projects', label: 'Projects', department: 'Software', opens: 'Projects, project requests, and the words and pictures of the Projects page' },
-  { key: 'messages', label: 'Messages and inquiries', department: 'Software / CAO', opens: 'Contact inquiries and messages' },
+  { key: 'messages', label: 'Messages and inquiries', department: 'CAO', opens: 'Contact inquiries and messages from the website' },
   { key: 'settings', label: 'Email and payment setup', department: 'Software', opens: 'Server-side setup of email and payment settings' },
   { key: 'training_courses', label: 'Training courses', department: 'Training', opens: 'Courses, and the words and pictures of the Training and Programs pages' },
   { key: 'enrollments', label: 'Course applications', department: 'Training', opens: 'Course applications' },
