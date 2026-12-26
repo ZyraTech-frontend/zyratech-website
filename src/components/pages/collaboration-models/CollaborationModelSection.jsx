@@ -51,7 +51,7 @@ const CollaborationModelSection = ({ id, model, button, reverse = false }) => {
           transition={{ duration: shouldReduceMotion ? 0 : 0.6, delay: shouldReduceMotion ? 0 : 0.1 }}
         >
           <div className="relative">
-            <img decoding="async"
+            <img loading="lazy" decoding="async"
               src={model.imageUrl}
               alt={model.title}
               className="w-full h-72 sm:h-80 lg:h-[420px] object-cover"

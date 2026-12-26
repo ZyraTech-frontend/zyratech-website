@@ -100,7 +100,7 @@ const PartnersRecognition = ({ preview }) => {
                   title={partner.website ? `Click to visit ${partner.organizationName}` : partner.organizationName}
                 >
                   {partner.logo ? (
-                    <img
+                    <img loading="lazy"
                       decoding="async"
                       src={partner.logo}
                       alt={partner.organizationName}
@@ -170,7 +170,7 @@ const PartnersRecognition = ({ preview }) => {
               className="flex justify-center items-center py-8"
             >
               <div className="bg-white rounded-xl shadow-lg p-4 sm:p-8 max-w-4xl w-full flex justify-center items-center">
-                <img decoding="async"
+                <img loading="lazy" decoding="async"
                   src="/images/partnershiplogo.webp"
                   alt="Our Partners"
                   className="max-w-full h-auto object-contain max-h-[400px]"

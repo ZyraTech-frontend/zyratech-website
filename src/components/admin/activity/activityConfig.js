@@ -23,7 +23,7 @@ export const ACTIVITY_TYPES = {
   settings_changed: { label: 'Settings changed', icon: Settings, category: 'system', tone: 'gray' },
   backup_created: { label: 'Backup', icon: Database, category: 'system', tone: 'gray' },
   error_logged: { label: 'Error', icon: AlertCircle, category: 'system', tone: 'red' },
-  notification_sent: { label: 'Notification sent', icon: Bell, category: 'system', tone: 'gray' },
+  notification_sent: { label: 'Notification sent', icon: Bell, category: 'system', tone: 'amber' },
   system: { label: 'System', icon: Activity, category: 'system', tone: 'gray' },
 };
 

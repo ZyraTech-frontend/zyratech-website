@@ -8,7 +8,7 @@ export default {
       label: 'Top banner',
       noHide: true,
       fields: {
-        imageUrl: { label: 'Background picture', value: '/images/FINAL/0B2A2001.webp' },
+        imageUrl: { label: 'Background picture', value: '/images/FINAL/0B2A2001-1920.webp' },
         title: { label: 'Heading', value: 'Our Gallery' },
         text: {
           label: 'Text',

@@ -225,7 +225,7 @@ const BlogDetailPage = () => {
 
             <div className="mt-12 flex flex-col gap-6 border-t border-gray-200 pt-8 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-4">
-                <img decoding="async" src={article.authorAvatar || FALLBACK} alt="" onError={(e) => { e.currentTarget.src = FALLBACK; }} className="h-14 w-14 rounded-full object-cover" />
+                <img loading="lazy" decoding="async" src={article.authorAvatar || FALLBACK} alt="" onError={(e) => { e.currentTarget.src = FALLBACK; }} className="h-14 w-14 rounded-full object-cover" />
                 <div>
                   <p className="text-lg font-semibold text-gray-900">{article.authorName}</p>
                   <p className="text-base text-gray-600">Zyra Tech Hub · {article.readingTime}</p>

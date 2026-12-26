@@ -57,7 +57,7 @@ const ProgramsPage = ({ preview }) => {
       {/* Hero Section */}
       <section className="relative text-white overflow-hidden">
         <div className="absolute inset-0">
-          <img 
+          <img fetchPriority="high" 
             decoding="async"
             src={t.imageUrl}
             alt="Training programs banner"
