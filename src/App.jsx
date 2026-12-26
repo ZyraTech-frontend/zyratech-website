@@ -216,7 +216,8 @@ function App() {
                 <Route path="/admin/content/benefits/add" element={<ProtectedRoute><BenefitFormPage /></ProtectedRoute>} />
                 <Route path="/admin/content/benefits/edit/:id" element={<ProtectedRoute><BenefitFormPage /></ProtectedRoute>} />
                 <Route path="/admin/content/about" element={<ProtectedRoute><AboutQuoteManagementPage /></ProtectedRoute>} />
-                <Route path="/admin/content/page-text" element={<ProtectedRoute><PageTextPage /></ProtectedRoute>} />
+                <Route path="/admin/content/page-text" element={<ProtectedRoute><PageTextPage key="website" /></ProtectedRoute>} />
+                <Route path="/admin/training/page-text" element={<ProtectedRoute><PageTextPage key="training" team="training" /></ProtectedRoute>} />
                 <Route path="/admin/content/about-page" element={<ProtectedRoute><AboutEditorPage /></ProtectedRoute>} />
                 <Route path="/admin/content/partnership" element={<ProtectedRoute><PartnershipContentManagementPage /></ProtectedRoute>} />
                 <Route path="/admin/content/partnership/story/add" element={<ProtectedRoute><PartnershipStoryFormPage /></ProtectedRoute>} />

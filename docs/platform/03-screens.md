@@ -73,7 +73,7 @@ screen is decided by the backend permission key (see `02-users-roles.md`); the f
 | A24 | `/admin/content/benefits/edit/:id` | BenefitFormPage | `pages/admin/content/BenefitFormPage.jsx` | contentService |  |
 | A25 | `/admin/content/about` | AboutQuoteManagementPage | `pages/admin/content/AboutQuoteManagementPage.jsx` | contentService | The home page's about section |
 | A26 | `/admin/content/about-page` | AboutEditorPage | `pages/admin/content/AboutEditorPage.jsx` | contentService | All seven sections with live preview (C-113) |
-| A27 | `/admin/content/page-text` | PageTextPage | `pages/admin/content/PageTextPage.jsx` | contentService | Words, pictures and links of the other public pages (C-114) |
+| A27 | `/admin/content/page-text` | PageTextPage | `pages/admin/content/PageTextPage.jsx` | contentService | Words, pictures and links of the other public pages (C-114); `/admin/training/page-text` is the same screen for the Training and Programs pages, `training_courses` (C-128) |
 | A31 | `/admin/content/partnership` | PartnershipContentManagementPage | `pages/admin/content/PartnershipContentManagementPage.jsx` | contentService |  |
 | A32 | `/admin/content/partnership/story/add` | PartnershipStoryFormPage | `pages/admin/content/PartnershipStoryFormPage.jsx` | contentService |  |
 | A33 | `/admin/content/partnership/story/edit/:id` | PartnershipStoryFormPage | `pages/admin/content/PartnershipStoryFormPage.jsx` | contentService |  |
