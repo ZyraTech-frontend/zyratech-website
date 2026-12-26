@@ -11,7 +11,7 @@ import { useDispatch } from 'react-redux';
 import { openConfirmDialog, addNotification } from '../../../store/slices/uiSlice';
 import { createCourse, updateCourse } from '../../../store/slices/coursesSlice';
 import trainingService from '../../../services/trainingService';
-import api from '../../../services/api';
+import contentService from '../../../services/contentService';
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import { normalizeImageUrl, getCourseImageUrl } from '../../../utils/imageUrl';
 import {
@@ -281,60 +281,10 @@ const CourseFormPage = () => {
         setIsUploadingHeroImage(true);
 
         try {
-            const uploadFormData = new FormData();
-            uploadFormData.append('file', file);
-
-            const extractUrl = (response) => {
-                const d = response?.data;
-                return d?.data?.url ||
-                       d?.data?.location ||
-                       d?.data?.fileUrl ||
-                       d?.data?.imageUrl ||
-                       d?.data?.path ||
-                       d?.data?.key ||
-                       d?.url ||
-                       d?.location ||
-                       d?.fileUrl ||
-                       d?.imageUrl ||
-                       d?.path ||
-                       (typeof d === 'string' ? d : '');
-            };
-
-            let uploadedUrl = '';
-            try {
-                const res = await api.post('/admin/gallery/upload', uploadFormData, {
-                    headers: { 'Content-Type': 'multipart/form-data' }
-                });
-                uploadedUrl = extractUrl(res);
-            } catch (_galleryErr) {
-                try {
-                    const res = await api.post('/admin/blog/upload', uploadFormData, {
-                        headers: { 'Content-Type': 'multipart/form-data' }
-                    });
-                    uploadedUrl = extractUrl(res);
-                } catch (_blogUploadErr) {
-                    try {
-                        const res = await api.post('/auth/profile/avatar', uploadFormData, {
-                            headers: { 'Content-Type': 'multipart/form-data' }
-                        });
-                        const d = res?.data;
-                        uploadedUrl = d?.data?.avatar || d?.data?.avatarUrl || d?.data?.url || d?.data?.location || d?.avatar || d?.url || d?.location || '';
-                    } catch (avatarErr) {
-                        console.error('All upload endpoints failed:', avatarErr);
-                    }
-                }
-            }
-
-            if (uploadedUrl) {
-                const normalizedUrl = normalizeImageUrl(uploadedUrl) || uploadedUrl;
-                setFormData(prev => ({ ...prev, image: normalizedUrl, heroImage: normalizedUrl }));
-                dispatch(addNotification({
-                    type: 'success',
-                    message: 'Course image uploaded successfully to Supabase S3!'
-                }));
-            } else {
-                throw new Error('Upload succeeded but no image URL was returned');
-            }
+            const uploadedUrl = await contentService.uploadImage(file);
+            const normalizedUrl = normalizeImageUrl(uploadedUrl) || uploadedUrl;
+            setFormData(prev => ({ ...prev, image: normalizedUrl, heroImage: normalizedUrl }));
+            dispatch(addNotification({ type: 'success', message: 'Picture uploaded' }));
         } catch (err) {
             console.error('Image upload failed:', err);
             setImageUploadError(err.response?.data?.message || err.message || 'Image upload failed. You can paste an image URL directly.');

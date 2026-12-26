@@ -298,9 +298,9 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | PUT | `/admin/content/pages` | Admin · `content` | `upsertPage` |
 | GET | `/admin/content/about` | Admin · `content` · `{ about, original }` | `AboutController.get` |
 | PUT | `/admin/content/about` | Admin · `content` · body `{ about }`; mistakes come back per field | `AboutController.save` |
-| GET | `/admin/content/text` | Admin · `content` | `PageTextController.all` |
-| PUT | `/admin/content/text/:page` | Admin · `content` · body `{ page }`; mistakes come back per field | `PageTextController.save` |
-| POST | `/admin/content/upload` | Admin · `content` | `uploadFile` |
+| GET | `/admin/content/text` | Admin · `content` or `training_courses` | `PageTextController.all` |
+| PUT | `/admin/content/text/:page` | Admin · `training_courses` for `training` and `programs`, `content` for the rest (C-128) · body `{ page }`; mistakes come back per field | `PageTextController.save` |
+| POST | `/admin/content/upload` | Admin · `content` or `training_courses` | `uploadFile` |
 
 ## Settings
 
