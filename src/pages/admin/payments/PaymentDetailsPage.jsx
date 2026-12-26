@@ -3,7 +3,7 @@
  * Five states: loading (delayed skeleton), error (Try again), not found, populated, offline (global banner).
  */
 import React, { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import {
   ArrowLeft, Ban, BookOpen, Briefcase, Check, CheckCircle2, Clock, Copy, CreditCard, Mail, Receipt, RefreshCcw, RotateCcw,
@@ -16,6 +16,7 @@ import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components
 import ActivityPanel from '../../../components/admin/common/ActivityPanel';
 import { BRAND, Card, CardHeader } from '../../../components/admin/dashboard/overview/OverviewCards';
 import RefundDialog from '../../../components/admin/payments/RefundDialog';
+import PaymentMessages from '../../../components/admin/payments/PaymentMessages';
 import NoRefundDialog from '../../../components/admin/payments/NoRefundDialog';
 import { Button } from '../../../components/admin/ui/AdminKit';
 import { MONEY_CHANGED } from '../../../hooks/useMoneyAlerts';
@@ -70,6 +71,9 @@ const PaymentDetailsPage = () => {
   const [downloading, setDownloading] = useState(false);
   const [askRefund, setAskRefund] = useState(false);
   const [askNoRefund, setAskNoRefund] = useState(false);
+  const location = useLocation();
+  const [writeNow, setWriteNow] = useState(location.state?.write ? 1 : 0); // "No refund" chosen on the Payments list
+  const write = () => setWriteNow((n) => n + 1);
   const [refunding, setRefunding] = useState(false);
 
   const load = async () => {
@@ -155,8 +159,6 @@ const PaymentDetailsPage = () => {
   const name = payment.studentName || 'Unknown';
   const initials = name.split(' ').map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
 
-  const mailto = `mailto:${payment.studentEmail}?subject=${encodeURIComponent(`Your payment ${payment.reference}`)}`;
-
   const timeline = [
     { label: 'Payment started', at: payment.createdAt, done: true },
     { label: payment.status === 'failed' ? 'Payment failed' : 'Paid', at: payment.paidAt, done: !!payment.paidAt || payment.status === 'failed', tone: payment.status === 'failed' ? 'red' : 'green' },
@@ -205,13 +207,9 @@ const PaymentDetailsPage = () => {
             <div className="min-w-0">
               <p className="font-medium text-gray-900">No refund</p>
               <p className="mt-0.5 break-words text-sm text-gray-600">{payment.noRefund.reason}</p>
-              <p className="mt-1 text-xs text-gray-500">Decided by {payment.noRefund.by} on {when(payment.noRefund.at)}. The system doesn&apos;t email {name} about this. You can still refund this payment.</p>
+              <p className="mt-1 text-xs text-gray-500">Decided by {payment.noRefund.by} on {when(payment.noRefund.at)}. {name} is not told until you message them. You can still refund this payment.</p>
             </div>
-            {payment.studentEmail && (
-              <a href={mailto} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#004fa2] px-5 py-2.5 text-sm font-medium text-white outline-none transition-colors hover:bg-[#003f82] focus-visible:ring-2 focus-visible:ring-[#004fa2]/40">
-                <Mail size={16} aria-hidden="true" /> Email {name}
-              </a>
-            )}
+            {payment.studentEmail && <Button variant="primary" icon={Mail} className="shrink-0" onClick={write}>Message {name}</Button>}
           </section>
         )}
 
@@ -248,6 +246,8 @@ const PaymentDetailsPage = () => {
                 ))}
               </div>
             </section>
+
+            {payment.studentEmail && <PaymentMessages payment={payment} writeNow={writeNow} />}
 
             {/* Breakdown */}
             <Card>
@@ -309,9 +309,9 @@ const PaymentDetailsPage = () => {
               </div>
               {payment.studentEmail && (
                 <div className="mt-4 flex gap-2">
-                  <a href={mailto} className="flex-1 inline-flex items-center justify-center gap-2 rounded-full border border-gray-200 px-3 py-2 text-sm text-gray-700 hover:text-[#004fa2] hover:border-[#004fa2]/30 transition-colors">
-                    <Mail size={15} aria-hidden="true" /> Email
-                  </a>
+                  <button type="button" onClick={write} className="flex-1 inline-flex items-center justify-center gap-2 rounded-full border border-gray-200 px-3 py-2 text-sm text-gray-700 hover:text-[#004fa2] hover:border-[#004fa2]/30 transition-colors">
+                    <Mail size={15} aria-hidden="true" /> Message
+                  </button>
                   <CopyButton value={payment.studentEmail} label="Copy email address" />
                 </div>
               )}
@@ -353,7 +353,7 @@ const PaymentDetailsPage = () => {
         </div>
 
         <ActivityPanel entity="Payment" entityId={reference} />
-        {askNoRefund && <NoRefundDialog payment={payment} onClose={() => setAskNoRefund(false)} onSaved={load} />}
+        {askNoRefund && <NoRefundDialog payment={payment} onClose={() => setAskNoRefund(false)} onSaved={() => { load(); write(); }} />}
         {askRefund && <RefundDialog payment={payment} saving={refunding} onCancel={() => setAskRefund(false)} onConfirm={refund} />}
       </div>
     </AdminLayout>

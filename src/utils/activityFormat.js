@@ -7,6 +7,7 @@ const VERBS = {
   REFUND: 'refunded',
   KEEP: 'decided not to refund',
   REPLY: 'replied to',
+  MESSAGE: 'emailed the payer about',
   SEND: 'sent',
   APPROVE: 'approved',
   REJECT: 'rejected',

@@ -24,6 +24,7 @@ frozen (D-022)** and is still on the older build: backend `main` `0c6e934`, fron
   picture and the full history (super admin only). Payments and refunds included.
 - **The Software team runs the email setup; Paystack is super admins only (D-028, C-138, 2026-12-26, on staging).**
 - **Refunds are visible (C-137, 2026-12-26, on staging):** every super admin is emailed when a refund is sent.
+- **HR writes to the person from the payment page; they get it by email (C-143, 2026-12-26, in review).**
 - **HR can choose "No refund" with a reason (C-142, 2026-12-26, on staging).**
 - **HR is told about every payment, rejection and refund to send (C-141, 2026-12-26, on staging):** a bell in the admin, a "Refund needed" list on Payments, and an email.
 - **HR (CAO) handles payments until there is a finance manager (D-029, C-139, 2026-12-26, on staging).** Email to HR for each course payment: C-140, on staging.

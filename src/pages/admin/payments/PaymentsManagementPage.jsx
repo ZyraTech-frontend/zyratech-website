@@ -336,7 +336,7 @@ const PaymentsManagementPage = () => {
         </DataState>
       </div>
 
-      {declining && <NoRefundDialog payment={declining} onClose={() => setDeclining(null)} />}
+      {declining && <NoRefundDialog payment={declining} onClose={() => setDeclining(null)} onSaved={() => navigate(`/admin/payments/${declining.reference}`, { state: { write: true } })} />}
       {refunding && <RefundDialog payment={refunding} saving={savingRefund} onCancel={() => setRefunding(null)} onConfirm={refund} />}
     </AdminLayout>
   );

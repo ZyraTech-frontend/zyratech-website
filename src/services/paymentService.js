@@ -62,6 +62,16 @@ export const paymentService = {
     await api.post(`/admin/transactions/${reference}/no-refund`, { reason });
   },
 
+  // Admin: write to the person who paid; they get it by email (C-143)
+  getMessages: async (reference) => {
+    const response = await api.get(`/admin/transactions/${reference}/messages`);
+    return response.data.data;
+  },
+  sendMessage: async (reference, message) => {
+    const response = await api.post(`/admin/transactions/${reference}/message`, { message });
+    return response.data.data;
+  },
+
   // Admin: Export transactions as CSV
   exportTransactionsCSV: async (params = {}) => {
     const response = await api.get('/admin/transactions/export/csv', {

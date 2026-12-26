@@ -23,7 +23,7 @@ list: `API-REFERENCE.md`. All emails are sent **by the API**, never by the brows
 | FR-PAY-03 | Project deposit = 60 % of the amount the client chose within their budget category + fee 1.5 % + GHS 0.50; balance stored. A "Custom" budget has no amount: the team sends a quote and there is no online payment; only the deposit is payable online (C-056, C-066) | `POST /payments/initialize` | ✅ |
 | FR-PAY-04 | Admin views transactions, a transaction, a receipt (PDF), revenue figures | `GET /admin/transactions…` | ✅ (any admin can read — Q-006) |
 | FR-PAY-05 | Admin refunds a completed payment and waits for Paystack's answer; customer emailed on success, 422 with the reason and an alert to admins on failure | `POST /admin/transactions/:reference/refund` (`transactions`) | ✅ |
-| FR-PAY-05a | Whoever has `transactions` (HR for now, D-029) sees payments, rejections and refunds still to send in the admin, decides refund or no refund with a reason (C-142), and gets an email for each payment and rejection (C-140, C-141) | `GET /admin/transactions/alerts`; `GET /admin/transactions?status=refund_due` (`transactions`) | ✅ |
+| FR-PAY-05a | Whoever has `transactions` (HR for now, D-029) sees payments, rejections and refunds still to send in the admin, decides refund or no refund with a reason (C-142), writes to the person from the payment page (C-143), and gets an email for each payment and rejection (C-140, C-141) | `GET /admin/transactions/alerts`; `GET /admin/transactions?status=refund_due` (`transactions`) | ✅ |
 | FR-PAY-06 | Export transactions as CSV | `GET /admin/transactions/export/csv` | ⚠️ fixed in code 2026-12-12, needs deploy (D-010) |
 
 ## JOB — Jobs
