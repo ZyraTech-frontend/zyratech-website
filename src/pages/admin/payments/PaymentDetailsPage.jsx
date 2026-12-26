@@ -155,6 +155,8 @@ const PaymentDetailsPage = () => {
   const name = payment.studentName || 'Unknown';
   const initials = name.split(' ').map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
 
+  const mailto = `mailto:${payment.studentEmail}?subject=${encodeURIComponent(`Your payment ${payment.reference}`)}`;
+
   const timeline = [
     { label: 'Payment started', at: payment.createdAt, done: true },
     { label: payment.status === 'failed' ? 'Payment failed' : 'Paid', at: payment.paidAt, done: !!payment.paidAt || payment.status === 'failed', tone: payment.status === 'failed' ? 'red' : 'green' },
@@ -199,10 +201,17 @@ const PaymentDetailsPage = () => {
           </section>
         )}
         {payment.noRefund && (
-          <section className="rounded-3xl bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
-            <p className="font-medium text-gray-900">No refund</p>
-            <p className="mt-0.5 break-words text-sm text-gray-600">{payment.noRefund.reason}</p>
-            <p className="mt-1 text-xs text-gray-500">Decided by {payment.noRefund.by} on {when(payment.noRefund.at)}. You can still refund this payment.</p>
+          <section className="flex flex-col gap-4 rounded-3xl bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="font-medium text-gray-900">No refund</p>
+              <p className="mt-0.5 break-words text-sm text-gray-600">{payment.noRefund.reason}</p>
+              <p className="mt-1 text-xs text-gray-500">Decided by {payment.noRefund.by} on {when(payment.noRefund.at)}. The system doesn&apos;t email {name} about this. You can still refund this payment.</p>
+            </div>
+            {payment.studentEmail && (
+              <a href={mailto} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#004fa2] px-5 py-2.5 text-sm font-medium text-white outline-none transition-colors hover:bg-[#003f82] focus-visible:ring-2 focus-visible:ring-[#004fa2]/40">
+                <Mail size={16} aria-hidden="true" /> Email {name}
+              </a>
+            )}
           </section>
         )}
 
@@ -300,7 +309,7 @@ const PaymentDetailsPage = () => {
               </div>
               {payment.studentEmail && (
                 <div className="mt-4 flex gap-2">
-                  <a href={`mailto:${payment.studentEmail}?subject=${encodeURIComponent(`Your payment ${payment.reference}`)}`} className="flex-1 inline-flex items-center justify-center gap-2 rounded-full border border-gray-200 px-3 py-2 text-sm text-gray-700 hover:text-[#004fa2] hover:border-[#004fa2]/30 transition-colors">
+                  <a href={mailto} className="flex-1 inline-flex items-center justify-center gap-2 rounded-full border border-gray-200 px-3 py-2 text-sm text-gray-700 hover:text-[#004fa2] hover:border-[#004fa2]/30 transition-colors">
                     <Mail size={15} aria-hidden="true" /> Email
                   </a>
                   <CopyButton value={payment.studentEmail} label="Copy email address" />

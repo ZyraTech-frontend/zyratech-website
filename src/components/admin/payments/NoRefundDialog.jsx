@@ -35,7 +35,7 @@ const NoRefundDialog = ({ payment, onClose, onSaved }) => {
         <span className="w-11 h-11 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center"><Ban size={20} aria-hidden="true" /></span>
         <h2 id="no-refund-title" className="mt-4 pr-10 text-lg font-semibold text-gray-900">Don&apos;t refund {formatGHS(payment.amount)}?</h2>
         <p className="mt-1 text-sm text-gray-500">
-          {payment.studentName} was rejected and will not get this money back. They are not told automatically. You can still refund them later.
+          {payment.studentName} was rejected and will not get this money back. Please email them yourself after this; the system doesn&apos;t. You can still refund them later.
         </p>
         <label className="mt-5 block">
           <span className="text-sm font-medium text-gray-700">Reason</span>
