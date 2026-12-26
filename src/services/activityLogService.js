@@ -165,7 +165,7 @@ const generateDescription = (log) => {
     const user = log.user?.name || 'System';
     if (PLAIN_ACTIONS[log.action]) return `${user} ${PLAIN_ACTIONS[log.action]}`;
     const entity = (log.entity || '').replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
-    const verbs = { CREATE: 'created', UPDATE: 'edited', DELETE: 'deleted', REFUND: 'refunded', APPROVE: 'approved', REJECT: 'rejected', PUBLISH: 'published', UNPUBLISH: 'unpublished', ASSIGN: 'assigned', SEND: 'sent', REPLY: 'replied to' };
+    const verbs = { CREATE: 'created', UPDATE: 'edited', DELETE: 'deleted', REFUND: 'refunded', KEEP: 'decided not to refund', APPROVE: 'approved', REJECT: 'rejected', PUBLISH: 'published', UNPUBLISH: 'unpublished', ASSIGN: 'assigned', SEND: 'sent', REPLY: 'replied to' };
     const verb = verbs[String(log.action).split('_')[0]];
     if (verb && entity) return `${user} ${verb} ${/^[aeio]/.test(entity) ? 'an' : 'a'} ${entity}`;
 
