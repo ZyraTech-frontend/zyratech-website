@@ -6,9 +6,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 vi.mock('react-redux', async () => (await import('../../../test/reduxStub')).default());
 vi.mock('../../../components/admin/layout/AdminLayout', () => ({ default: ({ children }) => <div>{children}</div> }));
 vi.mock('../../../components/admin/common/ActivityPanel', () => ({ default: () => null }));
-vi.mock('../../../components/admin/assignment/AssignmentCard', () => ({ default: () => null }));
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ userRole: 'super_admin', userPermissions: [] }) }));
-vi.mock('../../../hooks/useAdminAccess', () => ({ default: () => ({ isSuper: true }) }));
 const svc = vi.hoisted(() => ({ jobs: [], apps: {}, app: null, calls: [], statusCalls: [] }));
 vi.mock('../../../services/jobsService', () => ({
   default: {

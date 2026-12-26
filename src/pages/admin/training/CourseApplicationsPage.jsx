@@ -3,7 +3,7 @@
  * Loads GET /admin/enrollments page by page (the API allows 100 a page) so the numbers on top are
  * for every application, not just the page on screen. The date is the API's `submittedAt`.
  * Reads ?course=<title> and ?status=<pending|approved|rejected> so other screens can link here.
- * Assignment (D-023) stays super-admin only. Five states: loading, empty, error, populated, offline.
+ * Everyone with the permission sees every application (C-136). Five states: loading, empty, error, populated, offline.
  */
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -12,11 +12,8 @@ import { CheckCircle2, Eye, Mail, XCircle } from 'lucide-react';
 import { openConfirmDialog, addNotification } from '../../../store/slices/uiSlice';
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import { useAuth } from '../../../hooks/useAuth';
-import useAdminAccess from '../../../hooks/useAdminAccess';
 import api from '../../../services/api';
 import trainingApplicationService from '../../../services/trainingApplicationService';
-import AssignedTo from '../../../components/admin/assignment/AssignedTo';
-import BulkAssignBar from '../../../components/admin/assignment/BulkAssignBar';
 import RejectApplicationDialog from '../../../components/admin/training/RejectApplicationDialog';
 import { DataState, SkeletonTable } from '../../../components/states';
 import {
@@ -49,22 +46,18 @@ const CourseApplicationsPage = () => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { userPermissions, userRole } = useAuth();
-  const { isSuper } = useAdminAccess();
   const canManage = userRole === 'super_admin' || (userPermissions || []).includes('enrollments');
 
-  const { data: apps = NONE, loading, error: failure, reload } = usePageCache('courseApplications', loadApplications);
+  const { data: apps = NONE, loading, error: failure, reload: load } = usePageCache('courseApplications', loadApplications);
   const error = failure && { message: failure.response?.data?.message || failure.message || 'Could not load applications.', code: failure.response?.data?.requestId };
   const [status, setStatus] = useState(['pending', 'approved', 'rejected'].includes(params.get('status')) ? params.get('status') : 'all');
   const [course, setCourse] = useState(params.get('course') || 'all');
   const [search, setSearch] = useState('');
-  const [assigned, setAssigned] = useState('all');
   const [paid, setPaid] = useState('all');
   const [page, setPage] = useState(1);
-  const [picked, setPicked] = useState([]);
   const [rejecting, setRejecting] = useState(null);
   const [paymentInfo, setPaymentInfo] = useState(null);
 
-  const load = async () => { setPicked([]); await reload(); };
 
   const denied = () => dispatch(addNotification({ type: 'error', title: 'Permission required', message: 'You do not have permission to manage course applications.' }));
 
@@ -74,16 +67,15 @@ const CourseApplicationsPage = () => {
   const rows = useMemo(() => apps.filter((a) => (
     (status === 'all' || a.status === status)
     && (course === 'all' || a.courseTitle === course)
-    && (assigned === 'all' || !a.assignedToId)
     && (paid === 'all' || a.paymentStatus === paid)
     && matchesApplication(a, search)
-  )), [apps, status, course, assigned, paid, search]);
+  )), [apps, status, course, paid, search]);
 
   const pages = Math.max(1, Math.ceil(rows.length / PER_PAGE));
   const current = Math.min(page, pages);
   const pageRows = rows.slice((current - 1) * PER_PAGE, current * PER_PAGE);
-  const filtered = search || status !== 'all' || course !== 'all' || assigned !== 'all' || paid !== 'all';
-  const reset = () => { setSearch(''); setStatus('all'); setCourse('all'); setAssigned('all'); setPaid('all'); setPage(1); setPicked([]); };
+  const filtered = search || status !== 'all' || course !== 'all' || paid !== 'all';
+  const reset = () => { setSearch(''); setStatus('all'); setCourse('all'); setPaid('all'); setPage(1); };
 
   const approve = (a) => {
     if (!canManage) { denied(); return; }
@@ -134,7 +126,6 @@ const CourseApplicationsPage = () => {
     a.email && { label: 'Email applicant', icon: Mail, onClick: () => { window.location.href = `mailto:${a.email}`; } },
   ].filter(Boolean);
 
-  const allPicked = pageRows.length > 0 && pageRows.every((a) => picked.includes(a.id));
   const showStats = !loading && !error && apps.length > 0;
 
   return (
@@ -167,24 +158,9 @@ const CourseApplicationsPage = () => {
             <SearchInput value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder="Search name, email, course…" />
             <Select label="Course" value={course} onChange={(v) => { setCourse(v); setPage(1); }} options={[{ value: 'all', label: 'All courses' }, ...courseTitles.map((t) => ({ value: t, label: t }))]} />
             <Select label="Payment" value={paid} onChange={(v) => { setPaid(v); setPage(1); }} options={[{ value: 'all', label: 'Any payment' }, ...Object.entries(PAYMENT_STATUS).map(([value, p]) => ({ value, label: p.label }))]} />
-            {isSuper && (
-              <Select label="Assignment" value={assigned} onChange={(v) => { setAssigned(v); setPage(1); setPicked([]); }} options={[{ value: 'all', label: 'Anyone' }, { value: 'unassigned', label: `Unassigned (${stats.unassigned})` }]} />
-            )}
             {filtered && <Button variant="ghost" className="px-3" onClick={reset}>Clear</Button>}
           </div>
         </Toolbar>
-
-        {isSuper && picked.length > 0 && (
-          <BulkAssignBar
-            kind="course"
-            selectedIds={picked}
-            onClear={() => setPicked([])}
-            onDone={(text, isError) => {
-              dispatch(addNotification({ type: isError ? 'error' : 'success', message: text }));
-              if (!isError) { setPicked([]); load(); }
-            }}
-          />
-        )}
 
         <DataState
           loading={loading}
@@ -201,20 +177,8 @@ const CourseApplicationsPage = () => {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left text-xs text-gray-400">
-                    {isSuper && (
-                      <th className="w-12 px-5 py-3">
-                        <input
-                          type="checkbox"
-                          aria-label="Select all on this page"
-                          checked={allPicked}
-                          onChange={(e) => setPicked(e.target.checked ? [...new Set([...picked, ...pageRows.map((a) => a.id)])] : picked.filter((id) => !pageRows.some((a) => a.id === id)))}
-                          className="h-4 w-4 rounded border-gray-300 text-[#004fa2] focus:ring-[#004fa2]/30"
-                        />
-                      </th>
-                    )}
                     <th className="px-5 py-3 font-medium">Applicant</th>
                     <th className="px-5 py-3 font-medium">Course</th>
-                    {isSuper && <th className="px-5 py-3 font-medium">Assigned to</th>}
                     <th className="px-5 py-3 font-medium">Applied</th>
                     <th className="px-5 py-3 font-medium">Payment</th>
                     <th className="px-5 py-3 font-medium">Status</th>
@@ -224,17 +188,6 @@ const CourseApplicationsPage = () => {
                 <tbody>
                   {pageRows.map((a) => (
                     <tr key={a.id} className="border-t border-gray-100 hover:bg-gray-50/70">
-                      {isSuper && (
-                        <td className="px-5 py-3.5">
-                          <input
-                            type="checkbox"
-                            aria-label={`Select ${a.name}`}
-                            checked={picked.includes(a.id)}
-                            onChange={(e) => setPicked(e.target.checked ? [...picked, a.id] : picked.filter((id) => id !== a.id))}
-                            className="h-4 w-4 rounded border-gray-300 text-[#004fa2] focus:ring-[#004fa2]/30"
-                          />
-                        </td>
-                      )}
                       <td className="px-5 py-3.5">
                         <Link to={`/admin/training/applications/${a.id}`} className="flex items-center gap-3 min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/30 rounded-xl">
                           <Avatar name={a.name} />
@@ -248,7 +201,6 @@ const CourseApplicationsPage = () => {
                         <p className="text-gray-900 truncate max-w-[260px]">{a.courseTitle}</p>
                         {a.learningMode && <p className="text-xs text-gray-500 capitalize">{String(a.learningMode).replace(/[-_]/g, ' ')}</p>}
                       </td>
-                      {isSuper && <td className="px-5 py-3.5"><AssignedTo name={a.assignedToName} avatar={a.assignedToAvatar} size={22} /></td>}
                       <td className="px-5 py-3.5 text-gray-600 whitespace-nowrap" title={a.appliedAt ? new Date(a.appliedAt).toLocaleString('en-GB') : undefined}>{timeAgo(a.appliedAt)}</td>
                       <td className="px-5 py-3.5">{PAYMENT_STATUS[a.paymentStatus] ? <Pill config={PAYMENT_STATUS[a.paymentStatus]} /> : a.paymentStatus === null && <span className="text-gray-400">No price set</span>}</td>
                       <td className="px-5 py-3.5"><Pill config={APP_STATUS[a.status] || APP_STATUS.pending} /></td>

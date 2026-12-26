@@ -22,8 +22,8 @@ describe('jobs admin helpers', () => {
   });
 
   it('counts applications', () => {
-    const apps = [{ jobId: 'j1', status: 'pending' }, { jobId: 'j1', status: 'approved', assignedToId: 'u1' }, { jobId: 'j2', status: 'rejected' }];
-    expect(appStats(apps)).toEqual({ total: 3, pending: 1, approved: 1, rejected: 1, unassigned: 2 });
+    const apps = [{ jobId: 'j1', status: 'pending' }, { jobId: 'j1', status: 'approved' }, { jobId: 'j2', status: 'rejected' }];
+    expect(appStats(apps)).toEqual({ total: 3, pending: 1, approved: 1, rejected: 1 });
     expect(countsByJob(apps)).toEqual({ j1: { total: 2, pending: 1 }, j2: { total: 1, pending: 0 } });
   });
 

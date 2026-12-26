@@ -50,7 +50,6 @@ export const appStats = (apps = []) => ({
   pending: apps.filter((a) => a.status === 'pending').length,
   approved: apps.filter((a) => a.status === 'approved').length,
   rejected: apps.filter((a) => a.status === 'rejected').length,
-  unassigned: apps.filter((a) => !a.assignedToId).length,
 });
 
 /** { [jobId]: { total, pending } } */

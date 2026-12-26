@@ -33,7 +33,6 @@ import {
 
 import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
 import ActivityPanel from '../../../components/admin/common/ActivityPanel';
-import AssignmentCard from '../../../components/admin/assignment/AssignmentCard';
 const ApplicationDetailsPage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -588,7 +587,6 @@ const ApplicationDetailsPage = () => {
                         )}
                     </div>
                 </div>
-              <div className="mt-6"><AssignmentCard kind="course" recordId={id} /></div>
               <ActivityPanel entity="TrainingApplication" entityId={id} />
             </div>
             

@@ -1,7 +1,7 @@
 /**
  * Job application details (admin) - C-077 redesign in the dashboard style.
- * One page instead of four tabs: what they wrote, experience, background, documents, then
- * assignment and activity. Approve / reject ask for an optional note (same status call).
+ * One page instead of four tabs: what they wrote, experience, background, documents,
+ * then activity. Approve / reject ask for an optional note (same status call).
  * Five states: loading (delayed skeleton), error (Try again), not found, populated, offline (global banner).
  */
 import React, { useCallback, useEffect, useState } from 'react';
@@ -16,7 +16,6 @@ import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import jobsService from '../../../services/jobsService';
 import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
 import ActivityPanel from '../../../components/admin/common/ActivityPanel';
-import AssignmentCard from '../../../components/admin/assignment/AssignmentCard';
 import { Card, CardHeader } from '../../../components/admin/dashboard/overview/OverviewCards';
 import { Avatar, BackLink, Button, CopyChip, Dialog, Field, PageHeader, Pill } from '../../../components/admin/ui/AdminKit';
 import { APP_STATUS } from '../../../components/admin/jobs/jobsConfig';
@@ -111,7 +110,7 @@ const JobApplicationDetailsPage = () => {
           <div className="bg-white rounded-3xl px-6 py-14 text-center">
             <SearchX className="mx-auto text-gray-300" size={36} aria-hidden="true" />
             <p className="mt-3 font-medium text-gray-900">Application not found</p>
-            <p className="text-sm text-gray-500 mt-1">It may have been deleted, or it's assigned to someone else.</p>
+            <p className="text-sm text-gray-500 mt-1">It may have been deleted.</p>
           </div>
         </div>
       </AdminLayout>
@@ -263,7 +262,6 @@ const JobApplicationDetailsPage = () => {
         </div>
 
         <div className="lg:col-span-12 space-y-5">
-          <AssignmentCard kind="job" recordId={id} />
           <ActivityPanel entity="JobApplication" entityId={id} />
         </div>
       </div>
