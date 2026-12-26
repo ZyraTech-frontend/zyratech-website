@@ -22,7 +22,7 @@ frozen (D-022)** and is still on the older build: backend `main` `0c6e934`, fron
 - **Accountability (D-024):** every staff create, edit, delete and decision (approve, reject, refund, reply, publish)
   is logged automatically; detail pages show *Created by*, *Last edited by*, *Last decision by* with a profile
   picture and the full history (super admin only). Payments and refunds included.
-- **The Software team runs the email setup; Paystack is super admins only (C-138, 2026-12-26, in review).**
+- **The Software team runs the email setup; Paystack is super admins only (D-028, C-138, 2026-12-26, on staging).**
 - **Refunds are visible (C-137, 2026-12-26, on staging):** every super admin is emailed when a refund is sent; new CAO accounts no longer get Payments by default.
 - **Teams work on applications without waiting (D-027, C-136, 2026-12-26, on staging):** CAO and Training see and decide every application as it arrives; assigning is removed.
 - **Fixes:** CSV export route, 3 frontend services, uploaded-file links on staging (C-045), dashboard revenue leak (C-042).
