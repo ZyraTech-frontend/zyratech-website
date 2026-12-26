@@ -45,13 +45,17 @@ export const ADMIN_NAV = [
   },
   {
     id: 'jobs', label: 'Jobs', icon: Briefcase,
-    items: [{ label: 'Job listings', to: '/admin/jobs' }],
+    items: [
+      { label: 'Job listings', to: '/admin/jobs' },
+      { label: 'Page text', to: '/admin/jobs/page-text' },
+    ],
   },
   {
     id: 'projects', label: 'Projects', icon: FolderKanban,
     items: [
       { label: 'Projects', to: '/admin/projects' },
       { label: 'Project requests', to: '/admin/project-requests' },
+      { label: 'Page text', to: '/admin/projects/page-text' },
     ],
   },
   {

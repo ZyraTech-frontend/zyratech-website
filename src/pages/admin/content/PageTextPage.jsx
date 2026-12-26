@@ -1,6 +1,6 @@
 /**
  * Website > Page text (content permission, C-114): pick a page, change its words and pictures, see them at once.
- * Training > Page text (training_courses permission, C-128) is the same screen with the Training team's pages.
+ * Training, Jobs and Projects > Page text are the same screen with that team's own pages (C-128, C-130).
  * Each page is described in src/content/pageText; this form is built from that, so a new page needs no new screen.
  * Layout reference: "Web page Builder-Edit page" (Dribbble), the same as the About page editor.
  */
@@ -22,6 +22,7 @@ import useLeaveGuard from '../../../hooks/useLeaveGuard';
 import contentService from '../../../services/contentService';
 import { addNotification } from '../../../store/slices/uiSlice';
 
+const TEAMS = { training: 'Training', jobs: 'Jobs', projects: 'Projects' };
 const MAX_ITEMS = 20;
 const MAX_TABS = 8; // more sections than this are easier to find in a dropdown
 const inputOf = (f, name = '') => ({
@@ -90,8 +91,8 @@ const PageTextPage = ({ team }) => {
   return (
     <AdminLayout>
       <PageHeader
-        title={team === 'training' ? 'Training page text' : 'Page text'}
-        subtitle={`Change the words and pictures on the public ${team === 'training' ? 'training ' : ''}pages.`}
+        title={TEAMS[team] ? `${TEAMS[team]} page text` : 'Page text'}
+        subtitle={`Change the words and pictures on the public ${TEAMS[team] ? `${TEAMS[team].toLowerCase()} page${pages.length > 1 ? 's' : ''}` : 'pages'}.`}
         actions={saved && <>{dirty && <span className="mr-1 text-sm text-amber-700">Not saved yet</span>}{saveButton()}</>}
       />
       <div className="max-w-[1480px] pb-10">
@@ -106,7 +107,7 @@ const PageTextPage = ({ team }) => {
             return (
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center gap-3">
-                  <Select label="Page" value={def.page} onChange={(p) => open({ page: p })} options={pages.map((p) => ({ value: p.def.page, label: p.def.title + (edits[p.def.page] ? ' (not saved)' : '') }))} />
+                  {pages.length > 1 && <Select label="Page" value={def.page} onChange={(p) => open({ page: p })} options={pages.map((p) => ({ value: p.def.page, label: p.def.title + (edits[p.def.page] ? ' (not saved)' : '') }))} />}
                   {sections.length > MAX_TABS
                     ? <Select label="Section of the page" value={tab} onChange={openSection} options={sections} />
                     : <Tabs label="Sections of the page" items={sections} value={tab} onChange={openSection} />}

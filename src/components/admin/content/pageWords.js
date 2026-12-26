@@ -60,14 +60,14 @@ import PartnershipCTA from '../../pages/partnership/PartnershipCTA';
 import PartnershipFAQ from '../../pages/partnership/PartnershipFAQ';
 
 // A section whose words sit all over a page has no view: the editor names the page to look at instead
-/** `team: 'training'` pages belong to the Training team (C-128); the API checks the same. */
+/** Pages with a `team` belong to that team, not Media (C-128, C-130); the API checks the same (OWNERS in pageText.ts). */
 export const PAGES = [
   { def: home, views: { partners: PartnersShowcase, different: AboutShowcase, services: ServicesShowcase, benefits: BenefitsShowcase, testimonials: TestimonialsSection } },
   { def: training, team: 'training', views: { hero: TrainingHero, about: TrainingAbout, story: TrainingTestimonial, benefits: TrainingBenefits } },
   { def: programs, team: 'training' },
-  { def: projects, views: { hero: NewProjectsHero, build: WhatWeBuild, portfolio: PortfolioShowcase, steps: HowItWorks, pricing: PricingSection, faq: ProjectsFAQ } },
+  { def: projects, team: 'projects', views: { hero: NewProjectsHero, build: WhatWeBuild, portfolio: PortfolioShowcase, steps: HowItWorks, pricing: PricingSection, faq: ProjectsFAQ } },
   { def: contact, views: { hero: ContactHero, map: MapSection, faq: ContactFAQ } },
-  { def: jobs, views: { hero: JobsHero, list: JobsList } },
+  { def: jobs, team: 'jobs', views: { hero: JobsHero, list: JobsList } },
   { def: blog, views: { hero: BlogHero } },
   { def: gallery, views: { hero: GalleryHero } },
   { def: faq, views: { hero: FaqHero } },
