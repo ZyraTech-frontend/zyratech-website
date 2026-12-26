@@ -33,7 +33,8 @@ frozen (D-022)** and is still on the older build: backend `main` `0c6e934`, fron
 - **Application draft consent checkbox (C-092, 2026-12-19):** the course application form now saves an in-progress application to the API (C-091) once the visitor ticks the opt-in consent checkbox. Abandoned forms screen and the recovery email itself are still not built.
 - **Two-factor sign-in made compulsory for every admin, including super admin (C-093, 2026-12-19):** sign-in now forces an admin without 2FA into a setup step (scan a QR code, confirm a 6-digit code) right after password-change and before KYC, with no skip; the API's existing TOTP routes were already built but unused. Known gap: an admin already signed in with a valid token isn't forced into it until their next sign-in.
 - **Media handles all partnership work, not CAO (D-026; C-131 and C-132 on staging, 2026-12-26):** access bundles changed; partnership messages from the contact form go to the partnerships address too.
-- **Contact messages belong to CAO (HR) only (C-133, 2026-12-26, in review).**
+- **Public course, job, blog, gallery and project pages show at once when going back (C-134, 2026-12-26, in review).**
+- **Contact messages belong to CAO (HR) only (C-133, 2026-12-26, on staging).**
 - **Each team owns its page and uploads (C-130, 2026-12-26, on staging):** Projects page to Software, Jobs page to CAO; project picture upload and editing fixed.
 - **Admin lists show at once when you go back (C-129, 2026-12-26, on staging):** kept in Redux, refreshed behind the scenes, emptied at sign-out.
 - **Training pages belong to the Training team (C-128, 2026-12-26, on staging):** Training > Page text; Media no longer changes them.

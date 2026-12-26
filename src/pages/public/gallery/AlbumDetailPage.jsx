@@ -4,6 +4,7 @@ import { ArrowLeft, X, ChevronLeft, ChevronRight, Loader } from 'lucide-react';
 import ImageLoadingSkeleton from '../../../components/common/skeletons/ImageLoadingSkeleton';
 import AlbumDetailSkeleton from '../../../components/common/skeletons/AlbumDetailSkeleton';
 import galleryService from '../../../services/galleryService';
+import { usePublicPage } from '../../../hooks/usePageCache';
 import useSEO from '../../../hooks/useSEO';
 
 import { DelayedSkeleton, ErrorState } from '../../../components/states';
@@ -36,11 +37,10 @@ if (typeof document !== 'undefined') {
  */
 const AlbumDetailPage = () => {
   const { id } = useParams();
-  const [album, setAlbum] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState(null);
-  const [reloadKey, setReloadKey] = useState(0);
-  const [error, setError] = useState(null);
+  const { data: answer, loading: isLoading, error: loadError, reload } = usePublicPage(`album:${id}`, () => galleryService.getPublicAlbum(id));
+  // Only published albums are shown
+  const album = answer?.status === 'published' ? answer : null;
+  const error = answer && !album ? 'This album is not available for viewing.' : null;
   const [selectedImageIndex, setSelectedImageIndex] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [imageLoading, setImageLoading] = useState(true);
@@ -49,36 +49,6 @@ const AlbumDetailPage = () => {
   
   // Pagination settings
   const IMAGES_PER_PAGE = 12;
-
-  // Fetch album from backend
-  useEffect(() => {
-    const fetchAlbum = async () => {
-      setLoadError(null);
-      try {
-        setIsLoading(true);
-        setError(null);
-        const fetchedAlbum = await galleryService.getPublicAlbum(id);
-        
-        // Only allow viewing published albums
-        if (fetchedAlbum.status !== 'published') {
-          setError('This album is not available for viewing.');
-          setAlbum(null);
-        } else {
-          setAlbum(fetchedAlbum);
-        }
-      } catch (err) {
-        setLoadError(err);
-        console.error('Error fetching album:', err);
-        setAlbum(null);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    if (id) {
-      fetchAlbum();
-    }
-  }, [id, reloadKey]);
 
   useSEO({
     title: album ? `${album?.title} - Gallery` : 'Album',
@@ -128,7 +98,7 @@ const AlbumDetailPage = () => {
   if (loadError) {
       return (
           <div>
-              <ErrorState error={loadError} onRetry={() => { setLoadError(null); setIsLoading(true); setReloadKey((n) => n + 1); }} />
+              <ErrorState error={loadError} onRetry={reload} />
           </div>
       );
   }

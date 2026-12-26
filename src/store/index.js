@@ -12,7 +12,7 @@ import coursesReducer from './slices/coursesSlice';
 import paymentsReducer from './slices/paymentsSlice';
 import usersReducer from './slices/usersSlice';
 import uiReducer from './slices/uiSlice';
-import pageCacheReducer, { personOf } from './slices/pageCacheSlice';
+import pageCacheReducer, { keepPublicOnly, personOf } from './slices/pageCacheSlice';
 
 const appReducer = combineReducers({
   auth: authReducer,
@@ -28,7 +28,7 @@ const appReducer = combineReducers({
 export const rootReducer = (state, action) => {
   const next = appReducer(state, action);
   if (!state || personOf(state) === personOf(next)) return next;
-  return appReducer({ auth: next.auth, settings: next.settings, ui: next.ui }, { type: 'app/personChanged' });
+  return appReducer({ auth: next.auth, settings: next.settings, ui: next.ui, pageCache: next.pageCache }, keepPublicOnly());
 };
 
 export const store = configureStore({

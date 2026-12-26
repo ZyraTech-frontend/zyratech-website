@@ -8,12 +8,13 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, ChevronRight, Copy, Facebook, Linkedin, SearchX, Twitter } from 'lucide-react';
 import blogService from '../../../services/blogService';
+import { usePublicPage } from '../../../hooks/usePageCache';
 import ArticleCard from '../../../components/pages/blog/ArticleCard';
 import NewsletterHero from '../../../components/pages/home/NewsletterHero';
 import HrContactSection from '../../../components/common/HrContactSection';
 import useSEO from '../../../hooks/useSEO';
 import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
-import { articleBlocks, longDate, outline, relatedTo, visibleTags } from '../../../utils/blogView';
+import { articleBlocks, byNewest, longDate, outline, relatedTo, visibleTags } from '../../../utils/blogView';
 
 const FALLBACK = '/images/image1.webp';
 const outlineBtn = 'inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-700 shadow-[0_1px_2px_rgba(16,24,40,0.05)] transition-colors hover:bg-gray-50 hover:text-gray-900 outline-none focus-visible:ring-4 focus-visible:ring-[#004fa2]/20';
@@ -73,37 +74,16 @@ const Body = ({ blocks }) => (
   </div>
 );
 
+const NONE = [];
+
 const BlogDetailPage = () => {
   const { slug } = useParams();
 
-  const [article, setArticle] = useState(null);
-  const [state, setState] = useState('loading'); // loading | ready | notfound | error
-  const [error, setError] = useState(null);
-  const [others, setOthers] = useState([]);
+  const { data: article, loading, error, reload: load } = usePublicPage(`article:${slug}`, () => blogService.getPublicArticleBySlug(slug));
+  const { data: others = NONE } = usePublicPage('articles', async () => byNewest((await blogService.getPublicArticles({ limit: 100 })).data || []));
   const [active, setActive] = useState(null);
 
-  const load = useCallback(async () => {
-    setState('loading');
-    setError(null);
-    try {
-      const a = await blogService.getPublicArticleBySlug(slug);
-      setArticle(a);
-      setState(a ? 'ready' : 'notfound');
-    } catch (err) {
-      if (err?.response?.status === 404) setState('notfound');
-      else { setError(err); setState('error'); }
-    }
-  }, [slug]);
-
-  useEffect(() => { load(); window.scrollTo?.(0, 0); }, [load]);
-
-  useEffect(() => {
-    let live = true;
-    blogService.getPublicArticles({ limit: 50 })
-      .then((res) => { if (live) setOthers(res.data || []); })
-      .catch(() => { if (live) setOthers([]); });
-    return () => { live = false; };
-  }, [slug]);
+  useEffect(() => { window.scrollTo?.(0, 0); }, [slug]);
 
   const blocks = useMemo(() => articleBlocks(article?.content), [article]);
   const sections = useMemo(() => outline(blocks), [blocks]);
@@ -129,13 +109,13 @@ const BlogDetailPage = () => {
     keywords: `${article?.category || 'tech'}, Ghana tech blog, ${article?.authorName || 'ZyraTech'}, student stories Ghana`
   });
 
-  if (state === 'loading') {
+  if (loading) {
     return <div className="mx-auto max-w-5xl px-4 py-12"><DelayedSkeleton><SkeletonDetail /></DelayedSkeleton></div>;
   }
-  if (state === 'error') {
+  if (error && error.response?.status !== 404) {
     return <div className="mx-auto max-w-5xl px-4 py-12"><ErrorState error={error} onRetry={load} /></div>;
   }
-  if (state === 'notfound' || !article) {
+  if (!article) {
     return (
       <section className="bg-white px-4 py-24">
         <div className="mx-auto max-w-lg text-center">

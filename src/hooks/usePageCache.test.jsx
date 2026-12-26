@@ -5,7 +5,7 @@ import { Provider } from 'react-redux';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { rootReducer } from '../store';
 import { logoutUser } from '../store/slices/authSlice';
-import usePageCache, { MAX_AGE_MS } from './usePageCache';
+import usePageCache, { MAX_AGE_MS, usePublicPage } from './usePageCache';
 
 let store;
 const signedIn = (id) => ({ ...rootReducer(undefined, { type: '@@init' }), auth: { ...rootReducer(undefined, { type: '@@init' }).auth, user: { id } } });
@@ -62,6 +62,38 @@ describe('usePageCache (C-129)', () => {
     const { result } = open(() => new Promise(() => {}));
     expect(result.current).toMatchObject({ data: undefined, loading: true });
     now.mockRestore();
+  });
+
+  it('public pages: kept without signing in and after signing out; a failed refresh is silent, a removed item goes', async () => {
+    store = configureStore({ reducer: rootReducer, preloadedState: signedIn('u1') });
+    await seen(async () => ['private']);
+    const show = (load, name = 'jobs') => renderHook(({ n }) => usePublicPage(n, load), { wrapper, initialProps: { n: name } });
+    const first = show(async () => ['job']);
+    await waitFor(() => expect(first.result.current.data).toEqual(['job']));
+    act(() => { store.dispatch({ type: logoutUser.fulfilled.type }); });
+    expect(Object.keys(store.getState().pageCache)).toEqual(['public:jobs']);
+    expect(first.result.current).toMatchObject({ data: ['job'], loading: false });
+    first.unmount();
+
+    const down = show(() => Promise.reject(new Error('down')));
+    expect(down.result.current).toMatchObject({ data: ['job'], loading: false });
+    await waitFor(() => expect(down.result.current.refreshing).toBe(false));
+    expect(down.result.current).toMatchObject({ data: ['job'], error: null });
+    expect(store.getState().ui.notifications).toHaveLength(0);
+    down.unmount();
+
+    const gone = show(() => Promise.reject(Object.assign(new Error('gone'), { response: { status: 404 } })));
+    await waitFor(() => expect(gone.result.current.error).toBeTruthy());
+    expect(gone.result.current.data).toBeUndefined();
+  });
+
+  it('opening another item in the same page starts as loading, never as "not found"', async () => {
+    const states = [];
+    const h = renderHook(({ n }) => { const r = usePublicPage(n, async () => n); states.push([n, r.data, r.loading]); return r; }, { wrapper, initialProps: { n: 'job:1' } });
+    await waitFor(() => expect(h.result.current.data).toBe('job:1'));
+    h.rerender({ n: 'job:2' });
+    await waitFor(() => expect(h.result.current.data).toBe('job:2'));
+    expect(states.filter(([n, data]) => n === 'job:2' && !data).every(([, , loading]) => loading)).toBe(true);
   });
 
   it('signing out empties everything, and an answer that arrives afterwards is not kept', async () => {

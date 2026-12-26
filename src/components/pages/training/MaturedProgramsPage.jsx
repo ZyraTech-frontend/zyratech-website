@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import CoursePrice from '../../training/CoursePrice';
 import { useNavigate } from 'react-router-dom';
 import PageLink from '../../common/PageLink';
@@ -8,7 +8,7 @@ import { useScrollAnimation } from '../../../hooks/useScrollAnimation.js';
 import HrContactSection from '../../common/HrContactSection.jsx'
 import NewsletterHero from '../home/NewsletterHero.jsx';
 import CourseGridSkeleton from '../../common/skeletons/CourseGridSkeleton';
-import trainingService from '../../../services/trainingService.js';
+import usePrograms from '../../../hooks/usePrograms';
 import { getCourseImageUrl } from '../../../utils/imageUrl';
 import TrainingBreadcrumb from './TrainingBreadcrumb';
 import useSEO from '../../../hooks/useSEO';
@@ -35,40 +35,7 @@ const MaturedProgramsPage = ({ preview }) => {
     award: Award
   };
 
-  const [maturedPrograms, setMaturedPrograms] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [reloadKey, setReloadKey] = useState(0);
-
-  useEffect(() => {
-    let isMounted = true;
-    const loadCourses = async () => {
-      try {
-        setError(null);
-        // Fetch matured courses directly using category filter
-        const maturedCourses = await trainingService.getCoursesByCategory('matured', { limit: 100 });
-        if (isMounted) {
-          setMaturedPrograms(Array.isArray(maturedCourses) ? maturedCourses : []);
-          if (maturedCourses.length === 0) {
-            console.warn('No matured courses returned from backend API');
-          }
-        }
-      } catch (err) {
-        console.error('Failed to fetch courses from backend:', err);
-        if (isMounted) {
-          setError(err);
-          setMaturedPrograms([]);
-        }
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
-      }
-    };
-    
-    loadCourses();
-    return () => { isMounted = false; };
-  }, [reloadKey]);
+  const { programs: maturedPrograms, loading, error, reload } = usePrograms('matured');
 
   const LOOKS = [
     { icon: Clock },
@@ -246,7 +213,7 @@ const MaturedProgramsPage = ({ preview }) => {
                   loading={loading}
                   error={error}
                   isEmpty={true}
-                  onRetry={() => { setLoading(true); setReloadKey((n) => n + 1); }}
+                  onRetry={reload}
                   skeleton={<CourseGridSkeleton count={6} />}
                   empty={{ message: 'No matured programmes are open right now. Check back soon, or contact us to ask about the next intake.' }}
               >
@@ -313,7 +280,7 @@ const MaturedProgramsPage = ({ preview }) => {
                     <div className="grid grid-cols-2 gap-3 mb-5">
                       <div className="flex items-center gap-2 text-sm text-gray-700">
                         <Target size={14} className="text-[#004fa2]" />
-                        <span>{program.topics[0] || 'Tech Skills'}</span>
+                        <span>{program.topics?.[0] || 'Tech Skills'}</span>
                       </div>
                       <div className="flex items-center gap-2 text-sm text-gray-700">
                         <Star size={14} className="text-[#004fa2]" />

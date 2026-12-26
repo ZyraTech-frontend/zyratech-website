@@ -11,7 +11,7 @@ import Navbar from '../../../components/Navbar';
 import Footer from '../../../components/Footer';
 import NewsletterHero from '../../../components/pages/home/NewsletterHero';
 import DetailSkeleton from '../../../components/common/skeletons/DetailSkeleton';
-import useDetailPageData from '../../../hooks/useDetailPageData';
+import { usePublicPage } from '../../../hooks/usePageCache';
 import projectsService from '../../../services/projectsService';
 import useSEO from '../../../hooks/useSEO';
 
@@ -20,10 +20,7 @@ const ProjectDetailPage = () => {
   const { id } = useParams();
 
   // Fetch project data
-  const { data: project, loading, error, retry } = useDetailPageData(
-    projectsService.getProjectById,
-    id
-  );
+  const { data: project, loading, error, reload: retry } = usePublicPage(`project:${id}`, () => projectsService.getProjectById(id));
 
   // Normalize backend field names
   const normalizedProject = project ? {
