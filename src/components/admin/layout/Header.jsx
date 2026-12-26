@@ -12,6 +12,8 @@ import { normalizeAvatarUrl } from '../../../utils/avatar';
 import { teamLabel } from '../../../utils/dashboardOverview';
 import { ROLE_PRESETS } from '../../../utils/adminAccess';
 import useAdminNav from './useAdminNav';
+import MoneyBell from '../payments/MoneyBell';
+import { useAdminAccess } from '../../../hooks/useAdminAccess';
 import SiteLogo from '../../common/SiteLogo';
 
 const SectionTabs = ({ className = '' }) => {
@@ -119,8 +121,14 @@ const UserMenu = () => {
   );
 };
 
+const PaymentAlerts = () => {
+  const { can } = useAdminAccess();
+  const { user } = useAuth();
+  return can('transactions') && user?.id ? <MoneyBell key={user.id} userId={user.id} /> : null;
+};
+
 const Header = ({ onMenuClick }) => (
-  <header className="px-4 md:px-6 lg:px-8 pt-4 pb-5">
+  <header className="relative px-4 md:px-6 lg:px-8 pt-4 pb-5">
     <div className="bg-white rounded-full shadow-[0_1px_3px_rgba(16,24,40,0.05)] flex items-center gap-3 pl-2 pr-2 py-2">
       <button
         type="button"
@@ -137,7 +145,7 @@ const Header = ({ onMenuClick }) => (
       <div className="flex-1 min-w-0 hidden md:flex justify-center">
         <SectionTabs className="max-w-full" />
       </div>
-      <div className="ml-auto md:ml-0 shrink-0 lg:w-[220px] flex justify-end"><UserMenu /></div>
+      <div className="ml-auto md:ml-0 shrink-0 lg:min-w-[220px] flex items-center justify-end gap-1"><PaymentAlerts /><UserMenu /></div>
     </div>
     <div className="md:hidden pt-3"><SectionTabs /></div>
   </header>

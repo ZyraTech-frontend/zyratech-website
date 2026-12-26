@@ -24,6 +24,12 @@ export const paymentService = {
     return response.data; // Returns { success, message, data: [...], pagination: {...} }
   },
 
+  // Admin: payments, rejections and refunds still to send (C-141)
+  getAlerts: async () => {
+    const response = await api.get('/admin/transactions/alerts');
+    return response.data.data;
+  },
+
   // Admin: Get single transaction details by reference
   getTransactionDetails: async (reference) => {
     const response = await api.get(`/admin/transactions/${reference}`);

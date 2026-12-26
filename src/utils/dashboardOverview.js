@@ -93,6 +93,7 @@ export const recentPayments = (transactions, limit = 6) =>
  */
 export const attentionItems = (stats = {}, can = () => true) =>
   [
+    { key: 'refunds', can: 'transactions', label: 'Refunds to send', count: stats.refundsDue, path: '/admin/payments?status=refund_due' },
     { key: 'enrollments', can: 'enrollments', label: 'Course applications to review', count: stats.enrollments?.pending, path: '/admin/course-applications' },
     { key: 'jobApps', can: 'job_applications', label: 'Job applications to review', count: stats.pendingApplications, path: '/admin/jobs' },
     { key: 'inquiries', can: 'messages', label: 'Unread contact messages', count: stats.unreadInquiries, path: '/admin/contact-inquiries' },

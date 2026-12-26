@@ -6,7 +6,7 @@
  * Five states: loading (delayed skeleton), empty, error (Try again), populated, offline (global banner).
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { Download, Eye, Receipt, RefreshCcw, RotateCcw } from 'lucide-react';
 import { addNotification } from '../../../store/slices/uiSlice';
@@ -17,8 +17,10 @@ import paymentService from '../../../services/paymentService';
 import dashboardService from '../../../services/dashboardService';
 import { DataState, SkeletonTable } from '../../../components/states';
 import {
-  ActionsMenu, Avatar, Button, Dialog, PageHeader, Pager, Pill, SearchInput, Tabs, Toolbar,
+  ActionsMenu, Avatar, Button, PageHeader, Pager, Pill, SearchInput, Tabs, Toolbar,
 } from '../../../components/admin/ui/AdminKit';
+import RefundDialog from '../../../components/admin/payments/RefundDialog';
+import { MONEY_CHANGED } from '../../../hooks/useMoneyAlerts';
 import { formatGHS, splitMoney } from '../../../utils/dashboardOverview';
 
 const PER_PAGE = 20;
@@ -30,7 +32,9 @@ const STATUS = {
   refunded: { label: 'Refunded', pill: 'bg-gray-100 text-gray-600', dot: 'bg-gray-400' },
 };
 const METHOD = { mobile_money: 'Mobile Money', card: 'Card', bank: 'Bank transfer', bank_transfer: 'Bank transfer', ussd: 'USSD' };
-const COUNTED = ['completed', 'pending', 'failed', 'refunded'];
+const REFUND_DUE = { label: 'Refund needed', pill: 'bg-red-50 text-red-700', dot: 'bg-red-600' };
+const pillOf = (p) => (p.refundDue ? REFUND_DUE : STATUS[p.status] || STATUS.pending);
+const COUNTED = ['refund_due', 'completed', 'pending', 'failed', 'refunded'];
 
 const when = (d) => (d ? new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 const titleOf = (p) => p.courseTitle || p.projectTitle || p.description || 'Payment';
@@ -46,42 +50,6 @@ const BigMoney = ({ value, failed }) => {
   );
 };
 
-/** Ask for the refund reason before calling the same refund endpoint as before. */
-const RefundDialog = ({ payment, saving, onCancel, onConfirm }) => {
-  const [reason, setReason] = useState('');
-  return (
-    <Dialog open={!!payment} onClose={saving ? () => {} : onCancel} labelledBy="refund-title">
-      {payment && (
-        <div className="p-6 sm:p-7">
-          <span className="w-11 h-11 rounded-full bg-violet-50 text-violet-600 flex items-center justify-center"><RotateCcw size={20} aria-hidden="true" /></span>
-          <h2 id="refund-title" className="mt-4 text-lg font-semibold text-gray-900">Refund {formatGHS(payment.amount)}?</h2>
-          <p className="mt-1 text-sm text-gray-500">
-            To {payment.studentName} for {titleOf(payment)}. Paystack sends the money back to the card or wallet they paid with; this can't be undone.
-          </p>
-          <label className="mt-5 block">
-            <span className="text-sm font-medium text-gray-700">Reason</span>
-            <span className="text-xs text-gray-400"> · shown in the payment history</span>
-            <textarea
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              rows={3}
-              maxLength={300}
-              placeholder="e.g. Course cancelled"
-              className="mt-2 w-full resize-none rounded-2xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#004fa2]/40 focus:ring-2 focus:ring-[#004fa2]/15"
-            />
-          </label>
-          <div className="mt-5 flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
-            <Button onClick={onCancel} disabled={saving}>Cancel</Button>
-            <Button variant="danger" icon={RotateCcw} loading={saving} disabled={saving} onClick={() => onConfirm(reason.trim())}>
-              {saving ? 'Refunding…' : 'Refund payment'}
-            </Button>
-          </div>
-        </div>
-      )}
-    </Dialog>
-  );
-};
-
 const PaymentsManagementPage = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -91,7 +59,10 @@ const PaymentsManagementPage = () => {
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
-  const [status, setStatus] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const status = searchParams.get('status') || ''; // in the address, so the alerts can open "Refund needed"
+  const [shown, setShown] = useState(status);
+  if (shown !== status) { setShown(status); setPage(1); } // also when an alert changed the filter
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
@@ -140,6 +111,12 @@ const PaymentsManagementPage = () => {
 
   useEffect(() => { loadRows(); }, [loadRows]);
   useEffect(() => { loadTotals(); }, [loadTotals]);
+  // Someone just paid, was rejected or was refunded (C-141)
+  useEffect(() => {
+    const again = () => { loadRows(); loadTotals(); };
+    window.addEventListener(MONEY_CHANGED, again);
+    return () => window.removeEventListener(MONEY_CHANGED, again);
+  }, [loadRows, loadTotals]);
 
   if (!allowed) {
     return (
@@ -188,8 +165,7 @@ const PaymentsManagementPage = () => {
       const result = await paymentService.refundPayment(p.reference, { reason: reason || 'Refund requested by admin' });
       dispatch(addNotification({ type: 'success', message: result.message || 'Refund sent. The customer has been told.' }));
       setRefunding(null);
-      loadRows();
-      loadTotals();
+      window.dispatchEvent(new CustomEvent(MONEY_CHANGED)); // loads this list and the bell again
     } catch (err) {
       dispatch(addNotification({ type: 'error', message: err.userMessage || "Couldn't refund the payment. Please try again." }));
     } finally {
@@ -203,7 +179,7 @@ const PaymentsManagementPage = () => {
     p.status === 'completed' && { label: 'Refund', icon: RotateCcw, danger: true, onClick: () => guard() && setRefunding(p) },
   ];
 
-  const pick = (s) => { setStatus(s); setPage(1); };
+  const pick = (s) => { setSearchParams(s ? { status: s } : {}, { replace: true }); setPage(1); };
   const bySource = summary?.revenueBySource || {};
   const successRate = counts.all ? Math.round(((counts.completed || 0) / counts.all) * 100) : null;
   const filtersOn = status || query;
@@ -244,6 +220,16 @@ const PaymentsManagementPage = () => {
           </button>
         </div>
 
+        {counts.refund_due > 0 && status !== 'refund_due' && (
+          <section className="flex flex-col gap-3 rounded-3xl bg-red-50 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="font-medium text-red-800">{counts.refund_due === 1 ? '1 refund to send' : `${counts.refund_due} refunds to send`}</p>
+              <p className="mt-0.5 text-sm text-red-700">{counts.refund_due === 1 ? 'Someone was' : 'These people were'} rejected after paying, and the money has not been returned yet.</p>
+            </div>
+            <Button icon={RotateCcw} onClick={() => pick('refund_due')}>Show {counts.refund_due === 1 ? 'it' : 'them'}</Button>
+          </section>
+        )}
+
         <Toolbar>
           <Tabs
             label="Filter by status"
@@ -251,6 +237,7 @@ const PaymentsManagementPage = () => {
             onChange={pick}
             items={[
               { value: '', label: 'All', count: counts.all },
+              { value: 'refund_due', label: 'Refund needed', count: counts.refund_due },
               { value: 'completed', label: 'Paid', count: counts.completed },
               { value: 'pending', label: 'Pending', count: counts.pending },
               { value: 'failed', label: 'Failed', count: counts.failed },
@@ -270,7 +257,9 @@ const PaymentsManagementPage = () => {
           isEmpty={!loading && rows.length === 0}
           onRetry={loadRows}
           skeleton={<SkeletonTable />}
-          empty={filtersOn
+          empty={status === 'refund_due' && !query
+            ? { message: 'No refunds to send. Everyone who was rejected after paying has their money back.', actionLabel: 'Show all payments', onAction: () => pick('') }
+            : filtersOn
             ? { message: 'No payments match these filters.', actionLabel: 'Clear filters', onAction: () => { setSearch(''); setQuery(''); pick(''); } }
             : { message: 'No payments yet. Course and project payments will appear here.' }}
         >
@@ -309,7 +298,7 @@ const PaymentsManagementPage = () => {
                       <td className={`px-5 py-3.5 text-right tabular-nums font-medium whitespace-nowrap ${p.status === 'refunded' ? 'text-gray-400 line-through' : p.status === 'failed' ? 'text-gray-400' : 'text-gray-900'}`}>
                         {formatGHS(p.amount)}
                       </td>
-                      <td className="px-5 py-3.5"><Pill config={STATUS[p.status] || STATUS.pending} /></td>
+                      <td className="px-5 py-3.5"><Pill config={pillOf(p)} /></td>
                       <td className="px-5 py-3.5"><div className="flex justify-end"><ActionsMenu items={menu(p)} label={`Actions for ${p.reference}`} /></div></td>
                     </tr>
                   ))}
@@ -328,7 +317,7 @@ const PaymentsManagementPage = () => {
                     </span>
                     <span className="block text-xs text-gray-500 truncate">{titleOf(p)}</span>
                     <span className="mt-2 flex flex-wrap items-center gap-2">
-                      <Pill config={STATUS[p.status] || STATUS.pending} />
+                      <Pill config={pillOf(p)} />
                       <span className="text-xs text-gray-400">{when(p.paidAt || p.createdAt)}</span>
                     </span>
                   </Link>
@@ -344,7 +333,7 @@ const PaymentsManagementPage = () => {
         </DataState>
       </div>
 
-      <RefundDialog payment={refunding} saving={savingRefund} onCancel={() => setRefunding(null)} onConfirm={refund} />
+      {refunding && <RefundDialog payment={refunding} saving={savingRefund} onCancel={() => setRefunding(null)} onConfirm={refund} />}
     </AdminLayout>
   );
 };
