@@ -76,7 +76,7 @@ domains: `guides/staging.md` → Website branches.
 
 **Impact (Q-001).** `services/impactService.js` talks to the backend Impact tables: Admin → Impact has two tabs, *Figures* (label, value, suffix, description, position; shown on `/impact` in order, reorder with the arrows) and *Stories* (title, story, person, role, photo upload, Draft/Published; published ones show on `/impact`). Needs the `content` key. `metricsService.js` and the mock data were removed.
 
-**Assigned records (D-023 phase 4).** Job applications and course applications can be assigned to one admin. Super admins see an *Assigned to* column, an *Unassigned* filter, tick boxes with a bulk *Assign selected* bar (`components/admin/assignment/`, `services/assignmentService.js`) and an *Assigned to* card on each detail page. Admins see none of these controls: the server returns them only the records assigned to them.
+**Applications.** Everyone with the permission sees every job or course application (C-136); there is nothing to assign.
 
 ## Build settings
 

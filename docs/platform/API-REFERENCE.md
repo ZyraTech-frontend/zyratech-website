@@ -96,9 +96,6 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | Method | Path | Access | Handler |
 | --- | --- | --- | --- |
 | POST | `/training/applications` | Public | `submitApplication` |
-| GET | `/admin/enrollments/assignees` | Super admin | `listAssignees` |
-| POST | `/admin/enrollments/assign-bulk` | Super admin | `assignMany` |
-| PUT | `/admin/enrollments/:id/assign` | Super admin | `assignOne` |
 | GET | `/admin/enrollments` | Admin · `enrollments` · each item has `paymentStatus` (C-109) | `listApplications` |
 | GET | `/admin/enrollments/:id` | Admin · `enrollments` | `getApplication` |
 | GET | `/admin/enrollments/:id/payment-status` | Admin · `enrollments` | `getPaymentStatus` |
@@ -131,9 +128,6 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | PATCH | `/admin/jobs/:id` | Admin · `jobs` | `updateJob` |
 | PUT | `/admin/jobs/:id` | Admin · `jobs` | `updateJob` |
 | DELETE | `/admin/jobs/:id` | Admin · `jobs` | `deleteJob` |
-| GET | `/admin/job-applications/assignees` | Super admin | `listAssignees` |
-| POST | `/admin/job-applications/assign-bulk` | Super admin | `assignMany` |
-| PUT | `/admin/job-applications/:id/assign` | Super admin | `assignOne` |
 | GET | `/admin/job-applications` | Admin · `job_applications` | `listApplications` |
 | GET | `/admin/job-applications/:id` | Admin · `job_applications` | `getApplication` |
 | PUT | `/admin/job-applications/:id/status` | Admin · `job_applications` | `updateApplicationStatus` |

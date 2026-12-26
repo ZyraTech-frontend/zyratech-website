@@ -33,9 +33,9 @@ describe('trainingAdmin', () => {
 
   it('counts applications overall and per course', () => {
     const list = [
-      { status: 'pending', courseTitle: 'A' }, { status: 'approved', courseTitle: 'A', assignedToId: 'u1' }, { status: 'rejected', courseTitle: 'B' },
+      { status: 'pending', courseTitle: 'A' }, { status: 'approved', courseTitle: 'A' }, { status: 'rejected', courseTitle: 'B' },
     ];
-    expect(appStats(list)).toEqual({ total: 3, pending: 1, approved: 1, rejected: 1, unassigned: 2 });
+    expect(appStats(list)).toEqual({ total: 3, pending: 1, approved: 1, rejected: 1 });
     expect(appsByCourse(list)).toEqual({ A: { total: 2, pending: 1 }, B: { total: 1, pending: 0 } });
   });
 });

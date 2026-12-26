@@ -11,9 +11,6 @@ vi.mock('../../../store/slices/coursesSlice', () => ({
 }));
 vi.mock('../../../components/admin/layout/AdminLayout', () => ({ default: ({ children }) => <div>{children}</div> }));
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ userRole: 'super_admin', userPermissions: [] }) }));
-vi.mock('../../../hooks/useAdminAccess', () => ({ default: () => ({ isSuper: true }) }));
-vi.mock('../../../components/admin/assignment/BulkAssignBar', () => ({ default: () => null }));
-vi.mock('../../../components/admin/assignment/AssignedTo', () => ({ default: ({ name }) => <span>{name || 'Unassigned'}</span> }));
 vi.mock('../../../components/admin/training/RejectApplicationDialog', () => ({ default: () => null }));
 vi.mock('../../../services/api', () => ({
   default: { get: (url, opts) => { mock.apiCalls.push([url, opts?.params]); return Promise.resolve({ data: { data: { data: mock.enrollments, pagination: { total: mock.enrollments.length, totalPages: 1 } } } }); } },
@@ -39,7 +36,7 @@ describe('Training screens (C-085)', () => {
     ];
     mock.enrollments = [
       { id: 'e1', applicantName: 'Yaw Test', emailAddress: 'yaw.test@example.com', courseTitle: 'Python Full Course', status: 'pending', submittedAt: '2026-12-16T10:00:00Z' },
-      { id: 'e2', applicantName: 'Ama Test', emailAddress: 'ama.test@example.com', courseTitle: 'Graphic Design', status: 'approved', submittedAt: '2026-12-15T10:00:00Z', assignedToId: 'u1', assignedToName: 'Kofi Test' },
+      { id: 'e2', applicantName: 'Ama Test', emailAddress: 'ama.test@example.com', courseTitle: 'Graphic Design', status: 'approved', submittedAt: '2026-12-15T10:00:00Z' },
     ];
   });
 
@@ -60,11 +57,12 @@ describe('Training screens (C-085)', () => {
     expect(mock.apiCalls.some(([u]) => u.includes('transactions'))).toBe(false);
   });
 
-  it('applications: ?course= filters and the Unassigned filter works', async () => {
+  it('applications: ?course= filters, and there is nothing to assign (C-136)', async () => {
     render(<MemoryRouter initialEntries={['/admin/course-applications?course=Graphic%20Design']}><CourseApplicationsPage /></MemoryRouter>);
     const table = await screen.findByRole('table');
     expect(within(table).getByText('Ama Test')).toBeTruthy();
     expect(within(table).queryByText('Yaw Test')).toBeNull();
+    expect(screen.queryByText(/assign/i)).toBeNull();
   });
 
   it('applications: Approve from the row menu asks to confirm', async () => {

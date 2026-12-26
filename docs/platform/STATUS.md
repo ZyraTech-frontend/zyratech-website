@@ -22,9 +22,7 @@ frozen (D-022)** and is still on the older build: backend `main` `0c6e934`, fron
 - **Accountability (D-024):** every staff create, edit, delete and decision (approve, reject, refund, reply, publish,
   assign) is logged automatically; detail pages show *Created by*, *Last edited by*, *Last decision by* with a profile
   picture and the full history (super admin only). Payments and refunds included.
-- **Assigned records (D-024):** a super admin assigns job and course applications (single or bulk); an admin sees only
-  theirs. **Tested on staging 2026-12-13:** assigned 2 course applications to an admin; that admin saw only those 2 and
-  none of the assignment controls.
+- **Teams work on applications without waiting (C-136, 2026-12-26, in review):** CAO and Training see and decide every application as it arrives; assigning is removed.
 - **Fixes:** CSV export route, 3 frontend services, uploaded-file links on staging (C-045), dashboard revenue leak (C-042).
 - **Admin and payment screens redesigned on staging (C-067…C-072, 2026-12-17/18):** dashboard and navigation, payment
   receipt, verify and summary screens, admin payment details, the Projects screens (C-072), Administrators, Activity logs, Contact inquiries and Partnerships (C-073), the deposit page (C-074), the Payments list (C-075), the sign-in screens (C-076), Jobs (C-077), the Blog, admin and public (C-079; article page rebuilt C-081), Newsletter, Email templates and My profile (C-082), and Training courses and Course applications (C-085), the home hero photo crop (C-084), and the Insights screens (C-087).
@@ -33,7 +31,7 @@ frozen (D-022)** and is still on the older build: backend `main` `0c6e934`, fron
 - **Application draft consent checkbox (C-092, 2026-12-19):** the course application form now saves an in-progress application to the API (C-091) once the visitor ticks the opt-in consent checkbox. Abandoned forms screen and the recovery email itself are still not built.
 - **Two-factor sign-in made compulsory for every admin, including super admin (C-093, 2026-12-19):** sign-in now forces an admin without 2FA into a setup step (scan a QR code, confirm a 6-digit code) right after password-change and before KYC, with no skip; the API's existing TOTP routes were already built but unused. Known gap: an admin already signed in with a valid token isn't forced into it until their next sign-in.
 - **Media handles all partnership work, not CAO (D-026; C-131 and C-132 on staging, 2026-12-26):** access bundles changed; partnership messages from the contact form go to the partnerships address too.
-- **Public course, job, blog, gallery and project pages show at once when going back (C-134, 2026-12-26, on staging).** Home page and returning to the same place on the page: C-135, in review.
+- **Public course, job, blog, gallery and project pages show at once when going back (C-134, 2026-12-26, on staging).** Home page and returning to the same place on the page: C-135, on staging.
 - **Contact messages belong to CAO (HR) only (C-133, 2026-12-26, on staging).**
 - **Each team owns its page and uploads (C-130, 2026-12-26, on staging):** Projects page to Software, Jobs page to CAO; project picture upload and editing fixed.
 - **Admin lists show at once when you go back (C-129, 2026-12-26, on staging):** kept in Redux, refreshed behind the scenes, emptied at sign-out.
@@ -71,9 +69,9 @@ frozen (D-022)** and is still on the older build: backend `main` `0c6e934`, fron
 | Area | Public | Admin (key) |
 |---|---|---|
 | Sign-in and profile | `/auth/*` (19: login, 2FA, refresh, reset, profile, KYC) | — |
-| Training | `GET /training-courses`, `POST /training/applications` | courses (`training_courses`), `/admin/enrollments` + assign (`enrollments`) |
+| Training | `GET /training-courses`, `POST /training/applications` | courses (`training_courses`), `/admin/enrollments` (`enrollments`) |
 | Payments | `/payments/*` (Paystack init, verify, webhook) | `/admin/transactions` incl. refund and CSV (`transactions`) |
-| Jobs | `GET /jobs`, `POST /jobs/applications` | `/admin/jobs` (`jobs`), `/admin/job-applications` + assign (`job_applications`) |
+| Jobs | `GET /jobs`, `POST /jobs/applications` | `/admin/jobs` (`jobs`), `/admin/job-applications` (`job_applications`) |
 | Projects | `GET /projects`, project requests + deposits | `/admin/projects`, `/admin/project-requests` (`projects`) |
 | Partnerships | apply, list | `/admin/partnerships` (`partnerships`) |
 | Messages | contact form | `/admin/messages`, `/admin/contact-inquiries` (`messages`) |
@@ -85,7 +83,7 @@ frozen (D-022)** and is still on the older build: backend `main` `0c6e934`, fron
 - ❌ QA page save (Q-002, C-021)
 - ❌ Reports, user journeys, abandoned forms and website analytics show sample data (Q-009)
 - ⚠️ Analytics page partly uses sample course data (C-024); the dashboard shows real figures only (C-067)
-- ⚠️ Applications created before 2026-12-13 have no history, and all existing applications start unassigned (C-041, C-044)
+- ⚠️ Applications created before 2026-12-13 have no history (C-044)
 - ⚠️ Files uploaded on staging before the storage fix need a re-upload (C-045)
 
 ## Improvements, by priority
@@ -96,7 +94,7 @@ frozen (D-022)** and is still on the older build: backend `main` `0c6e934`, fron
 6. Staging real email for public testing: working since 2026-12-14 (C-046); switch off with `EMAIL_SENDING_DISABLED=true` when testing ends.
 7. Branded, editable emails: contact emails (#53) and 25 more emails (payments, refunds, jobs, courses, projects, partnerships, newsletter, accounts) on branches; editor page next (C-049). Follow-up: unsubscribe page (C-050). Staff temporary-password emails kept by decision (C-051). Staging email test done 2026-12-16; bugs it found fixed on branches (C-052, C-053); course emails now go out only after payment, with the payment details (C-054), and payment emails are kept in the database until sent (C-055). Security scan 2026-12-17: 1 critical, 5 high, 4 medium and several low issues fixed on branches (C-056 to C-059); follow-ups C-060 (agreed project price) and C-061 (move older documents to private storage).
 6b. Production release of this week's work, only on DIDY's written go (D-022, C-031): run the migration through the deploy,
-   check each real admin's keys, then **assign the existing applications** so admins do not see empty lists (C-041 c).
+   check each real admin's keys (C-041 c).
 7. Decide Q-001 (Impact) and Q-002 (QA), then fix them (C-021).
 8. Cut over the public site to `zyratechhub.com` (Q-005, C-002, C-034).
 

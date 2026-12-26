@@ -1,7 +1,7 @@
 ﻿/**
  * Jobs (admin) - C-077 redesign in the dashboard style: job listings and applications.
  * Applications are loaded per job (up to 100 each) so each one knows its job; the date is the
- * API's `submittedAt`. Assignment (D-023) stays super-admin only.
+ * API's `submittedAt`. Everyone with the permission sees every application (C-136).
  * Five states: loading (delayed skeleton), empty, error (Try again), populated, offline (global banner).
  */
 import React, { useMemo, useState } from 'react';
@@ -14,9 +14,6 @@ import { openConfirmDialog, addNotification } from '../../../store/slices/uiSlic
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import { useAuth } from '../../../hooks/useAuth';
 import jobsService from '../../../services/jobsService';
-import useAdminAccess from '../../../hooks/useAdminAccess';
-import AssignedTo from '../../../components/admin/assignment/AssignedTo';
-import BulkAssignBar from '../../../components/admin/assignment/BulkAssignBar';
 import { DataState, SkeletonCards, SkeletonTable } from '../../../components/states';
 import {
   ActionsMenu, Avatar, Button, PageHeader, Pager, Pill, SearchInput, Select, StatRow, Tabs, Toolbar,
@@ -48,7 +45,6 @@ const JobsManagementPage = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { userPermissions, userRole } = useAuth();
-  const { isSuper } = useAdminAccess();
   const perms = userPermissions || [];
   const canJobs = userRole === 'super_admin' || perms.includes('jobs');
 
@@ -68,9 +64,7 @@ const JobsManagementPage = () => {
   const [appSearch, setAppSearch] = useState('');
   const [appStatus, setAppStatus] = useState('all');
   const [appJob, setAppJob] = useState('all');
-  const [assigned, setAssigned] = useState('all');
   const [appPage, setAppPage] = useState(1);
-  const [picked, setPicked] = useState([]);
 
   const counts = useMemo(() => countsByJob(apps), [apps]);
   const aStats = useMemo(() => appStats(apps), [apps]);
@@ -95,9 +89,8 @@ const JobsManagementPage = () => {
     return apps
       .filter((a) => appStatus === 'all' || a.status === appStatus)
       .filter((a) => appJob === 'all' || a.jobId === appJob)
-      .filter((a) => !(isSuper && assigned === 'unassigned') || !a.assignedToId)
       .filter((a) => !q || [a.name, a.email, a.jobTitle, a.phoneNumber].some((v) => String(v || '').toLowerCase().includes(q)));
-  }, [apps, appSearch, appStatus, appJob, assigned, isSuper]);
+  }, [apps, appSearch, appStatus, appJob]);
 
   const jobPages = Math.max(1, Math.ceil(filteredJobs.length / JOBS_PER_PAGE));
   const jp = Math.min(jobPage, jobPages);
@@ -108,7 +101,7 @@ const JobsManagementPage = () => {
 
   const denied = () => dispatch(addNotification({ type: 'error', title: 'Permission required', message: 'You do not have permission to manage job listings.', duration: 6000 }));
   const resetJobs = () => { setJobSearch(''); setJobStatus('all'); setJobType('all'); setJobPage(1); };
-  const resetApps = () => { setAppSearch(''); setAppStatus('all'); setAppJob('all'); setAssigned('all'); setAppPage(1); setPicked([]); };
+  const resetApps = () => { setAppSearch(''); setAppStatus('all'); setAppJob('all'); setAppPage(1); };
 
   const togglePublish = async (job) => {
     if (!canJobs) { denied(); return; }
@@ -155,7 +148,6 @@ const JobsManagementPage = () => {
     { label: 'Email applicant', icon: Mail, onClick: () => { window.location.href = `mailto:${a.email}`; } },
   ];
 
-  const allPicked = appRows.length > 0 && appRows.every((a) => picked.includes(a.id));
 
   return (
     <AdminLayout>
@@ -277,24 +269,9 @@ const JobsManagementPage = () => {
               <div className="flex flex-1 flex-wrap items-center gap-2 xl:justify-end">
                 <SearchInput value={appSearch} onChange={(v) => { setAppSearch(v); setAppPage(1); }} placeholder="Search name, email, job…" />
                 <Select label="Job" value={appJob} onChange={(v) => { setAppJob(v); setAppPage(1); }} options={[{ value: 'all', label: 'All jobs' }, ...jobs.map((j) => ({ value: j.id, label: j.title }))]} />
-                {isSuper && (
-                  <Select label="Assignment" value={assigned} onChange={(v) => { setAssigned(v); setAppPage(1); setPicked([]); }} options={[{ value: 'all', label: 'Anyone' }, { value: 'unassigned', label: `Unassigned (${aStats.unassigned})` }]} />
-                )}
-                {(appSearch || appStatus !== 'all' || appJob !== 'all' || assigned !== 'all') && <Button variant="ghost" className="px-3" onClick={resetApps}>Clear</Button>}
+                {(appSearch || appStatus !== 'all' || appJob !== 'all') && <Button variant="ghost" className="px-3" onClick={resetApps}>Clear</Button>}
               </div>
             </Toolbar>
-
-            {isSuper && picked.length > 0 && (
-              <BulkAssignBar
-                kind="job"
-                selectedIds={picked}
-                onClear={() => setPicked([])}
-                onDone={(text, isError) => {
-                  dispatch(addNotification({ type: isError ? 'error' : 'success', message: text }));
-                  if (!isError) { setPicked([]); load(); }
-                }}
-              />
-            )}
 
             <DataState
               loading={loading || appsLoading}
@@ -311,20 +288,8 @@ const JobsManagementPage = () => {
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="text-left text-xs text-gray-400">
-                        {isSuper && (
-                          <th className="w-12 px-5 py-3">
-                            <input
-                              type="checkbox"
-                              aria-label="Select all on this page"
-                              checked={allPicked}
-                              onChange={(e) => setPicked(e.target.checked ? [...new Set([...picked, ...appRows.map((a) => a.id)])] : picked.filter((id) => !appRows.some((a) => a.id === id)))}
-                              className="h-4 w-4 rounded border-gray-300 text-[#004fa2] focus:ring-[#004fa2]/30"
-                            />
-                          </th>
-                        )}
                         <th className="px-5 py-3 font-medium">Applicant</th>
                         <th className="px-5 py-3 font-medium">Job</th>
-                        {isSuper && <th className="px-5 py-3 font-medium">Assigned to</th>}
                         <th className="px-5 py-3 font-medium">Applied</th>
                         <th className="px-5 py-3 font-medium">Status</th>
                         <th className="px-5 py-3"><span className="sr-only">Actions</span></th>
@@ -333,17 +298,6 @@ const JobsManagementPage = () => {
                     <tbody>
                       {appRows.map((a) => (
                         <tr key={a.id} className="border-t border-gray-100 hover:bg-gray-50/70">
-                          {isSuper && (
-                            <td className="px-5 py-3.5">
-                              <input
-                                type="checkbox"
-                                aria-label={`Select ${a.name}`}
-                                checked={picked.includes(a.id)}
-                                onChange={(e) => setPicked(e.target.checked ? [...picked, a.id] : picked.filter((id) => id !== a.id))}
-                                className="h-4 w-4 rounded border-gray-300 text-[#004fa2] focus:ring-[#004fa2]/30"
-                              />
-                            </td>
-                          )}
                           <td className="px-5 py-3.5">
                             <Link to={`/admin/jobs/applications/${a.id}`} className="flex items-center gap-3 min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/30 rounded-xl">
                               <Avatar name={a.name} />
@@ -357,7 +311,6 @@ const JobsManagementPage = () => {
                             <p className="text-gray-900 truncate max-w-[260px]">{a.jobTitle}</p>
                             {a.jobType && <p className="text-xs text-gray-500">{a.jobType}</p>}
                           </td>
-                          {isSuper && <td className="px-5 py-3.5"><AssignedTo name={a.assignedToName} avatar={a.assignedToAvatar} size={22} /></td>}
                           <td className="px-5 py-3.5 text-gray-600 whitespace-nowrap" title={a.appliedAt ? new Date(a.appliedAt).toLocaleString('en-GB') : undefined}>{timeAgo(a.appliedAt)}</td>
                           <td className="px-5 py-3.5"><Pill config={APP_STATUS[a.status] || APP_STATUS.pending} /></td>
                           <td className="px-5 py-3.5"><div className="flex justify-end"><ActionsMenu items={appMenu(a)} label={`Actions for ${a.name}`} /></div></td>

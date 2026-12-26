@@ -94,7 +94,6 @@ export const appStats = (apps) => {
     pending: list.filter((a) => a.status === 'pending').length,
     approved: list.filter((a) => a.status === 'approved').length,
     rejected: list.filter((a) => a.status === 'rejected').length,
-    unassigned: list.filter((a) => !a.assignedToId).length,
   };
 };
 
