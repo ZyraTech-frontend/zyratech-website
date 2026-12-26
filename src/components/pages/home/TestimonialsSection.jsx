@@ -4,41 +4,20 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useScrollAnimation } from '../../../hooks/useScrollAnimation';
 import testimonialsService from '../../../services/testimonialsService';
+import { usePublicPage } from '../../../hooks/usePageCache';
 import useSection from '../../../content/pageText/useSection';
 import WORDS from '../../../content/pageText/home';
 
+const NONE = [];
+
 const TestimonialsSection = ({ preview }) => {
   const t = useSection(WORDS, 'testimonials', preview);
-  const [testimonials, setTestimonials] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { data: testimonials = NONE, loading } = usePublicPage('testimonials', async () => (await testimonialsService.getPublicTestimonials(1, 50, true))?.data?.data?.data || []);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const titleAnimation = useScrollAnimation({ type: 'slideUp', delay: 0 });
   const cardsAnimation = useScrollAnimation({ type: 'fadeIn', delay: 0.2 });
   const autoPlayRef = useRef(null);
-
-  useEffect(() => {
-    const fetchTestimonials = async () => {
-      try {
-        // Get all featured testimonials
-        const response = await testimonialsService.getPublicTestimonials(1, 50, true);
-        
-        // API returns: { success, data: { data: [...], pagination: {} } }
-        // Axios wraps it, so array is at: response.data.data.data
-        const apiResponseData = response?.data?.data; // { data: [...], pagination: {} }
-        const testimonialsList = apiResponseData?.data || []; // The actual array
-        
-        console.log('[TestimonialsSection] Fetched testimonials:', testimonialsList?.length || 0);
-        setTestimonials(testimonialsList);
-      } catch (error) {
-        console.error('Failed to fetch testimonials:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchTestimonials();
-  }, []);
 
   // Auto-play carousel - works with any number of testimonials
   useEffect(() => {

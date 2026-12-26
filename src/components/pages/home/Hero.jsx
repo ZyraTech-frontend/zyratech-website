@@ -1,13 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import heroService from '../../../services/heroService';
+import contentService from '../../../services/contentService';
+import { usePublicPage } from '../../../hooks/usePageCache';
 import { focusOf, objectPosition } from '../../../utils/heroFocus';
 
 const Hero = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
-  const [slides, setSlides] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { data, loading } = usePublicPage('hero', () => contentService.getPublicHeroSlides());
+  const slides = useMemo(() => (Array.isArray(data) ? data.filter((s) => s.isVisible) : []), [data]);
 
   const preloadImage = (src) => {
     return new Promise((resolve) => {
@@ -17,25 +18,6 @@ const Hero = () => {
       img.onerror = resolve; // Ignore errors for preloading
     });
   };
-
-  useEffect(() => {
-    const fetchSlides = async () => {
-      try {
-        // ✅ Use PUBLIC endpoint for public site (no authentication)
-        const response = await heroService.getPublicSlides();
-        const visibleSlides = response.data.filter(s => s.isVisible);
-        if (visibleSlides.length > 0) {
-          setSlides(visibleSlides);
-        }
-      } catch (error) {
-        console.error('Failed to fetch hero slides:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchSlides();
-  }, []);
 
   // Auto-rotate slides
   useEffect(() => {
@@ -93,7 +75,7 @@ const Hero = () => {
     );
   }
 
-  const slide = slides[currentSlide];
+  const slide = slides[currentSlide] || slides[0]; // a refresh can bring fewer slides
 
   // Guard against null backgroundImage
   if (!slide?.backgroundImage) {

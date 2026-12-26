@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import JobCard from './JobCard';
 import JobListSkeleton from '../../common/skeletons/JobListSkeleton';
 import jobsService from '../../../services/jobsService';
 import { usePublicPage } from '../../../hooks/usePageCache';
+import useKeptState from '../../../hooks/useKeptState';
 import { Search } from 'lucide-react';
 
 import { DataState } from '../../states';
@@ -10,8 +11,8 @@ import useSection from '../../../content/pageText/useSection';
 import WORDS from '../../../content/pageText/jobs';
 const JobsList = ({ preview }) => {
   const t = useSection(WORDS, 'list', preview);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedType, setSelectedType] = useState('all');
+  const [searchTerm, setSearchTerm] = useKeptState('search', '');
+  const [selectedType, setSelectedType] = useKeptState('type', 'all');
   const { data: jobs, loading, error, reload } = usePublicPage('jobs', () => jobsService.getAllJobs());
   const allJobs = useMemo(() => (Array.isArray(jobs) ? jobs.filter((job) => job.status === 'active' || job.status === 'published') : []), [jobs]);
 

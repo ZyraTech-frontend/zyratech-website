@@ -4,7 +4,7 @@
  * The featured story leads when nobody is searching or filtering; a search covers every article,
  * the featured one included.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import BlogHero from '../../../components/pages/blog/BlogHero';
 import FeaturedPost from '../../../components/pages/blog/FeaturedPost';
@@ -12,6 +12,7 @@ import CategoryFilter from '../../../components/pages/blog/CategoryFilter';
 import BlogCard from '../../../components/pages/blog/BlogCard';
 import blogService from '../../../services/blogService';
 import { usePublicPage } from '../../../hooks/usePageCache';
+import useKeptState from '../../../hooks/useKeptState';
 import NewsletterHero from '../../../components/pages/home/NewsletterHero';
 import HrContactSection from '../../../components/common/HrContactSection';
 import useSEO from '../../../hooks/useSEO';
@@ -28,9 +29,9 @@ const BlogPage = () => {
   });
 
   const { data: articles = NONE, loading, error, reload: load } = usePublicPage('articles', async () => byNewest((await blogService.getPublicArticles({ limit: 100 })).data || []));
-  const [category, setCategory] = useState('all');
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
+  const [category, setCategory] = useKeptState('category', 'all');
+  const [search, setSearch] = useKeptState('search', '');
+  const [page, setPage] = useKeptState('page', 1);
 
   const categories = useMemo(() => blogCategories(articles), [articles]);
   const featured = useMemo(() => pickFeatured(articles), [articles]);

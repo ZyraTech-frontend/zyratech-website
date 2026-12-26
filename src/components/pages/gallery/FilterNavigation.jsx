@@ -1,9 +1,7 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Search } from 'lucide-react';
 
-const FilterNavigation = ({ onFilterChange, onSearchChange }) => {
-  const [activeFilter, setActiveFilter] = useState('all');
-  const [searchTerm, setSearchTerm] = useState('');
+const FilterNavigation = ({ activeFilter, searchTerm, onFilterChange, onSearchChange }) => {
 
   const categories = [
     { key: 'all', label: 'All' },
@@ -12,20 +10,6 @@ const FilterNavigation = ({ onFilterChange, onSearchChange }) => {
     { key: 'community', label: 'Community' },
     { key: 'events', label: 'Events' }
   ];
-
-  const handleFilterClick = (filterKey) => {
-    setActiveFilter(filterKey);
-    if (onFilterChange) {
-      onFilterChange(filterKey);
-    }
-  };
-
-  const handleSearchChange = (value) => {
-    setSearchTerm(value);
-    if (onSearchChange) {
-      onSearchChange(value);
-    }
-  };
 
   return (
     <section className="py-8 bg-white border-b border-gray-200">
@@ -38,7 +22,7 @@ const FilterNavigation = ({ onFilterChange, onSearchChange }) => {
             {categories.map((category) => (
               <button
                 key={category.key}
-                onClick={() => handleFilterClick(category.key)}
+                onClick={() => onFilterChange(category.key)}
                 className={`px-4 sm:px-6 py-2 rounded-full text-xs sm:text-sm font-medium transition-all duration-300 ${
                   activeFilter === category.key
                     ? 'bg-[#004fa2] text-white shadow-md'
@@ -56,7 +40,7 @@ const FilterNavigation = ({ onFilterChange, onSearchChange }) => {
             <input
               type="text"
               value={searchTerm}
-              onChange={(e) => handleSearchChange(e.target.value)}
+              onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Search gallery"
               className="w-full pl-10 pr-4 py-2.5 sm:py-3 text-sm sm:text-base border border-gray-300 rounded-xl focus:outline-none focus:border-[#004fa2] focus:ring-1 focus:ring-[#004fa2] bg-white"
             />
