@@ -427,7 +427,7 @@ const WorkWithUsManagementPage = () => {
                                             <>
                                                 <Plus className="mb-2 text-gray-400" size={40} />
                                                 <p className="text-sm text-gray-600 font-medium">Click to upload image</p>
-                                                <p className="text-xs text-gray-400 mt-1">PNG, JPG, WEBP (max 5MB)</p>
+                                                <p className="text-xs text-gray-400 mt-1">PNG, JPG, WEBP (max 10MB)</p>
                                             </>
                                         )}
                                     </label>
@@ -541,7 +541,7 @@ const WorkWithUsManagementPage = () => {
                                                 <>
                                                     <Plus className="mb-2 text-gray-400" size={40} />
                                                     <p className="text-sm text-gray-600 font-medium">Click to upload image</p>
-                                                    <p className="text-xs text-gray-400 mt-1">PNG, JPG, WEBP (max 5MB)</p>
+                                                    <p className="text-xs text-gray-400 mt-1">PNG, JPG, WEBP (max 10MB)</p>
                                                 </>
                                             )}
                                         </label>

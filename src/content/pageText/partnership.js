@@ -18,6 +18,7 @@ export default {
       fields: {
         title: { label: 'Heading', value: 'Our Partners' },
         text: { label: 'Text', value: 'At ZyraTech, our partnerships are the cornerstone of our mission to connect IT talent with global markets.', rows: 3 },
+        logosUrl: { label: 'Picture shown while no partner logos are added', value: '/images/partnershiplogo.webp' },
         closing: {
           label: 'Line under the logos',
           value: 'Join a growing community of organizations committed to driving innovation and creating positive social impact across Africa.',

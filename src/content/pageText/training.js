@@ -162,5 +162,14 @@ export default {
         },
       },
     },
+    course: {
+      label: 'Pictures on every course page',
+      path: '/training/programs',
+      noHide: true,
+      fields: {
+        applyUrl: { label: 'Beside "How to apply"', value: '/images/image2.webp' },
+        worksUrl: { label: 'Beside "How the program works"', value: '/images/image1.webp' },
+      },
+    },
   },
 };
