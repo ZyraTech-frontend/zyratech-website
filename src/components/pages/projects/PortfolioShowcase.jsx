@@ -4,64 +4,36 @@
  * Displays all projects with category and search functionality
  */
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Search, Filter, AlertCircle, Clock } from 'lucide-react';
 import { motion } from 'framer-motion';
 import projectsService from '../../../services/projectsService';
+import { usePublicPage } from '../../../hooks/usePageCache';
 import ProjectCard from './ProjectCard';
 
 import { DataState, SkeletonCards } from '../../states';
 import useSection from '../../../content/pageText/useSection';
 import WORDS from '../../../content/pageText/projects';
+const NONE = [];
+
+const loadProjects = async () => {
+  const { projects = [] } = await projectsService.getAllProjects({ limit: 100 });
+  const all = projects.map((p) => ({
+    ...p,
+    image: p.coverImageUrl || p.image,
+    team: p.teamSize !== undefined ? p.teamSize : (p.team || 0),
+    link: p.projectLink || p.link,
+  }));
+  // The API should send only published projects; this is a second check
+  const live = all.filter((p) => p.featured === true || /^published$/i.test(p.status || ''));
+  return live.length > 0 ? live : all;
+};
+
 const PortfolioShowcase = ({ preview }) => {
   const t = useSection(WORDS, 'portfolio', preview);
-  const [projects, setProjects] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [reloadKey, setReloadKey] = useState(0);
+  const { data: projects = NONE, loading, error, reload } = usePublicPage('projects', loadProjects);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
-
-  // Fetch projects on mount
-  useEffect(() => {
-    const fetchProjects = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-        const response = await projectsService.getAllProjects({ limit: 100 });
-        
-        // Normalize backend field names
-        const normalizedProjects = (response.projects || []).map(p => ({
-          ...p,
-          image: p.coverImageUrl || p.image,
-          team: p.teamSize !== undefined ? p.teamSize : (p.team || 0),
-          link: p.projectLink || p.link,
-        }));
-        
-        // Filter to featured or published projects
-        // Backend should only return published projects, but apply filter just in case
-        const filteredProjects = normalizedProjects.filter(p => 
-          p.featured === true || 
-          p.status === 'published' || 
-          p.status === 'Published'
-        );
-        
-        console.log('Raw API response:', response);
-        console.log('Normalized projects:', normalizedProjects);
-        console.log('Filtered projects:', filteredProjects);
-        
-        setProjects(filteredProjects.length > 0 ? filteredProjects : normalizedProjects);
-      } catch (err) {
-        console.error('Failed to fetch projects:', err);
-        setError(err);
-        setProjects([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchProjects();
-  }, [reloadKey]);
 
   // Get unique categories
   const categories = useMemo(() => {
@@ -171,7 +143,7 @@ const PortfolioShowcase = ({ preview }) => {
                 loading={loading}
                 error={error}
                 isEmpty={true}
-                onRetry={() => { setLoading(true); setReloadKey((n) => n + 1); }}
+                onRetry={reload}
                 skeleton={<SkeletonCards count={6} withImage />}
                 empty={searchQuery || selectedCategory !== 'all' ? { message: 'No projects match your search.', actionLabel: 'Show all projects', onAction: () => { setSearchQuery(''); setSelectedCategory('all'); } } : { message: 'No projects to show yet. Check back soon.' }}
             >

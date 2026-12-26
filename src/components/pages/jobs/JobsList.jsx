@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
 import JobCard from './JobCard';
 import JobListSkeleton from '../../common/skeletons/JobListSkeleton';
 import jobsService from '../../../services/jobsService';
+import { usePublicPage } from '../../../hooks/usePageCache';
 import { Search } from 'lucide-react';
 
 import { DataState } from '../../states';
@@ -11,39 +12,8 @@ const JobsList = ({ preview }) => {
   const t = useSection(WORDS, 'list', preview);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedType, setSelectedType] = useState('all');
-  const [allJobs, setAllJobs] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [reloadKey, setReloadKey] = useState(0);
-
-  useEffect(() => {
-    let isMounted = true;
-    const loadJobs = async () => {
-      try {
-        setError(null);
-        // Fetch jobs from backend API ONLY - no mock data fallback
-        const jobs = await jobsService.getAllJobs();
-        if (isMounted) {
-          // Only show active/published jobs on public page
-          const activeJobs = Array.isArray(jobs) ? jobs.filter(job => job.status === 'active' || job.status === 'published') : [];
-          setAllJobs(activeJobs);
-        }
-      } catch (err) {
-        console.error('Failed to fetch jobs from backend:', err);
-        if (isMounted) {
-          setError(err);
-          setAllJobs([]);
-        }
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
-      }
-    };
-
-    loadJobs();
-    return () => { isMounted = false; };
-  }, [reloadKey]);
+  const { data: jobs, loading, error, reload } = usePublicPage('jobs', () => jobsService.getAllJobs());
+  const allJobs = useMemo(() => (Array.isArray(jobs) ? jobs.filter((job) => job.status === 'active' || job.status === 'published') : []), [jobs]);
 
   const types = ['all', ...new Set(allJobs.map(j => j.type))];
   
@@ -99,7 +69,7 @@ const JobsList = ({ preview }) => {
           loading={loading}
           error={error}
           isEmpty={filtered.length === 0}
-          onRetry={() => { setLoading(true); setReloadKey((n) => n + 1); }}
+          onRetry={reload}
           skeleton={<JobListSkeleton count={3} />}
           empty={allJobs.length === 0 ? { message: 'No open positions right now. Check back soon.' } : { message: 'No positions match your search.' }}
       >

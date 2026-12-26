@@ -29,7 +29,7 @@ Global parts:
 - `src/index.css`: while offline, `form button[type="submit"]` and anything with `data-needs-network` are greyed out and
   can't be pressed. The shared delete/publish confirm dialog uses `useNeedsNetwork`.
 - `components/admin/shared/LoadingSpinner` now shows a delayed skeleton (old imports keep working).
-- `hooks/useDetailPageData` returns the original error and a `retry()`.
+- `hooks/usePageCache` (admin lists) and `usePublicPage` (public pages) return `data`, `loading`, the original `error` and `reload()`.
 
 ## Pattern
 

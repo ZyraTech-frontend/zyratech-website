@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { closedCourseOf, coursePriceInfo, formatCourseDate } from '../../../utils/courseSchedule';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -10,6 +10,7 @@ import NewsletterHero from '../../../components/pages/home/NewsletterHero';
 import HrContactSection from '../../../components/common/HrContactSection';
 import DetailPageSkeleton from '../../../components/common/skeletons/DetailPageSkeleton';
 import trainingService from '../../../services/trainingService.js';
+import { usePublicPage } from '../../../hooks/usePageCache';
 import { normalizeImageUrl } from '../../../utils/imageUrl';
 import useSEO from '../../../hooks/useSEO';
 import TRAINING from '../../../content/pageText/training';
@@ -18,72 +19,45 @@ import useStrip from '../../../content/pageText/useStrip';
 
 import { DelayedSkeleton, ErrorState } from '../../../components/states';
 import { FUNNEL_EVENTS, trackFunnel } from '../../../utils/funnelEvents';
+const APPLICATION_STEPS = [
+  { title: 'Online Application', description: 'Complete the short online enrollment form with your academic details and goals.' },
+  { title: 'Profile Review & Admissions', description: 'Our admissions team evaluates your background and confirms batch placement.' },
+  { title: 'Onboarding & Induction', description: 'Receive portal access, development environment setup guides, and start learning.' }
+];
+const filled = (list) => Array.isArray(list) && list.length > 0;
+
+/** The API's course with the few gaps this page fills. */
+const forPage = (answer) => {
+  const c = answer?.course || answer?.data || answer;
+  if (!c) return null;
+  const image = c.image || c.heroImage || null;
+  return {
+    ...c,
+    heroImage: (image ? normalizeImageUrl(image) : null) || c.heroImage || null,
+    programOverview: c.programOverview || c.description,
+    longDescription: c.longDescription || c.description,
+    duration: c.duration || '', // C-063: no made-up values
+    format: c.format || 'Hybrid',
+    certificate: c.certificate || 'Professional Certificate',
+    price: c.price || '',
+    deadline: c.deadline || '',
+    programmeObjectives: filled(c.programmeObjectives) ? c.programmeObjectives : [],
+    applicationProcess: filled(c.applicationProcess) ? c.applicationProcess : APPLICATION_STEPS,
+  };
+};
+
 const CourseDetailPage = () => {
   const { courseId } = useParams();
   const navigate = useNavigate();
 
   const _motion = motion;
 
-  // Fetch course from API only (no mock data)
-  const [course, setCourse] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(null);
-  const [reloadKey, setReloadKey] = useState(0);
+  const { data: course, loading, error: loadError, reload } = usePublicPage(`course:${courseId}`, async () => forPage(await trainingService.getCourse(courseId)));
 
   // GA4 funnel (C-089): one 'view_course' when the course has loaded
   useEffect(() => {
     if (course?.title) trackFunnel(FUNNEL_EVENTS.viewCourse, { course_id: courseId, course_title: course.title });
   }, [courseId, course?.title]);
-
-  // Fetch course from live backend API
-  useEffect(() => {
-    let isMounted = true;
-    const loadCourse = async () => {
-      setLoadError(null);
-      try {
-        const res = await trainingService.getCourse(courseId);
-        const liveCourse = res?.course || res?.data || res;
-        
-        if (isMounted && liveCourse) {
-          // Backend returns image field directly - use it as-is
-          // If it comes as S3 URL, normalize it to Supabase CDN
-          const imageUrl = liveCourse.image || liveCourse.heroImage || null;
-          const normalizedImage = imageUrl ? normalizeImageUrl(imageUrl) : null;
-          
-          setCourse(prev => ({
-            ...(prev || {}),
-            ...liveCourse,
-            heroImage: normalizedImage || liveCourse.heroImage || null,
-            programOverview: liveCourse.programOverview || liveCourse.description || prev?.programOverview,
-            longDescription: liveCourse.longDescription || liveCourse.description || prev?.longDescription,
-            duration: liveCourse.duration || prev?.duration || '', // C-063: no made-up values
-            format: liveCourse.format || prev?.format || 'Hybrid',
-            certificate: liveCourse.certificate || prev?.certificate || 'Professional Certificate',
-            price: liveCourse.price || prev?.price || '',
-            deadline: liveCourse.deadline || prev?.deadline || '',
-            programmeObjectives: Array.isArray(liveCourse.programmeObjectives) && liveCourse.programmeObjectives.length > 0
-              ? liveCourse.programmeObjectives
-              : (prev?.programmeObjectives || []),
-            applicationProcess: Array.isArray(liveCourse.applicationProcess) && liveCourse.applicationProcess.length > 0
-              ? liveCourse.applicationProcess
-              : (prev?.applicationProcess || [
-                  { title: 'Online Application', description: 'Complete the short online enrollment form with your academic details and goals.' },
-                  { title: 'Profile Review & Admissions', description: 'Our admissions team evaluates your background and confirms batch placement.' },
-                  { title: 'Onboarding & Induction', description: 'Receive portal access, development environment setup guides, and start learning.' }
-                ])
-          }));
-        }
-      } catch (err) {
-        setLoadError(err);
-        console.warn('Could not load course from live API, using fallback if available:', err);
-      } finally {
-        if (isMounted) setLoading(false);
-      }
-    };
-
-    loadCourse();
-    return () => { isMounted = false; };
-  }, [courseId, reloadKey]);
 
   const heroImage = normalizeImageUrl(course?.image) || null;
   const pictures = useSection(TRAINING, 'course');
@@ -116,7 +90,7 @@ const CourseDetailPage = () => {
   if (loadError && loadError.response?.status !== 404) {
       return (
           <TrainingLayout>
-              <ErrorState error={loadError} onRetry={() => { setLoadError(null); setLoading(true); setReloadKey((n) => n + 1); }} />
+              <ErrorState error={loadError} onRetry={reload} />
           </TrainingLayout>
       );
   }

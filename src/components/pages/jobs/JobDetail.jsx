@@ -1,59 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { CalendarX, Linkedin, Facebook, Twitter, Mail, Copy } from 'lucide-react';
 import DetailPageSkeleton from '../../common/skeletons/DetailPageSkeleton';
 import jobsService from '../../../services/jobsService';
+import { usePublicPage } from '../../../hooks/usePageCache';
 import { formatCourseDate } from '../../../utils/courseSchedule';
 
 import { DelayedSkeleton, ErrorState } from '../../states';
 const JobDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [job, setJob] = useState(null);
-  const [otherJobs, setOtherJobs] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [reloadKey, setReloadKey] = useState(0);
+  const { data: job, loading, error, reload } = usePublicPage(`job:${id}`, () => jobsService.getJob(id));
+  const { data: jobs } = usePublicPage('jobs', () => jobsService.getAllJobs()); // for "Similar Roles"
+  const otherJobs = Array.isArray(jobs) && job ? jobs.filter((j) => j.id !== job.id).slice(0, 2) : [];
   const [showCopied, setShowCopied] = useState(false);
-
-  useEffect(() => {
-    let isMounted = true;
-    const loadJob = async () => {
-      try {
-        setError(null);
-        // Fetch specific job from backend API only - no mock data
-        const jobData = await jobsService.getJob(id);
-        console.log('✅ Fetched job data from backend:', jobData);
-        if (isMounted) {
-          setJob(jobData);
-          
-          // Fetch other jobs for "Similar Roles"
-          try {
-            const allJobs = await jobsService.getAllJobs();
-            if (isMounted && Array.isArray(allJobs)) {
-              setOtherJobs(allJobs.filter(j => j.id !== jobData.id).slice(0, 2));
-            }
-          } catch (err) {
-            console.warn('Could not fetch other jobs:', err);
-            setOtherJobs([]);
-          }
-        }
-      } catch (err) {
-        console.error('Failed to fetch job:', err);
-        if (isMounted) {
-          setError(err);
-          setJob(null);
-        }
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
-      }
-    };
-
-    loadJob();
-    return () => { isMounted = false; };
-  }, [id, reloadKey]);
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(window.location.href);
@@ -69,7 +29,7 @@ const JobDetail = () => {
   if (error && error.response?.status !== 404) {
     return (
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <ErrorState error={error} onRetry={() => { setLoading(true); setReloadKey((n) => n + 1); }} />
+        <ErrorState error={error} onRetry={reload} />
       </div>
     );
   }

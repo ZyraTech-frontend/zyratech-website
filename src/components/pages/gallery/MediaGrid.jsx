@@ -1,10 +1,17 @@
-import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Play, Grid, List, X, ChevronLeft, ChevronRight, Maximize2, Minimize2, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import galleryService from '../../../services/galleryService';
+import { usePublicPage } from '../../../hooks/usePageCache';
 import api from '../../../services/api';
 
 import { DelayedSkeleton, ErrorState, EmptyState } from '../../states';
+const NONE = [];
+
+const loadAlbums = async () => {
+  const { data } = await api.get('/gallery/albums', { params: { page: 1, limit: 100 } });
+  return [data?.data?.data, data?.data, data].find(Array.isArray) || [];
+};
+
 const MediaGrid = ({ filters = {} }) => {
   const navigate = useNavigate();
   const [viewMode, setViewMode] = useState('grid');
@@ -13,53 +20,9 @@ const MediaGrid = ({ filters = {} }) => {
   const [selectedItem, setSelectedItem] = useState(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [albums, setAlbums] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [reloadKey, setReloadKey] = useState(0);
+  const { data: albums = NONE, loading: isLoading, error, reload } = usePublicPage('albums', loadAlbums);
   const touchStartX = useRef(null);
   const touchEndX = useRef(null);
-
-  // Fetch public albums from backend
-  useEffect(() => {
-    const fetchPublicAlbums = async () => {
-      try {
-        setIsLoading(true);
-        setError(null);
-        
-        // Call public gallery endpoint - no authentication required
-        const response = await api.get('/gallery/albums', {
-          params: { page: 1, limit: 100 }
-        });
-        
-        const data = response.data;
-        let albums = [];
-        
-        // Backend returns: { success: true, data: { data: [...albums], pagination: {...} } }
-        if (data.success && data.data && data.data.data) {
-          // Correct format from backend
-          albums = Array.isArray(data.data.data) ? data.data.data : [];
-        } else if (data.data && Array.isArray(data.data)) {
-          // Fallback: if data.data is already an array
-          albums = data.data;
-        } else if (Array.isArray(data)) {
-          // Direct array response
-          albums = data;
-        }
-        
-        console.log('[MediaGrid] Fetched public albums:', { count: albums.length, albums });
-        setAlbums(albums);
-      } catch (err) {
-        console.error('Error fetching gallery albums:', err);
-        setError(err);
-        setAlbums([]);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchPublicAlbums();
-  }, [reloadKey]);
 
   // Transform albums to media items
   const allMediaItems = useMemo(() => 
@@ -70,17 +33,11 @@ const MediaGrid = ({ filters = {} }) => {
       thumbnail: album.coverImageUrl || (album.media && album.media[0]?.url) || '/images/image1.webp',
       category: album.category,
       media: album.media || [], // Backend returns media array
-      description: album.description
+      description: album.description,
+      keywords: album.keywords || []
     })), [albums]
   );
 
-  // Debug logging
-  useEffect(() => {
-    console.log('[MediaGrid] Loaded albums:', albums.length);
-    console.log('[MediaGrid] Media items:', allMediaItems);
-  }, [allMediaItems, albums]);
-
-  // Optimized filtering with useCallback
   const filteredItems = useMemo(() => {
     let filtered = allMediaItems;
 
@@ -202,7 +159,7 @@ const MediaGrid = ({ filters = {} }) => {
         )}
 
         {/* Error State */}
-        {error && !isLoading && <ErrorState error={error} onRetry={() => { setIsLoading(true); setReloadKey((n) => n + 1); }} />}
+        {error && !isLoading && <ErrorState error={error} onRetry={reload} />}
 
         {/* Results Summary or Empty State */}
         {!isLoading && !error && filteredItems.length === 0 ? (

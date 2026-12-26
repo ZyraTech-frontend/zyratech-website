@@ -4,13 +4,14 @@
  * The featured story leads when nobody is searching or filtering; a search covers every article,
  * the featured one included.
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import BlogHero from '../../../components/pages/blog/BlogHero';
 import FeaturedPost from '../../../components/pages/blog/FeaturedPost';
 import CategoryFilter from '../../../components/pages/blog/CategoryFilter';
 import BlogCard from '../../../components/pages/blog/BlogCard';
 import blogService from '../../../services/blogService';
+import { usePublicPage } from '../../../hooks/usePageCache';
 import NewsletterHero from '../../../components/pages/home/NewsletterHero';
 import HrContactSection from '../../../components/common/HrContactSection';
 import useSEO from '../../../hooks/useSEO';
@@ -18,6 +19,7 @@ import { DataState, SkeletonCards } from '../../../components/states';
 import { blogCategories, byNewest, matchesSearch, pickFeatured } from '../../../utils/blogView';
 
 const PER_PAGE = 9;
+const NONE = [];
 
 const BlogPage = () => {
   useSEO({
@@ -25,26 +27,10 @@ const BlogPage = () => {
     keywords: 'tech blog Ghana, student success stories, Ghana technology education, digital skills blog'
   });
 
-  const [articles, setArticles] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const { data: articles = NONE, loading, error, reload: load } = usePublicPage('articles', async () => byNewest((await blogService.getPublicArticles({ limit: 100 })).data || []));
   const [category, setCategory] = useState('all');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await blogService.getPublicArticles({ limit: 100 });
-      setArticles(byNewest(res.data || []));
-    } catch (err) {
-      setError(err);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-  useEffect(() => { load(); }, [load]);
 
   const categories = useMemo(() => blogCategories(articles), [articles]);
   const featured = useMemo(() => pickFeatured(articles), [articles]);
