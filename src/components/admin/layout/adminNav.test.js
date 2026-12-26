@@ -31,6 +31,13 @@ describe('admin navigation map', () => {
     expect(pagesOf('media')).not.toContain('/admin/contact-inquiries');
   });
 
+  it('the Software team has projects and the email setup, never the rest of Settings (C-138)', () => {
+    expect(pagesOf('software')).toEqual(['/admin/dashboard', '/admin/projects', '/admin/project-requests', '/admin/projects/page-text', '/admin/settings/email/addresses', '/admin/settings/email/smtp']);
+    const software = { role: 'admin', permissions: ['projects', 'settings'] };
+    ['/admin/settings', '/admin/settings/email/templates', '/admin/users', '/admin/payments'].forEach((p) => expect(canOpenPath(p, software)).toBe(false));
+    ['media', 'training', 'cao'].forEach((id) => expect(pagesOf(id).join()).not.toContain('settings'));
+  });
+
   it('finds the current page, longest match first', () => {
     const nav = navFor('super_admin');
     expect(activeItem(nav, '/admin/newsletter/templates').item.label).toBe('Email templates');

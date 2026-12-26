@@ -11,6 +11,8 @@ export const ADMIN_ACCESS_RULES = [
   ['/admin/analytics', 'super'],
   ['/admin/tracking', 'super'],
   ['/admin/settings', 'super'],
+  ['/admin/settings/email/addresses', 'settings'], // Software team (C-138)
+  ['/admin/settings/email/smtp', 'settings'],
   ['/admin/activity-logs', 'super'],
   ['/admin/reports', 'super'],
   ['/admin/content', 'content'],
@@ -71,7 +73,7 @@ export const PERMISSION_CATALOG = [
   { key: 'partnerships', label: 'Partnerships', department: 'Media', opens: 'Partnership requests: review, approve, reject and delete' },
   { key: 'projects', label: 'Projects', department: 'Software', opens: 'Projects, project requests, and the words and pictures of the Projects page' },
   { key: 'messages', label: 'Messages and inquiries', department: 'CAO', opens: 'Contact inquiries and messages from the website' },
-  { key: 'settings', label: 'Email and payment setup', department: 'Software', opens: 'Server-side setup of email and payment settings' },
+  { key: 'settings', label: 'Email setup', department: 'Software', opens: 'Email addresses and the email server (not Paystack: super admins only)' },
   { key: 'training_courses', label: 'Training courses', department: 'Training', opens: 'Courses, and the words and pictures of the Training and Programs pages' },
   { key: 'enrollments', label: 'Course applications', department: 'Training', opens: 'Course applications' },
   { key: 'transactions', label: 'Payments', department: 'CAO', opens: 'Payments, receipts, refunds, export and revenue on the dashboard' },
@@ -88,7 +90,7 @@ export const ROLE_PRESETS = [
   { id: 'media', label: 'Media', keys: ['content', 'blog_articles', 'gallery', 'partnerships'] },
   { id: 'training', label: 'Training', keys: ['training_courses', 'enrollments'] },
   { id: 'cao', label: 'CAO', keys: ['jobs', 'job_applications', 'messages'] },
-  { id: 'software', label: 'Software', keys: ['projects'] },
+  { id: 'software', label: 'Software', keys: ['projects', 'settings'] },
 ];
 
 export const sectionsFor = (permissions = []) =>

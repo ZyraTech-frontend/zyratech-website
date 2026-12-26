@@ -24,7 +24,7 @@ these keys; `department` (enum `Department`) is a label used for display and def
 | Media | `partnerships` | manage partnership applications and partnerships |
 | Software | `projects` | manage projects and project requests; the words and pictures of the Projects page (C-130, not Media) |
 | CAO | `messages` | read and reply to contact inquiries and messages (C-133: CAO only) |
-| Software | `settings` | change system, payment (Paystack) and SMTP settings |
+| Software | `settings` | manage the email addresses and the email server (C-138). Paystack is super admins only |
 | Training | `training_courses` | create and manage courses; the words and pictures of the Training and Programs pages (C-128, not Media) |
 | Training | `enrollments` | approve/reject course applications (refunds need `transactions`) |
 | CAO | `transactions` | view payments, refund, export; never ticked by default, a super admin gives it to one person at a time (C-137) |

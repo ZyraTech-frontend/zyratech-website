@@ -91,6 +91,8 @@ export const ADMIN_NAV = [
       { label: 'Administrators', to: '/admin/users' },
       { label: 'Activity logs', to: '/admin/activity-logs' },
       { label: 'Settings', to: '/admin/settings' },
+      { label: 'Email addresses', to: '/admin/settings/email/addresses' },
+      { label: 'Email server', to: '/admin/settings/email/smtp' },
     ],
   },
 ];
