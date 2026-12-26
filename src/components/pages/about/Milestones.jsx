@@ -59,7 +59,7 @@ const Milestones = ({ data }) => {
 						<div className="relative w-full max-w-md">
 							<div className="absolute -right-6 top-8 w-6 bg-[#004fa2] h-48 hidden md:block" />
 							<div className="rounded-lg overflow-hidden shadow-lg border border-gray-100">
-								<img decoding="async" src={data.imageUrl || ABOUT_PICTURES.milestones} alt="ZyraTech Milestone" className="w-full h-96 object-cover object-top" />
+								<img loading="lazy" decoding="async" src={data.imageUrl || ABOUT_PICTURES.milestones} alt="ZyraTech Milestone" className="w-full h-96 object-cover object-top" />
 							</div>
 						</div>
 					</motion.div>

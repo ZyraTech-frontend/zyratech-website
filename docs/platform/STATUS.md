@@ -4,7 +4,7 @@ Full detail: [PROGRESS.md](PROGRESS.md). Open work: [CARRY-FORWARD.md](CARRY-FOR
 
 **Overall:** the platform works end to end on **staging**, which now carries all of this week's work. **Production is
 frozen (D-022)** and is still on the older build: backend `main` `0c6e934`, frontend `main` `3977262` and `production`
-`56bd48f`. The public site is not yet cut over to `zyratechhub.com`.
+`928b1eb` (2026-12-21). The public site is not yet cut over to `zyratechhub.com`.
 
 | | Production | Staging |
 |---|---|---|
@@ -32,6 +32,7 @@ frozen (D-022)** and is still on the older build: backend `main` `0c6e934`, fron
 - **Website analytics & User journeys wired to GA4 (C-090, 2026-12-19):** both screens call the GA4 route and fall back to the sample banner until `configured:true`. Waiting for DIDY to set `GA_SERVICE_ACCOUNT_JSON` on staging for real numbers to appear.
 - **Application draft consent checkbox (C-092, 2026-12-19):** the course application form now saves an in-progress application to the API (C-091) once the visitor ticks the opt-in consent checkbox. Abandoned forms screen and the recovery email itself are still not built.
 - **Two-factor sign-in made compulsory for every admin, including super admin (C-093, 2026-12-19):** sign-in now forces an admin without 2FA into a setup step (scan a QR code, confirm a 6-digit code) right after password-change and before KYC, with no skip; the API's existing TOTP routes were already built but unused. Known gap: an admin already signed in with a valid token isn't forced into it until their next sign-in.
+- **Redis cache for public pages (C-125) and lighter pictures (C-126), 2026-12-26, in review.**
 - **Release checklist written (C-124, 2026-12-25):** kept in the API repository only.
 - **Five wrong tries deactivate an admin's account and email the super admins (C-123, 2026-12-25, on staging).**
 - **Full activity history, search and failed sign-ins (C-122, 2026-12-25, on staging).**
@@ -56,7 +57,7 @@ frozen (D-022)** and is still on the older build: backend `main` `0c6e934`, fron
 - **Projects page "Projects Delivered" is a real count (Q-011, 2026-12-19):** `NewProjectsHero.jsx` now reads the live total from the public Projects API instead of a hardcoded 50 (falls back to 50 on any error). "Student Success" (100%) and "Weeks Delivery" (2-8) stay as fixed marketing figures - no real metric for either exists yet; see Q-011.
 - **Dashboard over-fetching, mostly fixed (C-098, PR #211, 2026-12-25):** most lists (users, active jobs, contact inquiries, newsletter subscriptions, gallery, partnerships, enrollments, job applications, project requests) are now a small preview page with counts from `pagination.total` (plus small status probes where a breakdown is needed). The monthly-trend charts and all-time rankings that used to require the full row set now come from four new `zyraSver` `/trends` endpoints (enrollments, job applications, project requests, blog articles), each permission-gated and 60s-cached server-side; if a trend call is unavailable the dashboard loads the full list and works the charts out as before. Transactions, courses, blog articles and projects still load large lists. See C-098 in CARRY-FORWARD for detail.
 - **Abandoned forms is real (C-102, 2026-12-25):** real unfinished course applications and a working reminder button, instead of samples.
-- **Two-factor recovery (C-100, 2026-12-25, in review):** recovery codes, sign-in without the phone, and a super admin reset.
+- **Two-factor recovery (C-100, 2026-12-25, on staging):** recovery codes, sign-in without the phone, and a super admin reset.
 - **Docs:** this set, identical in both repos, with generators (API reference, data contract, Postman).
 
 ## Main endpoints (193 in total, all listed in [API-REFERENCE.md](API-REFERENCE.md))

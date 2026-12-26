@@ -129,7 +129,7 @@ const ProjectDetailPage = () => {
             transition={{ duration: 0.5 }}
             className="rounded-lg overflow-hidden shadow-md h-64 md:h-80"
           >
-            <img
+            <img fetchPriority="high"
               src={normalizedProject.image}
               alt={normalizedProject.title}
               className="w-full h-full object-cover"

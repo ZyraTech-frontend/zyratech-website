@@ -8,7 +8,7 @@ export default {
       label: 'All programmes',
       noHide: true,
       fields: {
-        imageUrl: { label: 'Background picture', value: '/images/traingbout.png' },
+        imageUrl: { label: 'Background picture', value: '/images/traingbout.webp' },
         title: { label: 'Heading', value: 'Transform Your Career' },
         text: {
           label: 'Text',
@@ -82,7 +82,7 @@ export default {
       label: 'Basic programmes',
       noHide: true,
       fields: {
-        imageUrl: { label: 'Background picture', value: '/images/magggg.png' },
+        imageUrl: { label: 'Background picture', value: '/images/magggg.webp' },
         title: { label: 'Heading', value: 'Start Your Tech Journey' },
         text: {
           label: 'Text',
@@ -129,7 +129,7 @@ export default {
       label: 'Intermediate programmes',
       noHide: true,
       fields: {
-        imageUrl: { label: 'Background picture', value: '/images/advance.png' },
+        imageUrl: { label: 'Background picture', value: '/images/advance.webp' },
         title: { label: 'Heading', value: 'Advance Your Career' },
         text: {
           label: 'Text',

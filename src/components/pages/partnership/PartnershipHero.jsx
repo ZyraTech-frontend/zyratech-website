@@ -36,7 +36,7 @@ const PartnershipHero = () => {
     <section className="relative text-white overflow-hidden">
       <div className="absolute inset-0">
         {heroData.backgroundImage && (
-          <img decoding="async"
+          <img fetchPriority="high" decoding="async"
             src={heroData.backgroundImage}
             alt="Partnership banner"
             className="h-full w-full object-cover object-center brightness-110"

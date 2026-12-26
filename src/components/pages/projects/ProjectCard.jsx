@@ -23,7 +23,7 @@ const ProjectCard = ({ project, index }) => {
           
           {/* Image Container - Proper aspect ratio */}
           <div className="relative w-full aspect-video bg-gray-200 overflow-hidden">
-            <img
+            <img loading="lazy"
               src={project.image}
               alt={project.title}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"

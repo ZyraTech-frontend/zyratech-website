@@ -8,7 +8,7 @@ export default {
       label: 'Top banner',
       noHide: true,
       fields: {
-        imageUrl: { label: 'Background picture', value: '/images/traininghr.png' },
+        imageUrl: { label: 'Background picture', value: '/images/traininghr.webp' },
         title: { label: 'Heading, first line', value: 'Professional Training for' },
         title2: { label: 'Heading, second line', value: 'Modern Tech Skills', optional: true },
         subtitle: { label: 'Small heading', value: 'Elevate Your Capabilities' },

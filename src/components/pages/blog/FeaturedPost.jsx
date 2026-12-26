@@ -13,7 +13,7 @@ const FeaturedPost = ({ article }) => {
       className="group relative block overflow-hidden rounded-[32px] bg-gray-900 outline-none focus-visible:ring-4 focus-visible:ring-[#004fa2]/40"
       aria-label={`Featured: ${article.title}`}
     >
-      <img
+      <img fetchPriority="high"
         decoding="async"
         src={article.image || FALLBACK}
         alt=""
@@ -32,7 +32,7 @@ const FeaturedPost = ({ article }) => {
         {article.excerpt && <p className="mt-3 max-w-2xl text-base leading-relaxed text-white/80 line-clamp-2 sm:text-lg">{article.excerpt}</p>}
         <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-white/80">
           <span className="flex items-center gap-2.5">
-            <img decoding="async" src={article.authorAvatar || FALLBACK} alt="" onError={(e) => { e.currentTarget.src = FALLBACK; }} className="h-9 w-9 rounded-full object-cover ring-2 ring-white/40" />
+            <img loading="lazy" decoding="async" src={article.authorAvatar || FALLBACK} alt="" onError={(e) => { e.currentTarget.src = FALLBACK; }} className="h-9 w-9 rounded-full object-cover ring-2 ring-white/40" />
             <span className="font-medium text-white">{article.authorName}</span>
           </span>
           <span>{[article.date, article.readingTime].filter(Boolean).join(' · ')}</span>

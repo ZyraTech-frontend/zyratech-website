@@ -151,7 +151,7 @@ const IntermediateProgramsPage = ({ preview }) => {
       {/* Hero Section */}
       <section className="relative text-white overflow-hidden">
         <div className="absolute inset-0">
-          <img 
+          <img fetchPriority="high" 
             decoding="async"
             src={t.imageUrl}
             alt="Intermediate programs banner"
@@ -273,7 +273,7 @@ const IntermediateProgramsPage = ({ preview }) => {
                   {/* Image Header */}
                   <div className="relative h-60 overflow-hidden bg-gradient-to-br from-[#002f6c] to-[#004fa2] shrink-0">
                     {imageUrl ? (
-                      <img decoding="async"
+                      <img loading="lazy" decoding="async"
                         src={imageUrl}
                         alt={program.title}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
