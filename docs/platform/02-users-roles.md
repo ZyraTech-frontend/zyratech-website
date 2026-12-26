@@ -27,7 +27,7 @@ these keys; `department` (enum `Department`) is a label used for display and def
 | Software | `settings` | manage the email addresses and the email server (C-138). Paystack is super admins only |
 | Training | `training_courses` | create and manage courses; the words and pictures of the Training and Programs pages (C-128, not Media) |
 | Training | `enrollments` | approve/reject course applications (refunds need `transactions`) |
-| CAO | `transactions` | view payments, refund, export; never ticked by default, a super admin gives it to one person at a time (C-137) |
+| CAO | `transactions` | view payments, refund, export. CAO (HR) handles payments until there is a finance manager; then a super admin moves this switch to that person (C-139) |
 | CAO | `jobs` | post and manage job listings; the words and pictures of the Jobs page (C-130, not Media) |
 | CAO | `job_applications` | review job applications |
 | — | *(super admin only)* | admin users (`/admin/users`), activity logs (`/admin/logs`) |

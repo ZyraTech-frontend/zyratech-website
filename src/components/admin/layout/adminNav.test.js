@@ -17,8 +17,12 @@ describe('admin navigation map', () => {
 
   const pagesOf = (preset) => flatItems(navFor('admin', ROLE_PRESETS.find((p) => p.id === preset).keys)).map((i) => i.to);
 
-  it('a CAO admin sees jobs and messages, not partnerships (C-131)', () => {
-    expect(pagesOf('cao')).toEqual(['/admin/dashboard', '/admin/jobs', '/admin/jobs/page-text', '/admin/contact-inquiries']);
+  it('a CAO (HR) admin sees jobs, messages and payments, not partnerships (C-131, C-139)', () => {
+    expect(pagesOf('cao')).toEqual(['/admin/dashboard', '/admin/jobs', '/admin/jobs/page-text', '/admin/contact-inquiries', '/admin/payments']);
+  });
+
+  it('only the CAO bundle opens payments (C-139)', () => {
+    expect(ROLE_PRESETS.filter((p) => p.keys.includes('transactions')).map((p) => p.id)).toEqual(['cao']);
   });
 
   it('only the CAO bundle opens contact messages (C-133)', () => {
