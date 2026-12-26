@@ -4,7 +4,7 @@
  * API's `submittedAt`. Assignment (D-023) stays super-admin only.
  * Five states: loading (delayed skeleton), empty, error (Try again), populated, offline (global banner).
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import {
@@ -25,10 +25,24 @@ import { appStats, countsByJob, normalizeApplication, normalizeJob } from '../..
 import { timeAgo } from '../../../utils/activityLogView';
 import { formatCourseDate } from '../../../utils/courseSchedule';
 import { APP_STATUS, JOB_STATUS } from '../../../components/admin/jobs/jobsConfig';
+import usePageCache from '../../../hooks/usePageCache';
+
+const NONE = []; // one empty list, so nothing recalculates for no reason
 
 const JOBS_PER_PAGE = 9;
 const APPS_PER_PAGE = 15;
 const NO_ACCESS = 'You need the Jobs permission';
+
+// Jobs show first; their applications follow
+const loadJobs = async (show) => {
+  const answer = await jobsService.getAllJobsAdmin({ limit: 100 });
+  const jobs = (Array.isArray(answer) ? answer : []).map(normalizeJob);
+  show((seen) => ({ jobs, apps: seen?.apps || null }));
+  const perJob = await Promise.all(jobs.map((job) => jobsService.getJobApplications(job.id, { limit: 100 })
+    .then((rows) => (Array.isArray(rows) ? rows.map((a) => normalizeApplication(a, job)) : []))
+    .catch(() => [])));
+  return { jobs, apps: perJob.flat().sort((a, b) => new Date(b.appliedAt || 0) - new Date(a.appliedAt || 0)) };
+};
 
 const JobsManagementPage = () => {
   const dispatch = useDispatch();
@@ -39,11 +53,11 @@ const JobsManagementPage = () => {
   const canJobs = userRole === 'super_admin' || perms.includes('jobs');
 
   const [tab, setTab] = useState('jobs');
-  const [jobs, setJobs] = useState([]);
-  const [apps, setApps] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [appsLoading, setAppsLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const { data, setData, loading, error, reload: load } = usePageCache('jobs', loadJobs);
+  const jobs = data?.jobs || NONE;
+  const apps = data?.apps || NONE;
+  const appsLoading = !data?.apps;
+  const setJobs = (change) => setData((d) => ({ ...d, jobs: change(d.jobs) }));
 
   // job filters
   const [jobSearch, setJobSearch] = useState('');
@@ -57,34 +71,6 @@ const JobsManagementPage = () => {
   const [assigned, setAssigned] = useState('all');
   const [appPage, setAppPage] = useState(1);
   const [picked, setPicked] = useState([]);
-
-  const loadApps = useCallback(async (list) => {
-    setAppsLoading(true);
-    const perJob = await Promise.all(list.map((job) => jobsService.getJobApplications(job.id, { limit: 100 })
-      .then((rows) => (Array.isArray(rows) ? rows.map((a) => normalizeApplication(a, job)) : []))
-      .catch(() => [])));
-    setApps(perJob.flat().sort((a, b) => new Date(b.appliedAt || 0) - new Date(a.appliedAt || 0)));
-    setAppsLoading(false);
-  }, []);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await jobsService.getAllJobsAdmin({ limit: 100 });
-      const list = (Array.isArray(data) ? data : []).map(normalizeJob);
-      setJobs(list);
-      loadApps(list);
-    } catch (err) {
-      setError(err);
-      setJobs([]);
-      setAppsLoading(false);
-    } finally {
-      setLoading(false);
-    }
-  }, [loadApps]);
-
-  useEffect(() => { load(); }, [load]);
 
   const counts = useMemo(() => countsByJob(apps), [apps]);
   const aStats = useMemo(() => appStats(apps), [apps]);
@@ -146,8 +132,7 @@ const JobsManagementPage = () => {
       onConfirm: async () => {
         try {
           await jobsService.deleteJob(job.id);
-          setJobs((prev) => prev.filter((j) => j.id !== job.id));
-          setApps((prev) => prev.filter((a) => a.jobId !== job.id));
+          setData((d) => ({ jobs: d.jobs.filter((j) => j.id !== job.id), apps: (d.apps || []).filter((a) => a.jobId !== job.id) }));
           dispatch(addNotification({ type: 'success', message: 'Job deleted' }));
         } catch {
           dispatch(addNotification({ type: 'error', message: "Couldn't delete the job. Please try again." }));
@@ -306,7 +291,7 @@ const JobsManagementPage = () => {
                 onClear={() => setPicked([])}
                 onDone={(text, isError) => {
                   dispatch(addNotification({ type: isError ? 'error' : 'success', message: text }));
-                  if (!isError) { setPicked([]); loadApps(jobs); }
+                  if (!isError) { setPicked([]); load(); }
                 }}
               />
             )}

@@ -111,7 +111,7 @@ const TrainingCoursesPage = () => {
       />
 
       <div className="max-w-[1480px] space-y-5 pb-8">
-        {!loading && !error && courses.length > 0 && (
+        {courses.length > 0 && (
           <StatRow items={[
             { label: 'Live courses', value: stats.live, sub: `${stats.drafts} draft · ${stats.closed} closed`, onClick: () => { reset(); setStatus('active'); }, active: status === 'active' },
             { label: 'People enrolled', value: stats.enrolled, sub: `Across ${stats.total} course${stats.total === 1 ? '' : 's'}` },
@@ -140,8 +140,8 @@ const TrainingCoursesPage = () => {
         </Toolbar>
 
         <DataState
-          loading={loading}
-          error={error ? { message: error } : null}
+          loading={loading && !courses.length}
+          error={error && !courses.length ? { message: error } : null}
           isEmpty={rows.length === 0}
           onRetry={load}
           skeleton={<SkeletonCards count={6} withImage columns="sm:grid-cols-2 xl:grid-cols-3" />}

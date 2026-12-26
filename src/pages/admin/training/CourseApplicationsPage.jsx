@@ -5,7 +5,7 @@
  * Reads ?course=<title> and ?status=<pending|approved|rejected> so other screens can link here.
  * Assignment (D-023) stays super-admin only. Five states: loading, empty, error, populated, offline.
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { CheckCircle2, Eye, Mail, XCircle } from 'lucide-react';
@@ -24,11 +24,25 @@ import {
 } from '../../../components/admin/ui/AdminKit';
 import { APP_STATUS, PAYMENT_STATUS, appStats, approveBlock, matchesApplication, normalizeEnrollment } from '../../../utils/trainingAdmin';
 import { timeAgo } from '../../../utils/activityLogView';
+import usePageCache from '../../../hooks/usePageCache';
+
+const NONE = []; // one empty list, so nothing recalculates for no reason
 
 const PER_PAGE = 15;
 const PAGE_SIZE = 100;
 const MAX_PAGES = 10;
 const NO_ACCESS = 'You need the Course applications permission';
+
+const loadApplications = async () => {
+  const all = [];
+  for (let p = 1; p <= MAX_PAGES; p += 1) {
+    const res = await api.get('/admin/enrollments', { params: { page: p, limit: PAGE_SIZE } });
+    const body = res.data?.data || {};
+    all.push(...(Array.isArray(body.data) ? body.data : (Array.isArray(body) ? body : [])));
+    if (p >= (body.pagination?.totalPages || 1)) break;
+  }
+  return all.map(normalizeEnrollment);
+};
 
 const CourseApplicationsPage = () => {
   const dispatch = useDispatch();
@@ -38,9 +52,8 @@ const CourseApplicationsPage = () => {
   const { isSuper } = useAdminAccess();
   const canManage = userRole === 'super_admin' || (userPermissions || []).includes('enrollments');
 
-  const [apps, setApps] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const { data: apps = NONE, loading, error: failure, reload } = usePageCache('courseApplications', loadApplications);
+  const error = failure && { message: failure.response?.data?.message || failure.message || 'Could not load applications.', code: failure.response?.data?.requestId };
   const [status, setStatus] = useState(['pending', 'approved', 'rejected'].includes(params.get('status')) ? params.get('status') : 'all');
   const [course, setCourse] = useState(params.get('course') || 'all');
   const [search, setSearch] = useState('');
@@ -51,28 +64,7 @@ const CourseApplicationsPage = () => {
   const [rejecting, setRejecting] = useState(null);
   const [paymentInfo, setPaymentInfo] = useState(null);
 
-  const load = useCallback(async () => {
-    setError(null);
-    setLoading(true);
-    try {
-      const all = [];
-      for (let p = 1; p <= MAX_PAGES; p += 1) {
-        const res = await api.get('/admin/enrollments', { params: { page: p, limit: PAGE_SIZE } });
-        const body = res.data?.data || {};
-        const list = Array.isArray(body.data) ? body.data : (Array.isArray(body) ? body : []);
-        all.push(...list);
-        if (p >= (body.pagination?.totalPages || 1)) break;
-      }
-      setApps(all.map(normalizeEnrollment));
-      setPicked([]);
-    } catch (e) {
-      setError({ message: e?.response?.data?.message || e?.message || 'Could not load applications.', code: e?.response?.data?.requestId });
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { load(); }, [load]);
+  const load = async () => { setPicked([]); await reload(); };
 
   const denied = () => dispatch(addNotification({ type: 'error', title: 'Permission required', message: 'You do not have permission to manage course applications.' }));
 

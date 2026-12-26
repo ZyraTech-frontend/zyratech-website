@@ -5,10 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 
 const mock = vi.hoisted(() => ({ courses: [], enrollments: [], apiCalls: [], statusCalls: [] }));
 
-vi.mock('react-redux', () => ({
-  useDispatch: () => () => {},
-  useSelector: (fn) => fn({ courses: { items: mock.courses, loading: false, error: null } }),
-}));
+vi.mock('react-redux', async () => (await import('../../../test/reduxStub')).default(() => ({ courses: { items: mock.courses, loading: false, error: null } })));
 vi.mock('../../../store/slices/coursesSlice', () => ({
   fetchCourses: () => ({ type: 'x' }), deleteCourse: () => ({ type: 'x' }), togglePublishCourse: () => ({ type: 'x' }),
 }));

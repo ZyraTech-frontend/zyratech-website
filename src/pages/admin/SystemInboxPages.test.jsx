@@ -5,10 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 
 const dispatched = vi.hoisted(() => []);
 const state = vi.hoisted(() => ({ users: { items: [], loading: false, error: null } }));
-vi.mock('react-redux', () => ({
-  useDispatch: () => (a) => { dispatched.push(a); return { unwrap: () => Promise.resolve() }; },
-  useSelector: (fn) => fn(state),
-}));
+vi.mock('react-redux', async () => (await import('../../test/reduxStub')).default(() => state, (a) => { dispatched.push(a); return { unwrap: () => Promise.resolve() }; }));
 vi.mock('../../components/admin/layout/AdminLayout', () => ({ default: ({ children }) => <div>{children}</div> }));
 vi.mock('../../components/admin/common/ActivityPanel', () => ({ default: () => null }));
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ userRole: 'super_admin', userPermissions: [] }) }));

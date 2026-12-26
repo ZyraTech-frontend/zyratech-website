@@ -16,7 +16,7 @@ ZyraTech-website/
 │   │   ├── pages/               # sections used by public pages
 │   │   └── admin/               # layout (sidebar, header), common, dashboard widgets, settings tabs, training
 │   ├── services/                # ALL API calls (one file per area); api.js = shared axios instance
-│   ├── store/                   # Redux: authSlice, coursesSlice, paymentsSlice, settingsSlice, uiSlice, usersSlice
+│   ├── store/                   # Redux: authSlice, coursesSlice, paymentsSlice, settingsSlice, uiSlice, usersSlice, pageCacheSlice (used through hooks/usePageCache.js, C-129)
 │   ├── hooks/                   # useAuth, usePermissions, useSiteDetails, useLeaveGuard, useActivityLogger
 │   ├── utils/                   # constants, permissions (old role list — C-011), permissionHelper, imageUrl
 │   ├── data/                    # static sample data: blog fallback, partnership form options, training courses (see C-024)
