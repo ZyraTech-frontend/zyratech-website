@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import { ShieldCheck, Cog, TrendingUp, DollarSign, Users, Globe } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useScrollAnimation } from '../../../hooks/useScrollAnimation';
 import contentService from '../../../services/contentService';
+import { usePublicPage } from '../../../hooks/usePageCache';
 import useSection from '../../../content/pageText/useSection';
 import WORDS from '../../../content/pageText/home';
 
@@ -21,32 +22,8 @@ const BenefitsShowcase = ({ preview }) => {
   const titleAnimation = useScrollAnimation({ type: 'slideUp', delay: 0 });
   const cardsAnimation = useScrollAnimation({ type: 'fadeIn', delay: 0.2 });
 
-  const [benefitsList, setBenefitsList] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchBenefits = async () => {
-      try {
-        setLoading(true);
-        // Use public endpoint (no authentication required)
-        const response = await contentService.getPublicBenefits();
-        // getPublicBenefits already returns array directly
-        const benefitsData = Array.isArray(response) ? response : [];
-        if (benefitsData && benefitsData.length > 0) {
-          setBenefitsList(benefitsData.map(benefit => ({
-            ...benefit,
-            icon: ICON_MAP[benefit.icon] || ShieldCheck
-          })));
-        }
-      } catch (error) {
-        console.error('Error fetching benefits:', error);
-        setBenefitsList([]); // Empty array on error, no fallback
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchBenefits();
-  }, []);
+  const { data, loading } = usePublicPage('benefits', () => contentService.getPublicBenefits());
+  const benefitsList = Array.isArray(data) ? data : [];
 
   if (t.hidden) return null;
 
@@ -90,7 +67,7 @@ const BenefitsShowcase = ({ preview }) => {
             </div>
           ) : (
             benefitsList.map((benefit, index) => {
-              const IconComponent = benefit.icon;
+              const IconComponent = ICON_MAP[benefit.icon] || ShieldCheck;
               return (
                 <div key={index} className="group bg-white rounded-xl p-6 shadow-md hover:shadow-lg transition-all duration-300 hover:-translate-y-1 border border-gray-100">
                   <div className="flex items-center gap-3 mb-3">

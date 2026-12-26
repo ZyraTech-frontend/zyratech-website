@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React from 'react';
+import useKeptState from '../../../hooks/useKeptState';
 import GalleryHero from '../../../components/pages/gallery/GalleryHero';
 import FilterNavigation from '../../../components/pages/gallery/FilterNavigation';
 import MediaGrid from '../../../components/pages/gallery/MediaGrid';
@@ -11,8 +12,8 @@ const GalleryPage = () => {
     keywords: 'Zyra Tech gallery, Ghana tech training photos, student success photos, tech events Ghana'
   });
 
-  const [activeFilter, setActiveFilter] = useState('all');
-  const [searchTerm, setSearchTerm] = useState('');
+  const [activeFilter, setActiveFilter] = useKeptState('category', 'all');
+  const [searchTerm, setSearchTerm] = useKeptState('search', '');
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -21,6 +22,8 @@ const GalleryPage = () => {
 
       {/* Filter Navigation */}
       <FilterNavigation
+        activeFilter={activeFilter}
+        searchTerm={searchTerm}
         onFilterChange={setActiveFilter}
         onSearchChange={setSearchTerm}
       />

@@ -3,16 +3,15 @@ import { Users, Recycle, Lightbulb, Globe, DollarSign, BookOpen, Briefcase, Awar
 import { motion } from 'framer-motion';
 import { useScrollAnimation } from '../../../hooks/useScrollAnimation';
 import impactService from '../../../services/impactService';
+import { usePublicPage } from '../../../hooks/usePageCache';
 import PageLink from '../../common/PageLink';
 import useSection from '../../../content/pageText/useSection';
 import WORDS from '../../../content/pageText/impact';
 
 const ImpactStats = ({ preview }) => {
   const t = useSection(WORDS, 'stats', preview);
-  const [isVisible, setIsVisible] = useState(false);
-  const [animatedNumbers, setAnimatedNumbers] = useState({});
-  const [stats, setStats] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [counted, setCounted] = useState(0); // 0 to 1
+  const { data } = usePublicPage('impact', () => impactService.getPublicImpact());
   const sectionRef = useRef();
   const titleAnimation = useScrollAnimation({ type: 'slideUp', delay: 0 });
 
@@ -30,86 +29,37 @@ const ImpactStats = ({ preview }) => {
     return Lightbulb; // Default
   };
 
-  useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        // Figures from the Impact tables, in the order set by staff (Q-001)
-        const { metrics } = await impactService.getPublicImpact();
-
-        const formattedStats = [...metrics]
-          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-          .map(m => {
-            const raw = String(m.value ?? '').trim();
-            const isNumeric = /^\d+(\.\d+)?$/.test(raw);
-            return {
-              icon: getIconForCategory(null, m.label),
-              number: isNumeric ? parseFloat(raw) : 0,
-              displayValue: raw,
-              isNumeric,
-              suffix: m.suffix || '',
-              prefix: '',
-              label: m.label,
-              color: '#004fa2'
-            };
-          });
-
-        setStats(formattedStats);
-      } catch (error) {
-        console.error('Failed to fetch impact stats:', error);
-      } finally {
-        setLoading(false);
-      }
+  // Figures from the Impact tables, in the order set by staff (Q-001)
+  const stats = [...(data?.metrics || [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).map((m) => {
+    const raw = String(m.value ?? '').trim();
+    const isNumeric = /^\d+(\.\d+)?$/.test(raw);
+    return {
+      icon: getIconForCategory(null, m.label),
+      number: isNumeric ? parseFloat(raw) : 0,
+      displayValue: raw,
+      isNumeric,
+      suffix: m.suffix || '',
+      prefix: '',
+      label: m.label,
+      color: '#004fa2'
     };
+  });
+  const hasStats = stats.length > 0;
 
-    fetchStats();
-  }, []);
-
-  // Intersection Observer for scroll-triggered animation
+  // Counts up once, when the figures come into view
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting && !isVisible) {
-          setIsVisible(true);
-          startCountingAnimation();
-        }
-      },
-      { threshold: 0.5 }
-    );
-
-    if (sectionRef.current) {
-      observer.observe(sectionRef.current);
-    }
-
-    return () => observer.disconnect();
-  }, [isVisible, stats]); // Add stats dependnecy
-
-  // Animated number counting
-  const startCountingAnimation = () => {
-    stats.forEach((stat, index) => {
-      if (stat.isNumeric && stat.number > 0) {
-        let start = 0;
-        const end = stat.number;
-        const duration = 2000;
-        const increment = end / (duration / 16);
-
-        const timer = setInterval(() => {
-          start += increment;
-          if (start >= end) {
-            start = end;
-            clearInterval(timer);
-          }
-
-          setAnimatedNumbers(prev => ({
-            ...prev,
-            [index]: Math.floor(start)
-          }));
-        }, 16);
-      }
-    });
-  };
+    if (!hasStats || counted === 1) return undefined;
+    let timer;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting || timer) return;
+      timer = setInterval(() => setCounted((c) => Math.min(1, c + 16 / 2000)), 16);
+    }, { threshold: 0.5 });
+    if (sectionRef.current) observer.observe(sectionRef.current);
+    return () => { observer.disconnect(); clearInterval(timer); };
+  }, [hasStats, counted === 1]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Nothing to show until staff add figures in Admin -> Impact (Q-001)
-  if (loading || stats.length === 0) return null;
+  if (!hasStats) return null;
 
   return (
     <section
@@ -183,7 +133,7 @@ const ImpactStats = ({ preview }) => {
                         style={{ color: stat.color }}
                       >
                         {stat.prefix}
-                        {stat.isNumeric ? (isVisible ? (animatedNumbers[index] || 0) : 0) : stat.displayValue}
+                        {stat.isNumeric ? Math.floor(stat.number * counted) : stat.displayValue}
                       </span>
                       {stat.isNumeric && stat.suffix && (
                         <span

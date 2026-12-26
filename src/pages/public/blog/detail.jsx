@@ -4,7 +4,7 @@
  * with "On this page" beside it, author + share row, then "Latest writings".
  * Only real published articles: 404 → "Article not found"; other errors → Try again.
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, ChevronRight, Copy, Facebook, Linkedin, SearchX, Twitter } from 'lucide-react';
 import blogService from '../../../services/blogService';
@@ -83,7 +83,6 @@ const BlogDetailPage = () => {
   const { data: others = NONE } = usePublicPage('articles', async () => byNewest((await blogService.getPublicArticles({ limit: 100 })).data || []));
   const [active, setActive] = useState(null);
 
-  useEffect(() => { window.scrollTo?.(0, 0); }, [slug]);
 
   const blocks = useMemo(() => articleBlocks(article?.content), [article]);
   const sections = useMemo(() => outline(blocks), [blocks]);

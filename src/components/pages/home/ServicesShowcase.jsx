@@ -1,36 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import contentService from '../../../services/contentService';
+import { usePublicPage } from '../../../hooks/usePageCache';
 import useSection from '../../../content/pageText/useSection';
 import WORDS from '../../../content/pageText/home';
 
 const ServicesShowcase = ({ preview }) => {
   const t = useSection(WORDS, 'services', preview);
-  const [services, setServices] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchServices = async () => {
-      try {
-        setLoading(true);
-        // Use public endpoint (no authentication required)
-        const response = await contentService.getPublicServices();
-        // getPublicServices already returns array directly
-        const servicesData = Array.isArray(response) ? response : [];
-        if (servicesData && servicesData.length > 0) {
-          setServices(servicesData.map(s => s.title));
-        } else {
-          setServices([]); // No fallback - empty array
-        }
-      } catch (error) {
-        console.error('Failed to fetch services:', error);
-        setServices([]); // No fallback on error
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchServices();
-  }, []);
+  const { data, loading } = usePublicPage('services', () => contentService.getPublicServices());
+  const services = Array.isArray(data) ? data.map((s) => s.title) : [];
 
   if (t.hidden) return null;
 

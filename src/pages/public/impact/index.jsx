@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import NewsletterHero from '../../../components/pages/home/NewsletterHero';
 import ImpactHeroSection from '../../../components/pages/impact/ImpactHeroSection';
 import ImpactStats from '../../../components/pages/home/ImpactStats';
@@ -9,6 +9,7 @@ import ImpactPeopleHighlightsSection from '../../../components/pages/impact/Impa
 
 import ParallaxDivider from '../../../components/common/ParallaxDivider.jsx';
 import impactService from '../../../services/impactService';
+import { usePublicPage } from '../../../hooks/usePageCache';
 import useSEO from '../../../hooks/useSEO';
 
 import { DelayedSkeleton, ErrorState, SkeletonCards } from '../../../components/states';
@@ -18,27 +19,9 @@ const ImpactPage = () => {
     keywords: 'social impact Ghana, tech education impact, community development, digital empowerment, Zyra Tech Hub impact'
   });
 
-  const [stories, setStories] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(null);
-  const [reloadKey, setReloadKey] = useState(0);
-
-  useEffect(() => {
-    const fetchData = async () => {
-      setLoadError(null);
-      try {
-        // Public endpoint: published stories from the Impact tables (Q-001)
-        const { stories: published } = await impactService.getPublicImpact();
-        setStories(published);
-      } catch (error) {
-        setLoadError(error);
-        console.error("Failed to fetch impact data:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchData();
-  }, [reloadKey]);
+  // Published stories from the Impact tables (Q-001); the figures on this page share the same answer
+  const { data, loading, error: loadError, reload } = usePublicPage('impact', () => impactService.getPublicImpact());
+  const stories = data?.stories || [];
 
   // Map stories to the format expected by ImpactPeopleHighlightsSection
   const highlights = stories.map(s => ({
@@ -61,7 +44,7 @@ const ImpactPage = () => {
   if (loadError) {
       return (
           <div className="max-w-7xl mx-auto px-4 py-10">
-              <ErrorState error={loadError} onRetry={() => { setLoadError(null); setLoading(true); setReloadKey((n) => n + 1); }} />
+              <ErrorState error={loadError} onRetry={reload} />
           </div>
       );
   }

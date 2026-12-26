@@ -1,41 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import { Quote } from 'lucide-react';
 import { motion } from 'framer-motion';
 import contentService from '../../../services/contentService';
+import { usePublicPage } from '../../../hooks/usePageCache';
 
 const AboutQuote = () => {
-  const [content, setContent] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const { data } = usePublicPage('aboutQuote', async () => (await contentService.getPublicAboutQuote()).data);
+  const content = Array.isArray(data) ? data[0] : data;
 
-  useEffect(() => {
-    const fetchContent = async () => {
-      try {
-        // ✅ Use PUBLIC endpoint (no authentication required)
-        const { data } = await contentService.getPublicAboutQuote();
-        console.log('📊 AboutQuote - API response:', data); // DEBUG
-        
-        // API returns array, extract first item
-        if (data && Array.isArray(data) && data.length > 0) {
-          console.log('✅ AboutQuote - Setting content from array:', data[0]); // DEBUG
-          setContent(data[0]);
-        } else if (data && !Array.isArray(data)) {
-          // Fallback: if data is already an object
-          console.log('✅ AboutQuote - Setting content from object:', data); // DEBUG
-          setContent(data);
-        }
-      } catch (error) {
-        console.error('❌ AboutQuote - Error fetching content:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchContent();
-  }, []);
-
-  // Don't render until content is loaded
-  if (loading || !content) {
-    console.log('⏳ AboutQuote - Loading or no content:', { loading, hasContent: !!content }); // DEBUG
+  if (!content) {
     return null;
   }
 
@@ -43,11 +17,9 @@ const AboutQuote = () => {
   const hasRequiredContent = content.quote || content.authorName || content.stat1Value;
   
   if (!hasRequiredContent) {
-    console.log('⚠️ AboutQuote - Missing required content'); // DEBUG
     return null;
   }
 
-  console.log('🎨 AboutQuote - Rendering with content:', content); // DEBUG
 
   return (
     <section className="py-12 sm:py-16 bg-white text-gray-900">

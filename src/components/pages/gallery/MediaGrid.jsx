@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Play, Grid, List, X, ChevronLeft, ChevronRight, Maximize2, Minimize2, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { usePublicPage } from '../../../hooks/usePageCache';
+import useKeptState from '../../../hooks/useKeptState';
 import api from '../../../services/api';
 
 import { DelayedSkeleton, ErrorState, EmptyState } from '../../states';
@@ -14,9 +15,9 @@ const loadAlbums = async () => {
 
 const MediaGrid = ({ filters = {} }) => {
   const navigate = useNavigate();
-  const [viewMode, setViewMode] = useState('grid');
+  const [viewMode, setViewMode] = useKeptState('view', 'grid');
   const [itemsPerPage, setItemsPerPage] = useState(8);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useKeptState('page', 1);
   const [selectedItem, setSelectedItem] = useState(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);

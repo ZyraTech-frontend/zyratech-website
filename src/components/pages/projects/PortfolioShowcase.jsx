@@ -4,11 +4,12 @@
  * Displays all projects with category and search functionality
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { Search, Filter, AlertCircle, Clock } from 'lucide-react';
 import { motion } from 'framer-motion';
 import projectsService from '../../../services/projectsService';
 import { usePublicPage } from '../../../hooks/usePageCache';
+import useKeptState from '../../../hooks/useKeptState';
 import ProjectCard from './ProjectCard';
 
 import { DataState, SkeletonCards } from '../../states';
@@ -32,8 +33,8 @@ const loadProjects = async () => {
 const PortfolioShowcase = ({ preview }) => {
   const t = useSection(WORDS, 'portfolio', preview);
   const { data: projects = NONE, loading, error, reload } = usePublicPage('projects', loadProjects);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [searchQuery, setSearchQuery] = useKeptState('search', '');
+  const [selectedCategory, setSelectedCategory] = useKeptState('category', 'all');
 
   // Get unique categories
   const categories = useMemo(() => {
