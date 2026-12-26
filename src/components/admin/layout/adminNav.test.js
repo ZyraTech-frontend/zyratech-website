@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { ADMIN_NAV, visibleNav, activeItem, matchesPath, flatItems } from './adminNav';
-import { canOpenPath } from '../../../utils/adminAccess';
+import { canOpenPath, ROLE_PRESETS } from '../../../utils/adminAccess';
 
 const navFor = (role, permissions = []) => visibleNav((p) => canOpenPath(p, { role, permissions }));
 
@@ -15,9 +15,15 @@ describe('admin navigation map', () => {
     expect(nav[0].items.map((i) => i.to)).toEqual(['/admin/dashboard']);
   });
 
-  it('a CAO admin sees jobs and the inbox', () => {
-    expect(navFor('admin', ['jobs', 'job_applications', 'partnerships', 'messages']).map((g) => g.id))
-      .toEqual(['overview', 'jobs', 'inbox']);
+  const pagesOf = (preset) => flatItems(navFor('admin', ROLE_PRESETS.find((p) => p.id === preset).keys)).map((i) => i.to);
+
+  it('a CAO admin sees jobs and messages, not partnerships (C-131)', () => {
+    expect(pagesOf('cao')).toEqual(['/admin/dashboard', '/admin/jobs', '/admin/jobs/page-text', '/admin/contact-inquiries']);
+  });
+
+  it('a Media admin handles everything about partnerships: requests, page and stories (C-131)', () => {
+    expect(pagesOf('media')).toEqual(expect.arrayContaining(['/admin/partnerships', '/admin/content/partnership', '/admin/content/page-text']));
+    expect(pagesOf('media')).not.toContain('/admin/contact-inquiries');
   });
 
   it('finds the current page, longest match first', () => {
