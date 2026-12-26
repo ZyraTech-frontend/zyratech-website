@@ -8,7 +8,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
-import { Download, Eye, Receipt, RefreshCcw, RotateCcw } from 'lucide-react';
+import { Ban, Download, Eye, Receipt, RefreshCcw, RotateCcw } from 'lucide-react';
 import { addNotification } from '../../../store/slices/uiSlice';
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import { useAuth } from '../../../hooks/useAuth';
@@ -20,6 +20,7 @@ import {
   ActionsMenu, Avatar, Button, PageHeader, Pager, Pill, SearchInput, Tabs, Toolbar,
 } from '../../../components/admin/ui/AdminKit';
 import RefundDialog from '../../../components/admin/payments/RefundDialog';
+import NoRefundDialog from '../../../components/admin/payments/NoRefundDialog';
 import { MONEY_CHANGED } from '../../../hooks/useMoneyAlerts';
 import { formatGHS, splitMoney } from '../../../utils/dashboardOverview';
 
@@ -70,6 +71,7 @@ const PaymentsManagementPage = () => {
   const [counts, setCounts] = useState({});
   const [summary, setSummary] = useState(null);
   const [refunding, setRefunding] = useState(null);
+  const [declining, setDeclining] = useState(null);
   const [savingRefund, setSavingRefund] = useState(false);
   const [exporting, setExporting] = useState(false);
 
@@ -177,6 +179,7 @@ const PaymentsManagementPage = () => {
     { label: 'Open payment', icon: Eye, onClick: () => navigate(`/admin/payments/${p.reference}`) },
     ['completed', 'refunding', 'refunded'].includes(p.status) && { label: 'Download receipt', icon: Receipt, onClick: () => receipt(p) },
     p.status === 'completed' && { label: 'Refund', icon: RotateCcw, danger: true, onClick: () => guard() && setRefunding(p) },
+    p.refundDue && { label: 'No refund', icon: Ban, onClick: () => guard() && setDeclining(p) },
   ];
 
   const pick = (s) => { setSearchParams(s ? { status: s } : {}, { replace: true }); setPage(1); };
@@ -224,7 +227,7 @@ const PaymentsManagementPage = () => {
           <section className="flex flex-col gap-3 rounded-3xl bg-red-50 p-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="font-medium text-red-800">{counts.refund_due === 1 ? '1 refund to send' : `${counts.refund_due} refunds to send`}</p>
-              <p className="mt-0.5 text-sm text-red-700">{counts.refund_due === 1 ? 'Someone was' : 'These people were'} rejected after paying, and the money has not been returned yet.</p>
+              <p className="mt-0.5 text-sm text-red-700">{counts.refund_due === 1 ? 'Someone was' : 'These people were'} rejected after paying. Refund the money, or choose No refund.</p>
             </div>
             <Button icon={RotateCcw} onClick={() => pick('refund_due')}>Show {counts.refund_due === 1 ? 'it' : 'them'}</Button>
           </section>
@@ -258,7 +261,7 @@ const PaymentsManagementPage = () => {
           onRetry={loadRows}
           skeleton={<SkeletonTable />}
           empty={status === 'refund_due' && !query
-            ? { message: 'No refunds to send. Everyone who was rejected after paying has their money back.', actionLabel: 'Show all payments', onAction: () => pick('') }
+            ? { message: 'No refunds to send. Every rejected person who paid has been dealt with.', actionLabel: 'Show all payments', onAction: () => pick('') }
             : filtersOn
             ? { message: 'No payments match these filters.', actionLabel: 'Clear filters', onAction: () => { setSearch(''); setQuery(''); pick(''); } }
             : { message: 'No payments yet. Course and project payments will appear here.' }}
@@ -333,6 +336,7 @@ const PaymentsManagementPage = () => {
         </DataState>
       </div>
 
+      {declining && <NoRefundDialog payment={declining} onClose={() => setDeclining(null)} />}
       {refunding && <RefundDialog payment={refunding} saving={savingRefund} onCancel={() => setRefunding(null)} onConfirm={refund} />}
     </AdminLayout>
   );

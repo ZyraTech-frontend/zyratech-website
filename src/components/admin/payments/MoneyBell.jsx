@@ -17,7 +17,7 @@ const LOOK = {
   refund: { icon: RotateCcw, tone: 'bg-violet-50 text-violet-600', text: (e) => <><b className="font-medium text-gray-900">{e.name}</b> was refunded {formatGHS(e.amount)}</> },
   rejection: { icon: UserX, tone: 'bg-gray-100 text-gray-500', text: (e) => <><b className="font-medium text-gray-900">{e.name}</b> was rejected</> },
 };
-const MONEY = { due: 'Refund needed', refunded: 'Already refunded', none: 'Nothing was paid' };
+const MONEY = { due: 'Refund needed', refunded: 'Already refunded', kept: 'No refund', none: 'Nothing was paid' };
 const ROW = 'flex items-start gap-3 rounded-2xl px-3 py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/30';
 const SHOW_DUE = 4;
 

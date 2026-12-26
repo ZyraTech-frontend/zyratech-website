@@ -57,6 +57,11 @@ export const paymentService = {
     return result;
   },
 
+  // Admin: decide not to refund someone who was rejected after paying (C-142)
+  declineRefund: async (reference, reason) => {
+    await api.post(`/admin/transactions/${reference}/no-refund`, { reason });
+  },
+
   // Admin: Export transactions as CSV
   exportTransactionsCSV: async (params = {}) => {
     const response = await api.get('/admin/transactions/export/csv', {

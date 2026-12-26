@@ -16,7 +16,7 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 - [Admin users (super admin)](#admin-users-super-admin) (8)
 - [Training courses](#training-courses) (7)
 - [Training applications & enrollments](#training-applications--enrollments) (8)
-- [Payments & transactions](#payments--transactions) (10)
+- [Payments & transactions](#payments--transactions) (11)
 - [Jobs & job applications](#jobs--job-applications) (15)
 - [Partnerships](#partnerships) (7)
 - [Contact inquiries](#contact-inquiries) (6)
@@ -113,6 +113,7 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | GET | `/admin/transactions/alerts` | Admin · `transactions` | `getAlerts` |
 | GET | `/admin/transactions/export/csv` | Admin · `transactions` | `exportTransactions` |
 | POST | `/admin/transactions/:reference/refund` | Admin · `transactions` | `refundPayment` |
+| POST | `/admin/transactions/:reference/no-refund` | Admin · `transactions` | `declineRefund` |
 | GET | `/admin/transactions/:reference` | Admin · `transactions` | `getTransactionByReference` |
 | GET | `/admin/transactions/:reference/receipt` | Admin · `transactions` | `downloadReceipt` |
 

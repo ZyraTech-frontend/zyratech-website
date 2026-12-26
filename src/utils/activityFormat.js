@@ -5,6 +5,7 @@ const VERBS = {
   UPDATE: 'edited',
   DELETE: 'deleted',
   REFUND: 'refunded',
+  KEEP: 'decided not to refund',
   REPLY: 'replied to',
   SEND: 'sent',
   APPROVE: 'approved',
@@ -64,7 +65,7 @@ export const describeEntry = (entry) => {
 /** True when this entry is a decision someone made (accept, reject, approve, refund...). */
 export const isDecision = (entry) => {
   const first = String(entry?.action || '').split('_')[0];
-  return !!statusOf(entry) || ['APPROVE', 'REJECT', 'REFUND'].includes(first);
+  return !!statusOf(entry) || ['APPROVE', 'REJECT', 'REFUND', 'KEEP'].includes(first);
 };
 
 export const formatWhen = (iso) => {

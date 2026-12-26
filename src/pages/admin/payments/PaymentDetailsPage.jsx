@@ -6,7 +6,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import {
-  ArrowLeft, BookOpen, Briefcase, Check, CheckCircle2, Clock, Copy, CreditCard, Mail, Receipt, RefreshCcw, RotateCcw,
+  ArrowLeft, Ban, BookOpen, Briefcase, Check, CheckCircle2, Clock, Copy, CreditCard, Mail, Receipt, RefreshCcw, RotateCcw,
   SearchX, XCircle,
 } from 'lucide-react';
 import { addNotification } from '../../../store/slices/uiSlice';
@@ -16,6 +16,7 @@ import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components
 import ActivityPanel from '../../../components/admin/common/ActivityPanel';
 import { BRAND, Card, CardHeader } from '../../../components/admin/dashboard/overview/OverviewCards';
 import RefundDialog from '../../../components/admin/payments/RefundDialog';
+import NoRefundDialog from '../../../components/admin/payments/NoRefundDialog';
 import { Button } from '../../../components/admin/ui/AdminKit';
 import { MONEY_CHANGED } from '../../../hooks/useMoneyAlerts';
 import { splitMoney } from '../../../utils/dashboardOverview';
@@ -68,6 +69,7 @@ const PaymentDetailsPage = () => {
   const [loadError, setLoadError] = useState(null);
   const [downloading, setDownloading] = useState(false);
   const [askRefund, setAskRefund] = useState(false);
+  const [askNoRefund, setAskNoRefund] = useState(false);
   const [refunding, setRefunding] = useState(false);
 
   const load = async () => {
@@ -188,7 +190,19 @@ const PaymentDetailsPage = () => {
               {payment.refundDue && <p className="mt-0.5 text-sm text-red-700">{name} was rejected{payment.rejectedAt ? ` on ${when(payment.rejectedAt)}` : ''} after paying. The money has not been returned yet.</p>}
               {payment.refundProblem && <p className="mt-1 text-sm text-red-700">{payment.refundDue ? "The last refund didn't go through: " : 'Paystack said: '}{payment.refundProblem}</p>}
             </div>
-            {payment.refundDue && <Button variant="danger" icon={RotateCcw} className="shrink-0" onClick={() => setAskRefund(true)}>Refund {money(payment.amount)}</Button>}
+            {payment.refundDue && (
+              <div className="flex shrink-0 flex-wrap gap-2">
+                <Button icon={Ban} onClick={() => setAskNoRefund(true)}>No refund</Button>
+                <Button variant="danger" icon={RotateCcw} onClick={() => setAskRefund(true)}>Refund {money(payment.amount)}</Button>
+              </div>
+            )}
+          </section>
+        )}
+        {payment.noRefund && (
+          <section className="rounded-3xl bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+            <p className="font-medium text-gray-900">No refund</p>
+            <p className="mt-0.5 break-words text-sm text-gray-600">{payment.noRefund.reason}</p>
+            <p className="mt-1 text-xs text-gray-500">Decided by {payment.noRefund.by} on {when(payment.noRefund.at)}. You can still refund this payment.</p>
           </section>
         )}
 
@@ -330,6 +344,7 @@ const PaymentDetailsPage = () => {
         </div>
 
         <ActivityPanel entity="Payment" entityId={reference} />
+        {askNoRefund && <NoRefundDialog payment={payment} onClose={() => setAskNoRefund(false)} onSaved={load} />}
         {askRefund && <RefundDialog payment={payment} saving={refunding} onCancel={() => setAskRefund(false)} onConfirm={refund} />}
       </div>
     </AdminLayout>
