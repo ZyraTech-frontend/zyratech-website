@@ -123,6 +123,12 @@ const partnersService = {
         };
     },
 
+    /** One application (admin only). GET /api/admin/partnerships/:id (C-145) */
+    getApplication: async (id) => {
+        const response = await api.get(`/admin/partnerships/${id}`);
+        return response.data?.data || response.data;
+    },
+
     /**
      * Update partnership application status (admin only)
      * PATCH /api/admin/partnerships/:id/status

@@ -50,6 +50,24 @@ const newsletterService = {
     return all;
   },
 
+  /** How many people a newsletter goes to. */
+  countSubscribed: async () => {
+    const { data, pagination } = await newsletterService.getSubscribers(1, 1, 'subscribed');
+    return pagination?.total ?? data.length;
+  },
+
+  /** The branded email with markers for the subject and message, for the preview (C-146). */
+  getLayout: async () => {
+    const response = await api.get('/admin/newsletter/layout');
+    return response.data?.data;
+  },
+
+  /** Sends it to the signed-in admin only (C-146). */
+  sendTest: async (subject, content, plainTextContent) => {
+    const response = await api.post('/admin/newsletter/test', { subject, content, plainTextContent });
+    return response.data?.data;
+  },
+
   /** PATCH /api/admin/newsletter/:id/status — "subscribed" | "unsubscribed". */
   setStatus: async (id, status) => {
     const response = await api.patch(`/admin/newsletter/${id}/status`, { status });

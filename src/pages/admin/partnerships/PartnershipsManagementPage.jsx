@@ -1,60 +1,45 @@
-﻿/**
+/**
  * Partnership applications (admin) - C-073 redesign in the dashboard style.
  * Approving an application also adds the organisation to the public Partners list (API), so
  * Approve is only offered while an application isn't approved yet (no duplicates).
+ * An application opens on its own page (PartnershipDetailsPage, C-145).
  * Five states: loading (delayed skeleton), empty, error (Try again), populated, offline (global banner).
  */
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { useDispatch } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
 import {
-  Building2, CalendarClock, Check, Eye, Globe, LayoutGrid, List, Mail, MapPin, Phone, RefreshCw, Sparkles, Trash2, User, X,
+  Check, Eye, LayoutGrid, List, Mail, RefreshCw, Trash2, User, X,
 } from 'lucide-react';
 import { openConfirmDialog, addNotification } from '../../../store/slices/uiSlice';
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import { useAuth } from '../../../hooks/useAuth';
 import partnersService from '../../../services/partnersService';
 import { DataState, SkeletonCards } from '../../../components/states';
-import ActivityPanel from '../../../components/admin/common/ActivityPanel';
+import PartnerLogo, { nameOf } from '../../../components/admin/partnerships/PartnerLogo';
 import {
-  ActionsMenu, Avatar, Button, Dialog, Field, PageHeader, Pager, Pill, SearchInput, StatRow, Tabs, Toolbar,
+  ActionsMenu, Button, PageHeader, Pager, Pill, SearchInput, StatRow, Tabs, Toolbar,
 } from '../../../components/admin/ui/AdminKit';
-import { APPLICATION_STATUS, ORG_TYPES, TIMELINES, countryText } from '../../../components/admin/inbox/inboxConfig';
+import { APPLICATION_STATUS, ORG_TYPES, countryText } from '../../../components/admin/inbox/inboxConfig';
 import { timeAgo } from '../../../utils/activityLogView';
 import usePageCache from '../../../hooks/usePageCache';
+import useKeptState from '../../../hooks/useKeptState';
 
 const NONE = []; // one empty list, so nothing recalculates for no reason
 
 const NO_ACCESS = 'You need the Partnerships permission';
-const when = (d) => (d ? new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
-const nameOf = (p) => p.organizationName || p.name || 'Unnamed organisation';
-const href = (url) => (url && !/^https?:\/\//i.test(url) ? `https://${url}` : url);
-
-const Logo = ({ p, size = 'md' }) => {
-  const [broken, setBroken] = useState(false);
-  const s = size === 'lg' ? 'w-16 h-16' : 'w-12 h-12';
-  if (p.logo && !broken) {
-    return (
-      <span className={`${s} shrink-0 overflow-hidden rounded-2xl bg-white ring-1 ring-gray-200`}>
-        <img src={p.logo} alt="" className="h-full w-full object-cover" onError={() => setBroken(true)} />
-      </span>
-    );
-  }
-  return <span className={`${s} shrink-0 rounded-2xl`}><Avatar name={nameOf(p)} size={size === 'lg' ? 'lg' : 'md'} /></span>;
-};
 
 const PartnershipsManagementPage = () => {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const { userPermissions, userRole } = useAuth();
   const canManage = userRole === 'super_admin' || (userPermissions?.includes('partnerships') ?? false);
 
   const { data: apps = NONE, setData: setApps, loading, refreshing, error, reload: load } = usePageCache('partnerships', async () => (await partnersService.getAdminPartnerships({ limit: 100 })).data || []);
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('all');
-  const [view, setView] = useState('grid');
-  const [page, setPage] = useState(1);
-  const [open, setOpen] = useState(null);
-  const [note, setNote] = useState('');
-  const [saving, setSaving] = useState(null);
+  const [search, setSearch] = useKeptState('search', '');
+  const [status, setStatus] = useKeptState('status', 'all');
+  const [view, setView] = useKeptState('view', 'grid');
+  const [page, setPage] = useKeptState('page', 1);
 
 
   const stats = useMemo(() => ({
@@ -82,21 +67,16 @@ const PartnershipsManagementPage = () => {
 
   const decide = async (app, next) => {
     if (!canManage) { denied(); return; }
-    setSaving(next);
     try {
-      await partnersService.updatePartnershipStatus(app.id, next, note);
+      await partnersService.updatePartnershipStatus(app.id, next);
       const reviewedAt = new Date().toISOString();
-      setApps((prev) => prev.map((a) => (a.id === app.id ? { ...a, status: next, reviewNotes: note || a.reviewNotes, reviewedAt } : a)));
-      setOpen((prev) => (prev && prev.id === app.id ? { ...prev, status: next, reviewNotes: note || prev.reviewNotes, reviewedAt } : prev));
-      setNote('');
+      setApps((prev) => prev.map((a) => (a.id === app.id ? { ...a, status: next, reviewedAt } : a)));
       dispatch(addNotification({
         type: 'success',
         message: next === 'approved' ? `${nameOf(app)} approved and added to the website's partners` : `${nameOf(app)} rejected`,
       }));
     } catch (err) {
       dispatch(addNotification({ type: 'error', message: err.userMessage || "Couldn't update the application" }));
-    } finally {
-      setSaving(null);
     }
   };
 
@@ -111,7 +91,6 @@ const PartnershipsManagementPage = () => {
         try {
           await partnersService.deletePartnership(app.id);
           setApps((prev) => prev.filter((a) => a.id !== app.id));
-          setOpen(null);
           dispatch(addNotification({ type: 'success', message: 'Application deleted' }));
         } catch (err) {
           dispatch(addNotification({ type: 'error', message: err.userMessage || "Couldn't delete the application" }));
@@ -120,7 +99,7 @@ const PartnershipsManagementPage = () => {
     }));
   };
 
-  const openApp = (a) => { setNote(''); setOpen(a); };
+  const openApp = (a) => navigate(`/admin/partnerships/${a.id}`);
   const menu = (a) => [
     { label: 'Open application', icon: Eye, onClick: () => openApp(a) },
     { label: 'Email contact', icon: Mail, onClick: () => { window.location.href = `mailto:${a.email}`; } },
@@ -187,7 +166,7 @@ const PartnershipsManagementPage = () => {
               {rows.map((a) => (
                 <article key={a.id} className="flex flex-col rounded-3xl bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:shadow-[0_8px_24px_rgba(16,24,40,0.08)] transition-shadow">
                   <div className="flex items-start gap-3">
-                    <Logo p={a} />
+                    <PartnerLogo p={a} />
                     <div className="min-w-0 flex-1">
                       <button type="button" onClick={() => openApp(a)} className="block text-left font-medium text-gray-900 truncate max-w-full hover:text-[#004fa2] outline-none focus-visible:underline">{nameOf(a)}</button>
                       <p className="text-xs text-gray-500 truncate">{ORG_TYPES[a.organizationType] || a.organizationType || 'Organisation'}{countryText(a.country) ? ` · ${countryText(a.country)}` : ''}</p>
@@ -231,7 +210,7 @@ const PartnershipsManagementPage = () => {
                       <tr key={a.id} className="border-t border-gray-100 hover:bg-gray-50/70">
                         <td className="px-5 py-3">
                           <button type="button" onClick={() => openApp(a)} className="flex items-center gap-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]/30 rounded-xl">
-                            <Logo p={a} />
+                            <PartnerLogo p={a} />
                             <span className="min-w-0">
                               <span className="block font-medium text-gray-900 truncate max-w-[240px]">{nameOf(a)}</span>
                               <span className="block text-xs text-gray-500">{ORG_TYPES[a.organizationType] || a.organizationType || '—'}</span>
@@ -256,84 +235,6 @@ const PartnershipsManagementPage = () => {
           <div className="mt-5"><Pager page={current} total={filtered.length} perPage={perPage} onPage={setPage} /></div>
         </DataState>
       </div>
-
-      <Dialog open={!!open} onClose={() => setOpen(null)} labelledBy="application-title" size="lg">
-        {open && (
-          <>
-            <div className="px-6 pt-7 pb-5 border-b border-gray-100">
-              <div className="flex items-center gap-4 pr-10">
-                <Logo p={open} size="lg" />
-                <div className="min-w-0">
-                  <h2 id="application-title" className="text-xl font-medium text-gray-900 truncate">{nameOf(open)}</h2>
-                  <p className="text-sm text-gray-500">{open.partnershipType || 'Partnership'} · applied {when(open.createdAt)}</p>
-                  <div className="mt-2"><Pill config={APPLICATION_STATUS[open.status] || APPLICATION_STATUS.pending} /></div>
-                </div>
-              </div>
-            </div>
-
-            <div className="p-6 space-y-6">
-              <section>
-                <h3 className="text-sm font-medium text-gray-900">Organisation</h3>
-                <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
-                  <Field icon={Building2} label="Type">{ORG_TYPES[open.organizationType] || open.organizationType}</Field>
-                  <Field icon={MapPin} label="Country">{countryText(open.country)}</Field>
-                  <Field icon={Globe} label="Website">
-                    {open.website ? <a href={href(open.website)} target="_blank" rel="noopener noreferrer" className="text-[#004fa2] hover:underline break-all">{open.website}</a> : 'Not given'}
-                  </Field>
-                </div>
-              </section>
-
-              <section className="rounded-2xl bg-gray-50 p-4">
-                <h3 className="text-sm font-medium text-gray-900">Contact person</h3>
-                <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
-                  <Field icon={User} label="Name">{open.contactName}{open.position ? <span className="font-normal text-gray-500"> · {open.position}</span> : null}</Field>
-                  <Field icon={Mail} label="Email"><a href={`mailto:${open.email}`} className="text-[#004fa2] hover:underline break-all">{open.email}</a></Field>
-                  <Field icon={Phone} label="Phone">{open.phone ? <a href={`tel:${open.phone}`} className="hover:text-[#004fa2]">{open.phone}</a> : 'Not given'}</Field>
-                </div>
-              </section>
-
-              <section>
-                <h3 className="text-sm font-medium text-gray-900">What they want</h3>
-                <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
-                  <Field icon={Sparkles} label="Partnership type">{open.partnershipType}</Field>
-                  <Field icon={CalendarClock} label="Timeline">{TIMELINES[open.timeline] || open.timeline || 'Not given'}</Field>
-                </div>
-                {open.interests?.length > 0 && (
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {open.interests.map((i) => <span key={i} className="rounded-full border border-gray-200 px-3 py-1 text-sm text-gray-700">{i}</span>)}
-                  </div>
-                )}
-                {open.message && <p className="mt-4 whitespace-pre-line break-words rounded-2xl bg-gray-50 p-4 text-sm leading-relaxed text-gray-700">{open.message}</p>}
-              </section>
-
-              {open.reviewNotes && (
-                <p className="rounded-2xl bg-gray-50 p-4 text-sm text-gray-700"><span className="text-gray-500">Review note{open.reviewedAt ? ` (${when(open.reviewedAt)})` : ''}: </span>{open.reviewNotes}</p>
-              )}
-
-              {open.status !== 'approved' && canManage && (
-                <label className="block">
-                  <span className="text-sm font-medium text-gray-700">Note for the team</span>
-                  <span className="text-xs text-gray-400"> · optional</span>
-                  <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={500}
-                    className="mt-2 w-full resize-none rounded-2xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#004fa2]/40 focus:ring-2 focus:ring-[#004fa2]/15" />
-                </label>
-              )}
-
-              <ActivityPanel entity="PartnershipApplication" entityId={open.id} />
-            </div>
-
-            <div className="sticky bottom-0 flex flex-col-reverse sm:flex-row gap-2 border-t border-gray-100 bg-white p-5 sm:justify-between rounded-b-[28px]">
-              <Button variant="danger" icon={Trash2} onClick={() => remove(open)} disabled={!canManage} title={!canManage ? NO_ACCESS : undefined}>Delete</Button>
-              <div className="flex flex-col-reverse sm:flex-row gap-2">
-                {open.status === 'pending' && <Button variant="danger" icon={X} loading={saving === 'rejected'} onClick={() => decide(open, 'rejected')} disabled={!canManage || !!saving}>Reject</Button>}
-                {open.status !== 'approved'
-                  ? <Button variant="primary" icon={Check} loading={saving === 'approved'} onClick={() => decide(open, 'approved')} disabled={!canManage || !!saving}>Approve and add to website</Button>
-                  : <p className="self-center text-sm text-gray-500">Approved{open.reviewedAt ? ` ${when(open.reviewedAt)}` : ''} · on the website</p>}
-              </div>
-            </div>
-          </>
-        )}
-      </Dialog>
     </AdminLayout>
   );
 };

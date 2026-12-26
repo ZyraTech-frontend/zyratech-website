@@ -180,7 +180,7 @@ const TeamOverview = ({ stats = {}, lists = {}, trends = {}, can, team, afterHer
           wide
           title="Latest gallery" subtitle="Newest albums" linkTo="/admin/gallery" icon={Images} empty="No albums yet."
           items={newest(albums).slice(0, 6).map((g) => ({
-            key: g.id, to: `/admin/gallery/edit/${g.id}`, src: imageOf(g), title: g.title || 'Untitled album',
+            key: g.id, to: `/admin/gallery/${g.id}`, src: imageOf(g), title: g.title || 'Untitled album',
             meta: `${isLive(g) ? 'Published' : 'Draft'} · ${fmtDate(g.createdAt)}`,
           }))}
         />

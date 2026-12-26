@@ -21,7 +21,7 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 - [Partnerships](#partnerships) (7)
 - [Contact inquiries](#contact-inquiries) (6)
 - [Messages](#messages) (5)
-- [Newsletter](#newsletter) (6)
+- [Newsletter](#newsletter) (8)
 - [Blog](#blog) (8)
 - [Gallery](#gallery) (14)
 - [Projects](#projects) (8)
@@ -177,6 +177,8 @@ Response envelope for every endpoint: `05-data-contract.md` §1.
 | POST | `/newsletter/unsubscribe` | Public · needs `{ email, token }` from the signed link in our emails (C-050) | `unsubscribe` |
 | GET | `/admin/newsletter` | Admin · `content` | `listSubscribers` |
 | PATCH | `/admin/newsletter/:id/status` | Admin · `content` | `updateStatus` |
+| GET | `/admin/newsletter/layout` | Admin · `content` | `getLayout` |
+| POST | `/admin/newsletter/test` | Admin · `content` | `sendTest` |
 | POST | `/admin/newsletter/send` | Admin · `content` | `sendNewsletter` |
 | GET | `/admin/newsletter/campaigns` | Admin · `content` | `listCampaigns` |
 

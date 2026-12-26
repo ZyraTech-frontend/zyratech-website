@@ -77,24 +77,6 @@ describe('Newsletter (C-082)', () => {
     expect(screen.getByRole('button', { name: /Write a newsletter/ }).disabled).toBe(false);
   });
 
-  it('writes, reviews and sends; the message is escaped', async () => {
-    render(<MemoryRouter><NewsletterManagementPage /></MemoryRouter>);
-    await screen.findByRole('tab', { name: /Subscribed\s*101/ });
-    fireEvent.click(screen.getByRole('button', { name: /Write a newsletter/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Review and send/ }));
-    expect(screen.getByText('Add a subject line')).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Subject line'), { target: { value: 'December news' } });
-    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Hello <script>x</script>' } });
-    fireEvent.click(screen.getByRole('button', { name: /Review and send/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Send to 101 people/ }));
-    await waitFor(() => expect(svc.sends).toHaveLength(1));
-    const [subject, html, plain] = svc.sends[0];
-    expect(subject).toBe('December news');
-    expect(html).toContain('&lt;script&gt;');
-    expect(html).not.toContain('<script>');
-    expect(plain).toBe('Hello <script>x</script>');
-  });
-
   it('unsubscribes a person through the API (the old trash button did nothing)', async () => {
     render(<MemoryRouter><NewsletterManagementPage /></MemoryRouter>);
     await screen.findByRole('tab', { name: /Subscribed\s*101/ });

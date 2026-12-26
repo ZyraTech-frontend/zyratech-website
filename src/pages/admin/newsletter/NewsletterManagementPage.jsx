@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Newsletter (admin) - C-082 redesign in the dashboard style.
  * Loads every subscriber (pages of 100) so counts, search and export cover everyone.
  * Permission: the API checks `content` (Media) on every newsletter route; the old page checked a
@@ -13,8 +13,6 @@ import { addNotification, openConfirmDialog } from '../../../store/slices/uiSlic
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import { useAuth } from '../../../hooks/useAuth';
 import newsletterService from '../../../services/newsletterService';
-import { getAllEmailTemplates } from '../../../services/emailService';
-import ComposeDialog from '../../../components/admin/newsletter/ComposeDialog';
 import { DataState, SkeletonTable } from '../../../components/states';
 import {
   ActionsMenu, Avatar, Button, PageHeader, Pager, Pill, SearchInput, StatRow, Tabs, Toolbar,
@@ -35,17 +33,15 @@ const NewsletterManagementPage = () => {
   const { userPermissions, userRole } = useAuth();
   const canSend = userRole === 'super_admin' || (userPermissions || []).includes('content');
 
-  const [tab, setTab] = useState('people');
+  const [tab, setTab] = useState(location.state?.tab === 'sent' ? 'sent' : 'people'); // after sending, the write page opens "Sent"
   const [subs, setSubs] = useState([]);
   const [campaigns, setCampaigns] = useState(null);
-  const [templates, setTemplates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [status, setStatus] = useState('all');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [busyId, setBusyId] = useState(null);
-  const [compose, setCompose] = useState(null); // null | { subject, body }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -58,20 +54,10 @@ const NewsletterManagementPage = () => {
       setLoading(false);
     }
     newsletterService.getCampaigns().then(setCampaigns).catch(() => setCampaigns([]));
-    getAllEmailTemplates({ category: 'marketing' })
-      .then((list) => setTemplates((Array.isArray(list) ? list : []).filter((t) => t.isActive !== false)))
-      .catch(() => setTemplates([])); // needs the Settings permission; compose still works without templates
   }, []);
   useEffect(() => { load(); }, [load]);
 
-  // "Use template" on the templates page opens the composer here.
-  useEffect(() => {
-    if (location.state?.compose) {
-      setCompose(location.state.compose);
-      navigate(location.pathname, { replace: true, state: null });
-    }
-  }, [location.state, location.pathname, navigate]);
-
+  const write = () => navigate('/admin/newsletter/write');
   const stats = useMemo(() => subscriberStats(subs), [subs]);
   const rows = useMemo(() => subs
     .filter((s) => status === 'all' || s.status === status)
@@ -127,7 +113,7 @@ const NewsletterManagementPage = () => {
         actions={(
           <>
             <Button icon={Download} onClick={exportCsv} disabled={!stats.subscribed}>Export CSV</Button>
-            <Button variant="primary" icon={PenSquare} disabled={!canSend || !stats.subscribed} title={!canSend ? NO_ACCESS : !stats.subscribed ? 'Nobody is subscribed yet' : undefined} onClick={() => setCompose({})}>
+            <Button variant="primary" icon={PenSquare} disabled={!canSend || !stats.subscribed} title={!canSend ? NO_ACCESS : !stats.subscribed ? 'Nobody is subscribed yet' : undefined} onClick={write}>
               Write a newsletter
             </Button>
           </>
@@ -240,7 +226,7 @@ const NewsletterManagementPage = () => {
             error={null}
             isEmpty={!campaigns || campaigns.length === 0}
             skeleton={<SkeletonTable rows={4} />}
-            empty={{ message: 'No newsletters sent yet.', actionLabel: canSend && stats.subscribed ? 'Write the first one' : undefined, onAction: canSend && stats.subscribed ? () => setCompose({}) : undefined }}
+            empty={{ message: 'No newsletters sent yet.', actionLabel: canSend && stats.subscribed ? 'Write the first one' : undefined, onAction: canSend && stats.subscribed ? write : undefined }}
           >
             <ul className="space-y-3">
               {(campaigns || []).map((c) => {
@@ -266,19 +252,6 @@ const NewsletterManagementPage = () => {
           </DataState>
         )}
       </div>
-
-      <ComposeDialog
-        open={!!compose}
-        initial={compose}
-        onClose={() => setCompose(null)}
-        recipients={stats.subscribed}
-        templates={templates}
-        onSent={(res) => {
-          dispatch(addNotification({ type: 'success', message: `Sending to ${res?.totalRecipients ?? stats.subscribed} people. It can take a few minutes.` }));
-          setTab('sent');
-          newsletterService.getCampaigns().then(setCampaigns).catch(() => {});
-        }}
-      />
     </AdminLayout>
   );
 };

@@ -1,346 +1,242 @@
-﻿/**
- * Album Form Page (Admin)
- * Legacy form page - Use GalleryManagementPage modal for creating/editing albums instead
- * This page is kept for backwards compatibility but uses API instead of mock data
+/**
+ * One album (admin) - C-144: its photos and its details on one page (/admin/gallery/:id), and "New album"
+ * (/admin/gallery/new), which opens the album after it is created so photos can be added straight away.
+ * Five states: loading (delayed skeleton), empty, error (Try again), populated, offline (global banner).
  */
-
+import React, { useCallback, useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
-import { addNotification } from '../../../store/slices/uiSlice';
-import { useAuth } from '../../../hooks/useAuth';
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import AdminLayout from '../../../components/admin/layout/AdminLayout';
-import galleryService from '../../../services/galleryService';
 import {
-    ArrowLeft,
-    Save,
-    X,
-    Tag,
-    FileText,
-    AlertCircle,
-    Loader
+  ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, ExternalLink, EyeOff, Globe, Star, Trash2, ZoomIn,
 } from 'lucide-react';
-
-import { DelayedSkeleton, ErrorState, SkeletonForm } from '../../../components/states';
+import { addNotification, openConfirmDialog } from '../../../store/slices/uiSlice';
+import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import ActivityPanel from '../../../components/admin/common/ActivityPanel';
-const AlbumFormPage = () => {
-    const dispatch = useDispatch();
-    const { userPermissions, userRole } = useAuth();
-    
-    // Permission checks
-    const canGallery = userRole === 'super_admin' || (userPermissions?.includes('gallery') ?? false);
+import PhotoUploader from '../../../components/admin/gallery/PhotoUploader';
+import galleryService from '../../../services/galleryService';
+import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
+import { ActionsMenu, BackLink, Button, Dialog, PageHeader, Pill } from '../../../components/admin/ui/AdminKit';
+import { ALBUM_STATUS, CATEGORIES, categoryText, coverOf, moved, photoCount } from '../../../utils/galleryView';
 
-    const handlePermissionDenied = () => {
-        dispatch(addNotification({
-            type: 'error',
-            title: 'Permission Required',
-            message: 'You do not have permission to create or edit albums.',
-            description: 'Contact Super Admin at admin@zyratechhub.com',
-            duration: 6000
-        }));
-    };
-    const { id } = useParams();
-    const navigate = useNavigate();
-    const isEditing = id && id !== 'new';
-    const [isLoading, setIsLoading] = useState(isEditing);
-    const [loadError, setLoadError] = useState(null);
-    const [reloadKey, setReloadKey] = useState(0);
-    const [error, setError] = useState(null);
+const FIELD = 'mt-2 w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none focus:border-[#004fa2] focus:ring-2 focus:ring-[#004fa2]/20';
 
-    const [formData, setFormData] = useState({
-        title: '',
-        category: 'events',
-        description: '',
-        status: 'draft',
-        cover: ''
-    });
+const DetailsForm = ({ album, onSaved, submitLabel }) => {
+  const [form, setForm] = useState({ title: album?.title || '', category: album?.category || 'events', description: album?.description || '' });
+  const [errors, setErrors] = useState({});
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (e) => { setForm((f) => ({ ...f, [k]: e.target.value })); setErrors({}); };
+  const options = [...new Set([...CATEGORIES, form.category])];
 
-    // Fetch album if editing
-    useEffect(() => {
-        if (isEditing) {
-            const fetchAlbum = async () => {
-                setLoadError(null);
-                try {
-                    setIsLoading(true);
-                    const album = await galleryService.getAlbum(id);
-                    setFormData({
-                        title: album.title || '',
-                        category: album.category || 'events',
-                        description: album.description || '',
-                        status: album.status || 'draft',
-                        cover: album.coverImageUrl || ''
-                    });
-                } catch (err) {
-                    setLoadError(err);
-                    console.error('Error fetching album:', err);
-                } finally {
-                    setIsLoading(false);
-                }
-            };
-            fetchAlbum();
-        }
-    }, [id, isEditing, reloadKey]);
+  const save = async (e) => {
+    e.preventDefault();
+    if (!form.title.trim()) { setErrors({ title: 'Give the album a name' }); return; }
+    setBusy(true);
+    try {
+      const data = { title: form.title.trim(), category: form.category, description: form.description.trim() };
+      const saved = album ? await galleryService.updateAlbum(album.id, data) : await galleryService.createAlbum(data);
+      onSaved(saved, data);
+    } catch (err) {
+      setErrors({ save: err.userMessage || "Couldn't save the album. Please try again." });
+    } finally {
+      setBusy(false);
+    }
+  };
 
-    const categories = ['events', 'training', 'community'];
-    const [errors, setErrors] = useState({});
-    const [submitting, setSubmitting] = useState(false);
+  return (
+    <form onSubmit={save} noValidate className="space-y-4 rounded-3xl bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] sm:p-6">
+      <h2 className="text-lg font-medium text-gray-900">Album details</h2>
+      <div>
+        <label htmlFor="album-title" className="text-sm font-medium text-gray-900">Album name</label>
+        <input id="album-title" value={form.title} onChange={set('title')} maxLength={150} aria-invalid={!!errors.title} aria-describedby={errors.title ? 'album-title-error' : undefined} className={FIELD} />
+        {errors.title && <p id="album-title-error" className="mt-1 text-xs text-red-600">{errors.title}</p>}
+      </div>
+      <div>
+        <label htmlFor="album-category" className="text-sm font-medium text-gray-900">Category</label>
+        <select id="album-category" value={form.category} onChange={set('category')} className={FIELD}>{options.map((c) => <option key={c} value={c}>{categoryText(c)}</option>)}</select>
+      </div>
+      <div>
+        <label htmlFor="album-description" className="text-sm font-medium text-gray-900">Description <span className="font-normal text-gray-500">· optional</span></label>
+        <textarea id="album-description" rows={4} value={form.description} onChange={set('description')} maxLength={1000} className={`${FIELD} leading-relaxed`} />
+      </div>
+      {errors.save && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm text-red-700">{errors.save}</p>}
+      <Button type="submit" variant="primary" loading={busy} disabled={busy} className="w-full">{submitLabel}</Button>
+    </form>
+  );
+};
 
-    const validateForm = () => {
-        const newErrors = {};
+const NewAlbum = () => {
+  const navigate = useNavigate();
+  return (
+    <AdminLayout>
+      <PageHeader back={<BackLink to="/admin/gallery" label="Gallery" />} title="New album" subtitle="Name it first. You add the photos next, and it stays hidden until you put it on the website." />
+      <div className="max-w-xl pb-8"><DetailsForm submitLabel="Create and add photos" onSaved={(a) => navigate(`/admin/gallery/${a.id}`, { replace: true })} /></div>
+    </AdminLayout>
+  );
+};
 
-        if (!formData.title.trim()) newErrors.title = 'Album title is required';
-        if (!formData.category) newErrors.category = 'Category is required';
-        if (!formData.description.trim()) newErrors.description = 'Description is required';
+const AlbumPage = ({ id }) => {
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const [album, setAlbum] = useState(null);
+  const [photos, setPhotos] = useState([]);
+  const [error, setError] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [open, setOpen] = useState(null); // index of the photo shown large
+  const [dragging, setDragging] = useState(null);
+  const say = (type, message) => dispatch(addNotification({ type, message }));
 
-        setErrors(newErrors);
-        return Object.keys(newErrors).length === 0;
-    };
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      const data = await galleryService.getAlbum(id);
+      setAlbum(data);
+      setPhotos(data.media || []);
+    } catch (err) { setError(err); }
+  }, [id]);
+  useEffect(() => { load(); }, [load]);
 
-    const handleSubmit = async (e) => {
-        if (!canGallery) { handlePermissionDenied(); return; }
-        e.preventDefault();
+  const cover = album && coverOf({ ...album, media: photos });
+  const change = async (fields, done) => {
+    setSaving(true);
+    try {
+      const saved = await galleryService.changeAlbum(id, fields);
+      setAlbum((a) => ({ ...a, status: saved.status, coverImageUrl: saved.coverImageUrl }));
+      if (done) say('success', done);
+    } catch (err) { say('error', err.userMessage || "Couldn't save the change. Please try again."); } finally { setSaving(false); }
+  };
 
-        if (!validateForm()) {
-            return;
-        }
+  const reorder = async (from, to) => {
+    const next = moved(photos, from, to);
+    if (next === photos) return;
+    const before = photos;
+    setPhotos(next);
+    try { await galleryService.reorderPhotos(id, next.map((p) => p.id)); } catch (err) {
+      setPhotos(before);
+      say('error', err.userMessage || "Couldn't save the new order. Please try again.");
+    }
+  };
 
-        setSubmitting(true);
-        setError(null);
+  const removePhoto = (photo) => dispatch(openConfirmDialog({
+    title: 'Delete photo',
+    message: "Delete this photo from the album? This can't be undone.",
+    confirmText: 'Delete',
+    isDangerous: true,
+    onConfirm: async () => {
+      try {
+        await galleryService.deleteImage(photo.id);
+        const left = photos.filter((p) => p.id !== photo.id);
+        setPhotos(left);
+        setOpen(null);
+        say('success', 'Photo deleted');
+        if (photo.url === album.coverImageUrl && left.length) await change({ coverMediaId: left[0].id });
+      } catch (err) { say('error', err.userMessage || "Couldn't delete the photo. Please try again."); }
+    },
+  }));
 
-        try {
-            if (isEditing) {
-                // Update existing album
-                await galleryService.updateAlbum(id, {
-                    title: formData.title,
-                    category: formData.category,
-                    description: formData.description,
-                    status: formData.status
-                });
-            } else {
-                // Create new album
-                await galleryService.createAlbum({
-                    title: formData.title,
-                    category: formData.category,
-                    description: formData.description
-                });
-            }
-            navigate('/admin/gallery');
-        } catch (err) {
-            console.error('Error saving album:', err);
-            setError('Failed to save album. Please try again.');
-        } finally {
-            setSubmitting(false);
-        }
-    };
+  const removeAlbum = () => dispatch(openConfirmDialog({
+    title: 'Delete album',
+    message: `Delete "${album.title}" and its ${photoCount(photos.length)}? This can't be undone.`,
+    confirmText: 'Delete',
+    isDangerous: true,
+    onConfirm: async () => {
+      try {
+        await galleryService.deleteAlbum(id);
+        say('success', 'Album deleted');
+        navigate('/admin/gallery');
+      } catch (err) { say('error', err.userMessage || "Couldn't delete the album. Please try again."); }
+    },
+  }));
 
-    const handleChange = (e) => {
-        const { name, value } = e.target;
-        setFormData(prev => ({
-            ...prev,
-            [name]: value
-        }));
-        // Clear error for this field
-        if (errors[name]) {
-            setErrors(prev => ({ ...prev, [name]: '' }));
-        }
-    };
+  const menu = (p, i) => [
+    { label: 'See it large', icon: ZoomIn, onClick: () => setOpen(i) },
+    p.type !== 'video' && p.url !== cover && { label: 'Use as cover', icon: Star, onClick: () => change({ coverMediaId: p.id }, 'Cover changed') },
+    i > 0 && { label: 'Move earlier', icon: ArrowLeft, onClick: () => reorder(i, i - 1) },
+    i < photos.length - 1 && { label: 'Move later', icon: ArrowRight, onClick: () => reorder(i, i + 1) },
+    { label: 'Delete', icon: Trash2, danger: true, onClick: () => removePhoto(p) },
+  ];
 
+  const back = <BackLink to="/admin/gallery" label="Gallery" />;
+  if (error || !album) {
     return (
-        <AdminLayout>
-            <div className="min-h-screen bg-gray-50 py-4 md:py-8 px-3 sm:px-6 lg:px-8">
-                <div className="max-w-4xl mx-auto">
-                    {/* Header */}
-                    <div className="flex items-center gap-3 mb-6 md:mb-8">
-                        <button
-                            onClick={() => navigate('/admin/gallery')}
-                            className="p-2 hover:bg-gray-200 rounded-lg transition-colors"
-                            title="Back to Gallery"
-                        >
-                            <ArrowLeft size={24} className="text-gray-700" />
-                        </button>
-                        <div>
-                            <h1 className="text-xl md:text-3xl font-bold text-gray-900">
-                                {isEditing ? 'Edit Album' : 'Create New Album'}
-                            </h1>
-                            <p className="text-gray-600 text-sm mt-1">
-                                {isEditing ? 'Update album information' : 'Create a new media album for your gallery'}
-                            </p>
-                        </div>
-                    </div>
-
-                    {/* Loading State */}
-                    {isLoading && <DelayedSkeleton minHeight="min-h-[16rem]"><SkeletonForm /></DelayedSkeleton>}
-                    {!isLoading && loadError && <ErrorState error={loadError} onRetry={() => { setLoadError(null); setIsLoading(true); setReloadKey((n) => n + 1); }} />}
-
-                    {/* Error State */}
-                    {error && (
-                        <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
-                            <p className="text-red-700 font-medium">{error}</p>
-                        </div>
-                    )}
-
-                    {/* Form */}
-                    {!isLoading && !loadError && (
-                    <form onSubmit={handleSubmit} className="bg-white rounded-lg shadow">
-                        <div className="p-4 md:p-8 space-y-6 md:space-y-8">
-                            {/* Basic Information Section */}
-                            <div>
-                                <h2 className="text-base md:text-lg font-bold text-gray-900 mb-4 md:mb-6 flex items-center gap-2">
-                                    <FileText size={20} className="text-blue-600" />
-                                    Album Information
-                                </h2>
-
-                                <div className="space-y-6">
-                                    {/* Title */}
-                                    <div>
-                                        <label className="block text-sm font-semibold text-gray-700 mb-2">
-                                            Album Title *
-                                        </label>
-                                        <input
-                                            type="text"
-                                            name="title"
-                                            value={formData.title}
-                                            onChange={handleChange}
-                                            placeholder="Enter album title"
-                                            className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all ${
-                                                errors.title ? 'border-red-500' : 'border-gray-300'
-                                            }`}
-                                        />
-                                        {errors.title && (
-                                            <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
-                                                <AlertCircle size={14} />
-                                                {errors.title}
-                                            </p>
-                                        )}
-                                    </div>
-
-                                    {/* Category */}
-                                    <div>
-                                        <label className="block text-sm font-semibold text-gray-700 mb-2">
-                                            Category *
-                                        </label>
-                                        <select
-                                            name="category"
-                                            value={formData.category}
-                                            onChange={handleChange}
-                                            className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none appearance-none transition-all ${
-                                                errors.category ? 'border-red-500' : 'border-gray-300'
-                                            }`}
-                                        >
-                                            <option value="">Select a category</option>
-                                            {categories.map(cat => (
-                                                <option key={cat} value={cat}>
-                                                    {cat.charAt(0).toUpperCase() + cat.slice(1)}
-                                                </option>
-                                            ))}
-                                        </select>
-                                        {errors.category && (
-                                            <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
-                                                <AlertCircle size={14} />
-                                                {errors.category}
-                                            </p>
-                                        )}
-                                    </div>
-
-                                    {/* Description */}
-                                    <div>
-                                        <label className="block text-sm font-semibold text-gray-700 mb-2">
-                                            Description *
-                                        </label>
-                                        <textarea
-                                            name="description"
-                                            value={formData.description}
-                                            onChange={handleChange}
-                                            placeholder="Enter album description"
-                                            rows="4"
-                                            className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none resize-none transition-all ${
-                                                errors.description ? 'border-red-500' : 'border-gray-300'
-                                            }`}
-                                        />
-                                        <p className="text-gray-600 text-xs mt-1">{formData.description.length} characters</p>
-                                        {errors.description && (
-                                            <p className="text-red-600 text-xs mt-1 flex items-center gap-1">
-                                                <AlertCircle size={14} />
-                                                {errors.description}
-                                            </p>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Publication Details Section */}
-                            <div className="border-t border-gray-200 pt-8">
-                                <h2 className="text-base md:text-lg font-bold text-gray-900 mb-4 md:mb-6 flex items-center gap-2">
-                                    <Tag size={20} className="text-blue-600" />
-                                    Publication Settings
-                                </h2>
-
-                                <div>
-                                    <label className="block text-sm font-semibold text-gray-700 mb-3">
-                                        Status
-                                    </label>
-                                    <div className="space-y-3">
-                                        <label className="flex items-center gap-3 cursor-pointer p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
-                                            <input
-                                                type="radio"
-                                                name="status"
-                                                value="published"
-                                                checked={formData.status === 'published'}
-                                                onChange={handleChange}
-                                                className="w-4 h-4"
-                                            />
-                                            <div>
-                                                <p className="text-sm font-semibold text-gray-900">Published</p>
-                                                <p className="text-xs text-gray-600">Album is visible on website</p>
-                                            </div>
-                                        </label>
-                                        <label className="flex items-center gap-3 cursor-pointer p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
-                                            <input
-                                                type="radio"
-                                                name="status"
-                                                value="draft"
-                                                checked={formData.status === 'draft'}
-                                                onChange={handleChange}
-                                                className="w-4 h-4"
-                                            />
-                                            <div>
-                                                <p className="text-sm font-semibold text-gray-900">Draft</p>
-                                                <p className="text-xs text-gray-600">Album is hidden from website</p>
-                                            </div>
-                                        </label>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Form Actions */}
-                        <div className="bg-gray-50 px-4 md:px-8 py-4 md:py-6 flex flex-col-reverse sm:flex-row gap-3 sm:gap-4 sm:justify-end border-t border-gray-200 rounded-b-lg">
-                            <button
-                                type="button"
-                                onClick={() => navigate('/admin/gallery')}
-                                className="px-6 py-2.5 border border-gray-300 rounded-lg font-semibold text-gray-700 hover:bg-gray-100 transition-colors flex items-center gap-2"
-                            >
-                                <X size={20} />
-                                Cancel
-                            </button>
-                            <button
-                                type="submit"
-                                disabled={submitting}
-                                className="px-6 py-2.5 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-lg transition-all flex items-center gap-2 shadow-lg hover:shadow-xl"
-                            >
-                                <Save size={20} />
-                                {submitting ? 'Saving...' : isEditing ? 'Update Album' : 'Create Album'}
-                            </button>
-                        </div>
-                    </form>
-                    )}
-                    {isEditing && <ActivityPanel entity="GalleryAlbum" entityId={id} />}
-                </div>
-            </div>
-        </AdminLayout>
+      <AdminLayout>
+        <PageHeader back={back} title="Album" />
+        <div className="max-w-[1480px] pb-8">{error ? <div className="rounded-3xl bg-white"><ErrorState error={error} onRetry={load} /></div> : <DelayedSkeleton><SkeletonDetail /></DelayedSkeleton>}</div>
+      </AdminLayout>
     );
+  }
+  const live = album.status === 'published';
+  const large = open === null ? null : photos[open];
+
+  return (
+    <AdminLayout>
+      <PageHeader
+        back={back}
+        eyebrow={<Pill config={ALBUM_STATUS[album.status] || ALBUM_STATUS.draft} />}
+        title={album.title}
+        subtitle={`${photoCount(photos.length)} · ${categoryText(album.category)}`}
+        actions={(
+          <>
+            {live && <Button icon={ExternalLink} onClick={() => window.open(`/gallery/album/${id}`, '_blank', 'noopener')}>See on website</Button>}
+            {live
+              ? <Button icon={EyeOff} loading={saving} disabled={saving} onClick={() => change({ status: 'draft' }, 'Hidden from the website')}>Hide from website</Button>
+              : <Button variant="primary" icon={Globe} loading={saving} disabled={saving || photos.length === 0} title={photos.length ? undefined : 'Add a photo first'} onClick={() => change({ status: 'published' }, 'The album is on the website')}>Put on website</Button>}
+          </>
+        )}
+      />
+      <div className="grid max-w-[1480px] items-start gap-5 pb-8 xl:grid-cols-12">
+        <div className="space-y-5 xl:col-span-8">
+          <PhotoUploader albumId={id} onAdded={(n) => { say('success', `${photoCount(n)} added`); load(); }} />
+          {photos.length > 0 && (
+            <section aria-label="Photos" className="rounded-3xl bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)] sm:p-5">
+              <p className="mb-4 text-sm text-gray-500">Visitors see the photos in this order. Drag one to move it.</p>
+              <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-4">
+                {photos.map((p, i) => (
+                  <li
+                    key={p.id}
+                    draggable
+                    onDragStart={(e) => { setDragging(i); e.dataTransfer.effectAllowed = 'move'; }}
+                    onDragOver={(e) => { if (dragging !== null) e.preventDefault(); }}
+                    onDrop={(e) => { e.preventDefault(); if (dragging !== null) reorder(dragging, i); setDragging(null); }}
+                    onDragEnd={() => setDragging(null)}
+                    className={`relative ${dragging === i ? 'opacity-40' : ''}`}
+                  >
+                    <button type="button" onClick={() => setOpen(i)} aria-label={`See photo ${i + 1} large`} className="block aspect-[4/3] w-full overflow-hidden rounded-2xl bg-gray-100 outline-none focus-visible:ring-2 focus-visible:ring-[#004fa2]">
+                      {p.type === 'video' ? <video src={p.url} muted preload="metadata" className="h-full w-full object-cover" /> : <img src={p.url} alt={p.title || ''} loading="lazy" decoding="async" draggable={false} className="h-full w-full object-cover" />}
+                    </button>
+                    {p.url === cover && <span className="pointer-events-none absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-medium text-gray-900 shadow-sm"><Star size={12} className="fill-amber-400 text-amber-400" aria-hidden="true" />Cover</span>}
+                    <div className="absolute right-2 top-2 rounded-full bg-white shadow-sm"><ActionsMenu items={menu(p, i)} label={`Actions for photo ${i + 1}`} /></div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+        <aside className="space-y-5 xl:col-span-4">
+          <DetailsForm key={album.id} album={album} submitLabel="Save details" onSaved={(saved, data) => { setAlbum((a) => ({ ...a, ...data })); say('success', 'Album saved'); }} />
+          <ActivityPanel entity="GalleryAlbum" entityId={id} />
+          <Button variant="danger" icon={Trash2} className="w-full" onClick={removeAlbum}>Delete album</Button>
+        </aside>
+      </div>
+
+      <Dialog open={!!large} onClose={() => setOpen(null)} labelledBy="photo-large" size="lg">
+        {large && (
+          <div className="p-4 sm:p-5">
+            <h2 id="photo-large" className="mb-4 pr-12 text-sm font-medium text-gray-900">Photo {open + 1} of {photos.length}</h2>
+            {large.type === 'video' ? <video src={large.url} controls className="max-h-[65vh] w-full rounded-2xl bg-gray-100" /> : <img src={large.url} alt={large.title || `Photo ${open + 1}`} className="max-h-[65vh] w-full rounded-2xl bg-gray-100 object-contain" />}
+            <div className="mt-4 flex justify-between gap-2">
+              <Button icon={ChevronLeft} disabled={open === 0} onClick={() => setOpen(open - 1)}>Before</Button>
+              <Button disabled={open === photos.length - 1} onClick={() => setOpen(open + 1)}>Next <ChevronRight size={16} aria-hidden="true" /></Button>
+            </div>
+          </div>
+        )}
+      </Dialog>
+    </AdminLayout>
+  );
+};
+
+const AlbumFormPage = () => {
+  const { id } = useParams();
+  return id ? <AlbumPage key={id} id={id} /> : <NewAlbum />;
 };
 
 export default AlbumFormPage;
-
-
