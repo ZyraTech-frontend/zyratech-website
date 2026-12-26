@@ -45,10 +45,11 @@ export const ImageField = ({ label, value, builtIn, onChange, error, hint, round
     <div className="sm:col-span-2">
       <p className="text-sm font-medium text-gray-900">{label}</p>
       <div className="mt-2 flex flex-wrap items-center gap-4">
-        <img src={value || builtIn} alt={`${label} in use`} className={`h-24 w-24 shrink-0 border border-gray-200 bg-white ${round ? 'rounded-full object-cover' : cover ? 'rounded-2xl object-cover' : 'rounded-2xl object-contain p-2'}`} />
+        {!(value || builtIn) && <span className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-dashed border-gray-300 text-xs text-gray-500">No picture</span>}
+        {(value || builtIn) && <img src={value || builtIn} alt={`${label} in use`} className={`h-24 w-24 shrink-0 border border-gray-200 bg-white ${round ? 'rounded-full object-cover' : cover ? 'rounded-2xl object-cover' : 'rounded-2xl object-contain p-2'}`} />}
         <div className="flex flex-wrap gap-2">
           <Button icon={ImageUp} loading={busy} disabled={busy} onClick={() => file.current?.click()}>Upload a new one</Button>
-          {value && <Button variant="ghost" icon={RotateCcw} disabled={busy} onClick={() => onChange('')}>Use the original</Button>}
+          {value && <Button variant="ghost" icon={RotateCcw} disabled={busy} onClick={() => onChange('')}>{builtIn ? 'Use the original' : 'Remove'}</Button>}
         </div>
         <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" onChange={upload} className="hidden" aria-label={`${label} file`} />
       </div>

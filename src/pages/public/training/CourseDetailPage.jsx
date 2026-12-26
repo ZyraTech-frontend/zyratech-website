@@ -12,6 +12,9 @@ import DetailPageSkeleton from '../../../components/common/skeletons/DetailPageS
 import trainingService from '../../../services/trainingService.js';
 import { normalizeImageUrl } from '../../../utils/imageUrl';
 import useSEO from '../../../hooks/useSEO';
+import TRAINING from '../../../content/pageText/training';
+import useSection from '../../../content/pageText/useSection';
+import useStrip from '../../../content/pageText/useStrip';
 
 import { DelayedSkeleton, ErrorState } from '../../../components/states';
 import { FUNNEL_EVENTS, trackFunnel } from '../../../utils/funnelEvents';
@@ -83,10 +86,11 @@ const CourseDetailPage = () => {
   }, [courseId, reloadKey]);
 
   const heroImage = normalizeImageUrl(course?.image) || null;
-  const parallaxImage1 = "/images/parallax9.webp";
-  const parallaxImage2 = "/images/parallax10.webp";
-  const parallaxImage3 = "/images/parallax1.webp";
-  const parallaxImage4 = "/images/parallax2.webp";
+  const pictures = useSection(TRAINING, 'course');
+  const parallaxImage1 = useStrip('/images/parallax9.webp');
+  const parallaxImage2 = useStrip('/images/parallax10.webp');
+  const parallaxImage3 = useStrip('/images/parallax1.webp');
+  const parallaxImage4 = useStrip('/images/parallax2.webp');
 
   useSEO({
     title: course ? course.title : 'Course Details',
@@ -394,7 +398,7 @@ const CourseDetailPage = () => {
             </div>
             {/* Illustration or Accent Image */}
             <div className="flex justify-center items-center">
-              <img decoding="async" src="/images/image2.webp" alt="Application Process" loading="lazy" className="w-full max-w-lg h-[300px] sm:h-[340px] object-cover rounded-2xl shadow-xl border-4 border-[#004fa2]/10" />
+              <img decoding="async" src={pictures.applyUrl} alt="Application Process" loading="lazy" className="w-full max-w-lg h-[300px] sm:h-[340px] object-cover rounded-2xl shadow-xl border-4 border-[#004fa2]/10" />
             </div>
           </div>
         </div>
@@ -414,7 +418,7 @@ const CourseDetailPage = () => {
           <div className="grid md:grid-cols-2 gap-8 md:gap-12 items-center">
             {/* Illustration or Accent Image */}
             <div className="flex justify-center items-center order-2 md:order-1">
-              <img decoding="async" src="/images/image1.webp" alt="How the Program Works" loading="lazy" className="w-full max-w-lg h-[300px] sm:h-[340px] object-cover rounded-2xl shadow-xl border-4 border-[#004fa2]/10" />
+              <img decoding="async" src={pictures.worksUrl} alt="How the Program Works" loading="lazy" className="w-full max-w-lg h-[300px] sm:h-[340px] object-cover rounded-2xl shadow-xl border-4 border-[#004fa2]/10" />
             </div>
             {/* Steps List */}
             <div className="order-1 md:order-2">

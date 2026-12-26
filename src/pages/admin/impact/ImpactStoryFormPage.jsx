@@ -17,7 +17,7 @@ const EMPTY = { title: '', description: '', personName: '', personRole: '', imag
 const input =
   'w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2]';
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
 const ImpactStoryFormPage = () => {
   const { id } = useParams();
@@ -70,7 +70,7 @@ const ImpactStoryFormPage = () => {
     e.target.value = '';
     if (!file) return;
     if (!IMAGE_TYPES.includes(file.type)) return setErrors((x) => ({ ...x, imageUrl: 'Use a PNG, JPG or WebP image' }));
-    if (file.size > MAX_IMAGE_BYTES) return setErrors((x) => ({ ...x, imageUrl: 'The image must be under 5 MB' }));
+    if (file.size > MAX_IMAGE_BYTES) return setErrors((x) => ({ ...x, imageUrl: 'The image must be under 10 MB' }));
     setUploading(true);
     try {
       const url = await impactService.uploadImage(file);

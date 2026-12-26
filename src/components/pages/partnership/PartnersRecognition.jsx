@@ -171,7 +171,7 @@ const PartnersRecognition = ({ preview }) => {
             >
               <div className="bg-white rounded-xl shadow-lg p-4 sm:p-8 max-w-4xl w-full flex justify-center items-center">
                 <img loading="lazy" decoding="async"
-                  src="/images/partnershiplogo.webp"
+                  src={t.logosUrl}
                   alt="Our Partners"
                   className="max-w-full h-auto object-contain max-h-[400px]"
                 />

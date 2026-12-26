@@ -1,4 +1,7 @@
 /** Quality assurance page: see text.js for the format. */
+/** Shown until an admin uploads a banner picture. */
+export const QA_PICTURE = '/images/workingspace.webp';
+
 export default {
   page: 'quality',
   title: 'Quality assurance page',

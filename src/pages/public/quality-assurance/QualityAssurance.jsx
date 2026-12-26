@@ -12,7 +12,7 @@ import useSEO from '../../../hooks/useSEO';
 
 import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
 import useSection from '../../../content/pageText/useSection';
-import WORDS from '../../../content/pageText/quality';
+import WORDS, { QA_PICTURE } from '../../../content/pageText/quality';
 const QualityAssurance = () => {
   const buttons = useSection(WORDS, 'buttons');
   const tools = useSection(WORDS, 'tools');
@@ -67,11 +67,12 @@ const QualityAssurance = () => {
       <section className="relative text-white overflow-hidden">
         <div className="absolute inset-0">
           <img fetchPriority="high" decoding="async"
-            src={data.hero?.image || "/images/quality-assurance-hero.webp"}
+            src={data.hero?.image || QA_PICTURE}
             alt="Quality Assurance"
             className="h-full w-full object-cover"
             onError={(e) => {
-              e.target.src = 'https://images.unsplash.com/photo-1556157382-97eda2d62296?w=1200';
+              e.target.onerror = null;
+              e.target.src = QA_PICTURE;
             }}
           />
           <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/45 to-black/30" />

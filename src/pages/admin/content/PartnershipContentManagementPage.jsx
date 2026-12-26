@@ -67,7 +67,7 @@ const HeroForm = ({ data, onChange, onSubmit, saving, onImageUpload, uploading, 
                             <>
                                 <svg className="w-8 h-8 text-gray-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
                                 <p className="text-sm font-medium text-gray-700">Click to upload image</p>
-                                <p className="text-xs text-gray-500 mt-1">PNG, JPG, WEBP up to 5MB</p>
+                                <p className="text-xs text-gray-500 mt-1">PNG, JPG, WEBP up to 10MB</p>
                             </>
                         )}
                     </div>
@@ -470,10 +470,10 @@ const PartnershipContentManagementPage = () => {
         if (!file) return;
 
         // File validation
-        if (file.size > 5 * 1024 * 1024) {
+        if (file.size > 10 * 1024 * 1024) {
             dispatch(openConfirmDialog({
                 title: 'Error',
-                message: 'File must be smaller than 5MB',
+                message: 'File must be smaller than 10MB',
                 confirmText: 'OK',
                 hideCancelButton: true
             }));

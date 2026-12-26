@@ -20,7 +20,7 @@ const contentService = {
   uploadImage: async (file) => {
     // Validate file before upload
     if (!file) throw new Error('No file provided');
-    if (file.size > 5 * 1024 * 1024) throw new Error('File must be less than 5MB');
+    if (file.size > 10 * 1024 * 1024) throw new Error('File must be less than 10MB');
     
     const formData = new FormData();
     formData.append('file', file);

@@ -5,6 +5,8 @@ import { useAuth } from '../../../hooks/useAuth';
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import contentService from '../../../services/contentService';
 import Loader from '../../../components/admin/shared/LoadingSpinner';
+import { ImageField } from '../../../components/admin/settings/fields';
+import { QA_PICTURE } from '../../../content/pageText/quality';
 import {
     Save, Plus, Trash2, HelpCircle, ArrowUp, ArrowDown, ExternalLink, List
 } from 'lucide-react';
@@ -188,7 +190,7 @@ const QAManagementPage = () => {
                     <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 space-y-4">
                         <Input label="Title" value={data.hero?.title} onChange={(e) => handleNestedChange('hero', 'title', e.target.value)} />
                         <TextArea label="Description" value={data.hero?.description} onChange={(e) => handleNestedChange('hero', 'description', e.target.value)} />
-                        <Input label="Image URL" value={data.hero?.image} onChange={(e) => handleNestedChange('hero', 'image', e.target.value)} />
+                        <ImageField label="Banner picture" cover value={data.hero?.image} builtIn={QA_PICTURE} onChange={(url) => handleNestedChange('hero', 'image', url)} upload={contentService.uploadImage} hint="Shown at the top of the page. Save to put it on the website." />
                         <SaveButton onClick={() => handleSave('hero')} saving={saving} />
                     </div>
                 )}
@@ -261,7 +263,7 @@ const QAManagementPage = () => {
                                         </div>
                                         <Input label="Tool Name" value={tool.name} onChange={(e) => handleArrayChange('tools', index, 'name', e.target.value)} />
                                     </div>
-                                    <Input label="Logo URL" value={tool.logo} onChange={(e) => handleArrayChange('tools', index, 'logo', e.target.value)} />
+                                    <ImageField label="Logo" value={tool.logo} onChange={(url) => handleArrayChange('tools', index, 'logo', url)} upload={contentService.uploadImage} />
                                     <Input label="Color Class (Tailwind)" value={tool.color} onChange={(e) => handleArrayChange('tools', index, 'color', e.target.value)} />
                                 </div>
                             ))}
@@ -291,7 +293,7 @@ const QAManagementPage = () => {
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-4">
                                     <div className="space-y-4">
                                         <Input label="Title" value={feature.title} onChange={(e) => handleArrayChange('features', fIndex, 'title', e.target.value)} />
-                                        <Input label="Image URL" value={feature.image} onChange={(e) => handleArrayChange('features', fIndex, 'image', e.target.value)} />
+                                        <ImageField label="Picture" cover value={feature.image} onChange={(url) => handleArrayChange('features', fIndex, 'image', url)} upload={contentService.uploadImage} />
                                         <div className="flex items-center gap-2">
                                             <label className="text-sm font-medium text-gray-700">Image Position:</label>
                                             <select

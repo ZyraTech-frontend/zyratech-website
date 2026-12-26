@@ -257,9 +257,9 @@ const HeroSlideFormPage = () => {
                                                 return;
                                             }
                                             
-                                            // Frontend file size check (5MB max)
-                                            if (file.size > 5 * 1024 * 1024) {
-                                                setError('File must be smaller than 5MB');
+                                            // Frontend file size check (10MB max)
+                                            if (file.size > 10 * 1024 * 1024) {
+                                                setError('File must be smaller than 10MB');
                                                 return;
                                             }
                                             
@@ -302,7 +302,7 @@ const HeroSlideFormPage = () => {
                                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                                                 </svg>
                                                 <p className="text-sm font-medium text-gray-700">Click or drag to upload image</p>
-                                                <p className="text-xs text-gray-500 mt-1">PNG, JPG, WEBP up to 5MB</p>
+                                                <p className="text-xs text-gray-500 mt-1">PNG, JPG, WEBP up to 10MB</p>
                                             </>
                                         )}
                                     </div>
