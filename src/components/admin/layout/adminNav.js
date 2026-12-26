@@ -40,6 +40,7 @@ export const ADMIN_NAV = [
     items: [
       { label: 'Courses', to: '/admin/training' },
       { label: 'Course applications', to: '/admin/course-applications' },
+      { label: 'Page text', to: '/admin/training/page-text' },
     ],
   },
   {

@@ -1,5 +1,6 @@
 /**
  * Website > Page text (content permission, C-114): pick a page, change its words and pictures, see them at once.
+ * Training > Page text (training_courses permission, C-128) is the same screen with the Training team's pages.
  * Each page is described in src/content/pageText; this form is built from that, so a new page needs no new screen.
  * Layout reference: "Web page Builder-Edit page" (Dribbble), the same as the About page editor.
  */
@@ -30,10 +31,11 @@ const inputOf = (f, name = '') => ({
   ...(name.endsWith('Path') && { list: 'site-pages', placeholder: '/contact or https://' }),
 });
 
-const PageTextPage = () => {
+const PageTextPage = ({ team }) => {
   const dispatch = useDispatch();
   const [params, setParams] = useSearchParams();
-  const page = PAGES.find((p) => p.def.page === params.get('page')) || PAGES[0];
+  const pages = PAGES.filter((p) => p.team === team);
+  const page = pages.find((p) => p.def.page === params.get('page')) || pages[0];
   const { def, views = {}, Preview } = page;
   const tab = def.sections[params.get('section')] ? params.get('section') : Object.keys(def.sections)[0];
   const [saved, setSaved] = useState(null); // what the API holds, for every page
@@ -88,8 +90,8 @@ const PageTextPage = () => {
   return (
     <AdminLayout>
       <PageHeader
-        title="Page text"
-        subtitle="Change the words and pictures on the public pages."
+        title={team === 'training' ? 'Training page text' : 'Page text'}
+        subtitle={`Change the words and pictures on the public ${team === 'training' ? 'training ' : ''}pages.`}
         actions={saved && <>{dirty && <span className="mr-1 text-sm text-amber-700">Not saved yet</span>}{saveButton()}</>}
       />
       <div className="max-w-[1480px] pb-10">
@@ -104,7 +106,7 @@ const PageTextPage = () => {
             return (
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center gap-3">
-                  <Select label="Page" value={def.page} onChange={(p) => open({ page: p })} options={PAGES.map((p) => ({ value: p.def.page, label: p.def.title + (edits[p.def.page] ? ' (not saved)' : '') }))} />
+                  <Select label="Page" value={def.page} onChange={(p) => open({ page: p })} options={pages.map((p) => ({ value: p.def.page, label: p.def.title + (edits[p.def.page] ? ' (not saved)' : '') }))} />
                   {sections.length > MAX_TABS
                     ? <Select label="Section of the page" value={tab} onChange={openSection} options={sections} />
                     : <Tabs label="Sections of the page" items={sections} value={tab} onChange={openSection} />}

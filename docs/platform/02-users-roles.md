@@ -25,7 +25,7 @@ these keys; `department` (enum `Department`) is a label used for display and def
 | Software | `projects` | manage projects and project requests |
 | Software / CAO | `messages` | read and reply to contact inquiries and messages |
 | Software | `settings` | change system, payment (Paystack) and SMTP settings |
-| Training | `training_courses` | create and manage courses |
+| Training | `training_courses` | create and manage courses; the words and pictures of the Training and Programs pages (C-128, not Media) |
 | Training | `enrollments` | approve/reject course applications (refunds need `transactions`) |
 | CAO | `transactions` | view payments, refund, export |
 | CAO | `jobs` | post and manage job listings |

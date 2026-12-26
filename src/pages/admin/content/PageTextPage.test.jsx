@@ -1,6 +1,6 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
 import { configureStore } from '@reduxjs/toolkit';
@@ -48,12 +48,25 @@ describe('Page text (C-114)', () => {
   });
 
   it('stores only what changed, and shows it on the website at once', async () => {
-    show(<><PageTextPage /><TrainingTestimonial /></>, '/?page=training&section=story');
+    show(<><PageTextPage team="training" /><TrainingTestimonial /></>, '/?page=training&section=story');
     fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Yaw Test' } });
     fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0]);
     await waitFor(() => expect(screen.queryByText('Not saved yet')).toBeNull());
     expect(contentService.savePageText).toHaveBeenCalledWith('training', { story: { name: 'Yaw Test' } });
     expect(screen.getAllByText('Yaw Test')).toHaveLength(2); // the preview and the website section
+  });
+
+  it('the training pages belong to the Training team, everything else to Media (C-128)', async () => {
+    const choices = () => within(screen.getByLabelText('Page')).getAllByRole('option').map((o) => o.value);
+    const training = show(<PageTextPage team="training" />, '/?page=home');
+    expect(await screen.findByRole('heading', { name: 'Training page text' })).toBeTruthy();
+    await screen.findByLabelText('Page');
+    expect(choices()).toEqual(['training', 'programs']);
+    training.unmount();
+    show(<PageTextPage />, '/?page=training');
+    await screen.findByLabelText('Page');
+    expect(choices()).toHaveLength(PAGES.length - 2);
+    expect(choices()).not.toContain('training');
   });
 
   it('does not send empty words, and opens the section that has them', async () => {
