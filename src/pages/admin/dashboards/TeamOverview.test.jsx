@@ -26,7 +26,7 @@ describe('TeamOverview', () => {
   });
 
   it('CAO sees jobs, applicants and the inbox, with no pictures needed', () => {
-    renderAs(['jobs', 'job_applications', 'partnerships', 'messages'], 'CAO team');
+    renderAs(['jobs', 'job_applications', 'messages'], 'CAO team');
     expect(screen.getAllByText('Open jobs').length).toBeGreaterThan(0);
     expect(screen.getByText('1 applicants')).toBeTruthy();
     expect(screen.getByText('Newest messages')).toBeTruthy();

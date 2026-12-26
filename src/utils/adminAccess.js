@@ -68,7 +68,7 @@ export const PERMISSION_CATALOG = [
   { key: 'content', label: 'Website content', department: 'Media', opens: 'Home, About, Services, Benefits, Work with us, QA pages, FAQ, Testimonials, Impact, Newsletter (not the Training, Jobs and Projects pages)' },
   { key: 'blog_articles', label: 'Blog articles', department: 'Media', opens: 'Blog' },
   { key: 'gallery', label: 'Gallery', department: 'Media', opens: 'Gallery albums and media' },
-  { key: 'partnerships', label: 'Partnerships', department: 'Media', opens: 'Partnership applications' },
+  { key: 'partnerships', label: 'Partnerships', department: 'Media', opens: 'Partnership requests: review, approve, reject and delete' },
   { key: 'projects', label: 'Projects', department: 'Software', opens: 'Projects, project requests, and the words and pictures of the Projects page' },
   { key: 'messages', label: 'Messages and inquiries', department: 'Software / CAO', opens: 'Contact inquiries and messages' },
   { key: 'settings', label: 'Email and payment setup', department: 'Software', opens: 'Server-side setup of email and payment settings' },
@@ -82,12 +82,12 @@ export const PERMISSION_CATALOG = [
 /** Plain names of the pages an admin with these keys can open (for the Access screen). */
 /**
  * Starting points for the Access screen: ticks a bundle of keys, which can still be adjusted.
- * Decided by DIDY on 2026-12-13. Least privilege: each bundle holds only what that team needs.
+ * Decided by DIDY on 2026-12-13; partnerships moved from CAO to Media on 2026-12-26 (C-131). Least privilege: each bundle holds only what that team needs.
  */
 export const ROLE_PRESETS = [
-  { id: 'media', label: 'Media', keys: ['content', 'blog_articles', 'gallery'] },
+  { id: 'media', label: 'Media', keys: ['content', 'blog_articles', 'gallery', 'partnerships'] },
   { id: 'training', label: 'Training', keys: ['training_courses', 'enrollments'] },
-  { id: 'cao', label: 'CAO', keys: ['jobs', 'job_applications', 'partnerships', 'messages'] },
+  { id: 'cao', label: 'CAO', keys: ['jobs', 'job_applications', 'messages'] },
   { id: 'software', label: 'Software', keys: ['projects'] },
 ];
 
