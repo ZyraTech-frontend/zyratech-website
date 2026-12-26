@@ -3,16 +3,15 @@
  * For creating and editing portfolio projects
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { openConfirmDialog, addNotification } from '../../../store/slices/uiSlice';
 import { useAuth } from '../../../hooks/useAuth';
 import AdminLayout from '../../../components/admin/layout/AdminLayout';
 
-import { projectsData, getProjectById } from '../../../data/projectsData';
 import projectsService from '../../../services/projectsService';
-import api from '../../../services/api';
+import { DataState, SkeletonForm } from '../../../components/states';
 import {
     ArrowLeft,
     Save,
@@ -82,16 +81,36 @@ const ProjectFormPage = () => {
     const [isUploadingImage, setIsUploadingImage] = useState(false);
     const [imageUploadError, setImageUploadError] = useState('');
 
-    // Initialize form for editing
-    useEffect(() => {
-        if (id) {
-            const project = getProjectById(parseInt(id));
-            if (project) {
-                setFormData(project);
-                setTechnologiesInput(project.technologies.join(', '));
-            }
+    // The saved project, when editing (drafts too)
+    const [loading, setLoading] = useState(!!id);
+    const [loadError, setLoadError] = useState(null);
+    const load = useCallback(async () => {
+        if (!id) return;
+        setLoading(true);
+        setLoadError(null);
+        try {
+            const p = await projectsService.getAdminProject(id);
+            setFormData({
+                title: p.title || '',
+                slug: p.slug, // kept when the title changes, so links to the project still work
+                category: p.category || 'Software',
+                description: p.description || '',
+                status: p.status || 'draft',
+                image: p.image || '',
+                link: p.projectLink || '',
+                featured: !!p.featured,
+                technologies: p.technologies || [],
+                team: p.teamSize || 1,
+                startDate: p.startDate ? p.startDate.slice(0, 10) : '',
+                progress: p.progress || 0
+            });
+        } catch (err) {
+            setLoadError(err);
+        } finally {
+            setLoading(false);
         }
     }, [id]);
+    useEffect(() => { load(); }, [load]);
 
     // Handle image upload
     const handleImageUpload = async (e) => {
@@ -114,37 +133,9 @@ const ProjectFormPage = () => {
         setIsUploadingImage(true);
 
         try {
-            const uploadFormData = new FormData();
-            uploadFormData.append('file', file);
-
-            // Try multiple upload endpoints in order
-            let uploadedUrl = '';
-
-            try {
-                const res = await api.post('/admin/gallery/upload', uploadFormData, {
-                    headers: { 'Content-Type': 'multipart/form-data' }
-                });
-                uploadedUrl = res?.data?.data?.url || res?.data?.url || res?.data?.location || '';
-            } catch (_galleryErr) {
-                try {
-                    const res = await api.post('/admin/blog/upload', uploadFormData, {
-                        headers: { 'Content-Type': 'multipart/form-data' }
-                    });
-                    uploadedUrl = res?.data?.data?.url || res?.data?.url || res?.data?.location || '';
-                } catch (_blogErr) {
-                    // Silent fallback
-                }
-            }
-
-            if (uploadedUrl) {
-                setFormData(prev => ({ ...prev, image: uploadedUrl }));
-                dispatch(addNotification({
-                    type: 'success',
-                    message: 'Project image uploaded successfully!'
-                }));
-            } else {
-                throw new Error('Upload succeeded but no URL returned');
-            }
+            const image = await projectsService.uploadImage(file);
+            setFormData(prev => ({ ...prev, image }));
+            dispatch(addNotification({ type: 'success', message: 'Picture uploaded' }));
         } catch (err) {
             console.error('Image upload failed:', err);
             setImageUploadError(err.response?.data?.message || err.message || 'Image upload failed. You can paste a URL directly.');
@@ -244,7 +235,7 @@ const ProjectFormPage = () => {
 
         try {
             // Generate slug from title
-            const slug = formData.title
+            const slug = formData.slug || formData.title
                 .toLowerCase()
                 .trim()
                 .replace(/[^\w\s-]/g, '')
@@ -332,6 +323,7 @@ const ProjectFormPage = () => {
                 </div>
 
                 {/* Main Form */}
+                <DataState loading={loading} error={loadError} isEmpty={loading} onRetry={load} skeleton={<SkeletonForm />}>
                 <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
                     <form onSubmit={handleSubmit} className="space-y-4">
                         {/* Error Message */}
@@ -372,7 +364,7 @@ const ProjectFormPage = () => {
                                     onChange={handleChange}
                                     className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#004fa2]/20 focus:border-[#004fa2] transition-all bg-gray-50 hover:bg-white focus:bg-white"
                                 >
-                                    {CATEGORIES.map(cat => (
+                                    {(CATEGORIES.includes(formData.category) ? CATEGORIES : [formData.category, ...CATEGORIES]).map(cat => (
                                         <option key={cat} value={cat}>{cat}</option>
                                     ))}
                                 </select>
@@ -392,9 +384,6 @@ const ProjectFormPage = () => {
                                         <option key={status.value} value={status.value}>{status.label}</option>
                                     ))}
                                 </select>
-                                <p className="text-[10px] text-gray-500 mt-1">
-                                    WARNING: Backend accepts only: draft, published, or archived
-                                </p>
                             </div>
 
                             {/* Description */}
@@ -634,6 +623,7 @@ const ProjectFormPage = () => {
                         </div>
                     </form>
                 </div>
+                </DataState>
             </div>
         </AdminLayout>
     );

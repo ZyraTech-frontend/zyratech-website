@@ -46,7 +46,7 @@ const ProjectDetailsPage = () => {
             try {
                 setLoading(true);
                 setError(null);
-                let data = await projectsService.getProjectById(id);
+                const data = await projectsService.getAdminProject(id);
                 
                 if (data) {
                     // Normalize backend field names to match frontend expectations
@@ -65,8 +65,6 @@ const ProjectDetailsPage = () => {
                         status: data.status || 'draft'
                     };
                     
-                    console.log('Raw project data from API:', data);
-                    console.log('Normalized project data:', normalizedData);
                     setProject(normalizedData);
                 } else {
                     setError('Project not found');

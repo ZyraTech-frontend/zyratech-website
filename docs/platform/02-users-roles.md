@@ -22,13 +22,13 @@ these keys; `department` (enum `Department`) is a label used for display and def
 | Media | `blog_articles` | create and edit blog articles |
 | Media | `gallery` | manage gallery albums and media |
 | Media | `partnerships` | manage partnership applications and partnerships |
-| Software | `projects` | manage projects and project requests |
+| Software | `projects` | manage projects and project requests; the words and pictures of the Projects page (C-130, not Media) |
 | Software / CAO | `messages` | read and reply to contact inquiries and messages |
 | Software | `settings` | change system, payment (Paystack) and SMTP settings |
 | Training | `training_courses` | create and manage courses; the words and pictures of the Training and Programs pages (C-128, not Media) |
 | Training | `enrollments` | approve/reject course applications (refunds need `transactions`) |
 | CAO | `transactions` | view payments, refund, export |
-| CAO | `jobs` | post and manage job listings |
+| CAO | `jobs` | post and manage job listings; the words and pictures of the Jobs page (C-130, not Media) |
 | CAO | `job_applications` | review job applications |
 | — | *(super admin only)* | admin users (`/admin/users`), activity logs (`/admin/logs`) |
 

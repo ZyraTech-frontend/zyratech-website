@@ -106,7 +106,7 @@ const TestimonialsManagementPage = () => {
     const { userPermissions, userRole } = useAuth();
     
     // Permission checks
-    const canManageTestimonials = userRole === 'super_admin' || (userPermissions?.includes('testimonials') ?? false);
+    const canManageTestimonials = userRole === 'super_admin' || (userPermissions?.includes('content') ?? false);
     const handlePermissionDenied = () => {
         dispatch(addNotification({
             type: 'error',

@@ -56,17 +56,24 @@ describe('Page text (C-114)', () => {
     expect(screen.getAllByText('Yaw Test')).toHaveLength(2); // the preview and the website section
   });
 
-  it('the training pages belong to the Training team, everything else to Media (C-128)', async () => {
+  it('each team has its own pages, everything else belongs to Media (C-128, C-130)', async () => {
     const choices = () => within(screen.getByLabelText('Page')).getAllByRole('option').map((o) => o.value);
     const training = show(<PageTextPage team="training" />, '/?page=home');
     expect(await screen.findByRole('heading', { name: 'Training page text' })).toBeTruthy();
     await screen.findByLabelText('Page');
     expect(choices()).toEqual(['training', 'programs']);
     training.unmount();
+    for (const [team, title] of [['jobs', 'Jobs page text'], ['projects', 'Projects page text']]) {
+      const one = show(<PageTextPage team={team} />, '/?page=home');
+      expect(await screen.findByRole('heading', { name: title })).toBeTruthy();
+      expect(await screen.findByRole('button', { name: /Hide this section|Fill in the original/ })).toBeTruthy();
+      expect(screen.queryByLabelText('Page')).toBeNull(); // one page: nothing to pick
+      one.unmount();
+    }
     show(<PageTextPage />, '/?page=training');
     await screen.findByLabelText('Page');
-    expect(choices()).toHaveLength(PAGES.length - 2);
-    expect(choices()).not.toContain('training');
+    expect(choices()).toHaveLength(PAGES.length - 4);
+    ['training', 'programs', 'jobs', 'projects'].forEach((p) => expect(choices()).not.toContain(p));
   });
 
   it('does not send empty words, and opens the section that has them', async () => {
@@ -79,7 +86,7 @@ describe('Page text (C-114)', () => {
   });
 
   it('keeps the three packages in place, because the payment page depends on them', async () => {
-    show(<PageTextPage />, '/?page=projects&section=pricing');
+    show(<PageTextPage team="projects" />, '/?page=projects&section=pricing');
     await screen.findAllByLabelText('Name');
     expect(screen.queryByRole('button', { name: /Remove Student Projects|Move Student Projects/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Add a package' })).toBeNull();

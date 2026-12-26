@@ -30,6 +30,6 @@ describe('admin navigation map', () => {
 
   it('flattens pages for shortcuts', () => {
     const items = flatItems(navFor('admin', ['projects']));
-    expect(items.map((i) => i.label)).toEqual(['Dashboard', 'Projects', 'Project requests']);
+    expect(items.map((i) => i.label)).toEqual(['Dashboard', 'Projects', 'Project requests', 'Page text']);
   });
 });

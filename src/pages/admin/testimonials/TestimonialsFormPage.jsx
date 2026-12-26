@@ -25,7 +25,7 @@ export default function TestimonialsFormPage() {
     const navigate = useNavigate();
     const { userPermissions, userRole } = useAuth();
     const dispatch = useDispatch();
-    const canCreateTestimonials = userRole === 'super_admin' || (userPermissions?.includes('testimonials') ?? false);
+    const canCreateTestimonials = userRole === 'super_admin' || (userPermissions?.includes('content') ?? false);
 
     const handlePermissionDenied = () => {
         dispatch(addNotification({

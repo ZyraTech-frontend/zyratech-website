@@ -113,6 +113,18 @@ const projectsService = {
 
     // ============ ADMIN ENDPOINTS ============
 
+    /** One project, drafts included. */
+    getAdminProject: async (id) => (await api.get(`/admin/projects/${id}`)).data.data,
+
+    /** Uploads a project picture and returns its address (projects permission). */
+    uploadImage: async (file) => {
+        const form = new FormData();
+        form.append('file', file);
+        const url = (await api.post('/admin/projects/upload', form)).data?.data?.url;
+        if (!url) throw new Error('The picture was not saved. Please try again.');
+        return url;
+    },
+
     /**
      * Create new project (Admin only)
      * POST /api/admin/projects
