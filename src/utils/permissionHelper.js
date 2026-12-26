@@ -21,7 +21,7 @@ export const PERMISSION_TO_DEPARTMENT = {
   enrollments: 'Training',
   content: 'Media',
   partnerships: 'Media',
-  messages: 'Software/CAO',
+  messages: 'CAO',
   settings: 'Software'
 };
 
@@ -181,7 +181,7 @@ export const getPermissionInfo = (feature) => {
       actions: ['create', 'edit', 'delete', 'publish']
     },
     messages: {
-      department: 'Software/CAO',
+      department: 'CAO',
       description: 'Manage messages and communications',
       actions: ['view', 'respond', 'archive']
     },

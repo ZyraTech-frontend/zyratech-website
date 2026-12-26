@@ -11,7 +11,7 @@ import { addNotification } from '../../../store/slices/uiSlice';
 import { PERMISSION_CATALOG, ROLE_PRESETS, sectionsFor } from '../../../utils/adminAccess';
 import { describeError } from '../../../components/states';
 
-const GROUPS = ['Media', 'Software', 'Software / CAO', 'Training', 'CAO'];
+const GROUPS = ['Media', 'Software', 'Training', 'CAO'];
 
 const AdminAccessModal = ({ admin, onClose, onSaved }) => {
   const dispatch = useDispatch();

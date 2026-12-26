@@ -21,6 +21,11 @@ describe('admin navigation map', () => {
     expect(pagesOf('cao')).toEqual(['/admin/dashboard', '/admin/jobs', '/admin/jobs/page-text', '/admin/contact-inquiries']);
   });
 
+  it('only the CAO bundle opens contact messages (C-133)', () => {
+    expect(ROLE_PRESETS.filter((p) => p.keys.includes('messages')).map((p) => p.id)).toEqual(['cao']);
+    ['media', 'training', 'software'].forEach((id) => expect(pagesOf(id)).not.toContain('/admin/contact-inquiries'));
+  });
+
   it('a Media admin handles everything about partnerships: requests, page and stories (C-131)', () => {
     expect(pagesOf('media')).toEqual(expect.arrayContaining(['/admin/partnerships', '/admin/content/partnership', '/admin/content/page-text']));
     expect(pagesOf('media')).not.toContain('/admin/contact-inquiries');
