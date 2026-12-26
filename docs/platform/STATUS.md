@@ -22,7 +22,7 @@ frozen (D-022)** and is still on the older build: backend `main` `0c6e934`, fron
 - **Accountability (D-024):** every staff create, edit, delete and decision (approve, reject, refund, reply, publish,
   assign) is logged automatically; detail pages show *Created by*, *Last edited by*, *Last decision by* with a profile
   picture and the full history (super admin only). Payments and refunds included.
-- **Teams work on applications without waiting (C-136, 2026-12-26, in review):** CAO and Training see and decide every application as it arrives; assigning is removed.
+- **Teams work on applications without waiting (D-027, C-136, 2026-12-26, on staging):** CAO and Training see and decide every application as it arrives; assigning is removed.
 - **Fixes:** CSV export route, 3 frontend services, uploaded-file links on staging (C-045), dashboard revenue leak (C-042).
 - **Admin and payment screens redesigned on staging (C-067…C-072, 2026-12-17/18):** dashboard and navigation, payment
   receipt, verify and summary screens, admin payment details, the Projects screens (C-072), Administrators, Activity logs, Contact inquiries and Partnerships (C-073), the deposit page (C-074), the Payments list (C-075), the sign-in screens (C-076), Jobs (C-077), the Blog, admin and public (C-079; article page rebuilt C-081), Newsletter, Email templates and My profile (C-082), and Training courses and Course applications (C-085), the home hero photo crop (C-084), and the Insights screens (C-087).
