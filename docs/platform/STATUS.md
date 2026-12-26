@@ -19,8 +19,8 @@ frozen (D-022)** and is still on the older build: backend `main` `0c6e934`, fron
 - **Five UI states** (loading, empty, error with reference, populated, offline) on about 60 screens (D-021).
 - **Permissions by section (D-023):** every admin read and write route checks the module's key on the server; sidebar,
   pages, dashboard and buttons follow the same keys; Access screen with reasons; role presets (Media, Training, CAO, Software).
-- **Accountability (D-024):** every staff create, edit, delete and decision (approve, reject, refund, reply, publish,
-  assign) is logged automatically; detail pages show *Created by*, *Last edited by*, *Last decision by* with a profile
+- **Accountability (D-024):** every staff create, edit, delete and decision (approve, reject, refund, reply, publish)
+  is logged automatically; detail pages show *Created by*, *Last edited by*, *Last decision by* with a profile
   picture and the full history (super admin only). Payments and refunds included.
 - **Teams work on applications without waiting (D-027, C-136, 2026-12-26, on staging):** CAO and Training see and decide every application as it arrives; assigning is removed.
 - **Fixes:** CSV export route, 3 frontend services, uploaded-file links on staging (C-045), dashboard revenue leak (C-042).
