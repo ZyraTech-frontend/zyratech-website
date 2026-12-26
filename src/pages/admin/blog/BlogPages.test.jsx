@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
-vi.mock('react-redux', () => ({ useDispatch: () => () => {} }));
+vi.mock('react-redux', async () => (await import('../../../test/reduxStub')).default());
 vi.mock('../../../components/admin/layout/AdminLayout', () => ({ default: ({ children }) => <div>{children}</div> }));
 vi.mock('../../../components/admin/common/ActivityPanel', () => ({ default: () => null }));
 vi.mock('../../../components/pages/home/NewsletterHero', () => ({ default: () => null }));

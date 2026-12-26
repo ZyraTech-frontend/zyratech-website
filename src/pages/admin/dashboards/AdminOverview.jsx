@@ -3,7 +3,7 @@
  * Each section shows only when this admin may see it (useAdminAccess, D-023); the server still checks.
  * Real figures only: anything the API does not give is hidden, never made up.
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import {
   BookOpen, Briefcase, CalendarDays, FileText, FolderKanban, GraduationCap, Handshake, Images, Inbox, Mail, RefreshCw,
@@ -21,6 +21,7 @@ import { flatItems, visibleNav } from '../../../components/admin/layout/adminNav
 import PageIntro from '../../../components/admin/layout/PageIntro';
 import TeamOverview from './TeamOverview';
 import { ROLE_PRESETS } from '../../../utils/adminAccess';
+import usePageCache from '../../../hooks/usePageCache';
 
 const OverviewSkeleton = () => (
   <div className="space-y-5" role="status" aria-busy="true">
@@ -44,35 +45,15 @@ const AdminOverview = ({ user: propUser }) => {
   const { can, canPath, isSuper } = access;
   const seesMoney = can('transactions');
 
-  const [data, setData] = useState(null);
-  const [analytics, setAnalytics] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState(null);
 
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      const [d, a] = await Promise.all([
-        dashboardService.getDashboardData(access),
-        seesMoney ? dashboardService.getAnalyticsDashboard() : Promise.resolve(null),
-      ]);
-      setData(d);
-      setAnalytics(a);
-    } catch (err) {
-      setError(err);
-    } finally {
-      setLoading(false);
-    }
-  }, [access, seesMoney]);
-
-  useEffect(() => { load(); }, [load]);
-
-  const refresh = async () => {
-    setRefreshing(true);
-    await load();
-    setRefreshing(false);
-  };
+  const { data: loaded, loading, refreshing, error, reload } = usePageCache(`dashboard:${isSuper ? 'all' : (access.permissions || []).join()}`, async () => {
+    const [data, analytics] = await Promise.all([
+      dashboardService.getDashboardData(access),
+      seesMoney ? dashboardService.getAnalyticsDashboard() : Promise.resolve(null),
+    ]);
+    return { data, analytics };
+  });
+  const { data = null, analytics = null } = loaded || {};
 
   const stats = data?.stats || {};
   const firstName = user?.firstName || user?.name?.split(' ')[0] || 'Admin';
@@ -138,7 +119,7 @@ const AdminOverview = ({ user: propUser }) => {
             </span>
             <button
               type="button"
-              onClick={refresh}
+              onClick={reload}
               disabled={refreshing || loading}
               className="inline-flex items-center gap-2 bg-white hover:bg-gray-50 text-gray-800 rounded-full px-4 py-2.5 text-sm font-medium shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-colors disabled:opacity-60"
             >
@@ -153,7 +134,7 @@ const AdminOverview = ({ user: propUser }) => {
         <DelayedSkeleton><OverviewSkeleton /></DelayedSkeleton>
       ) : error ? (
         <div className="bg-white rounded-3xl">
-          <ErrorState error={error} onRetry={() => { setLoading(true); load(); }} />
+          <ErrorState error={error} onRetry={reload} />
         </div>
       ) : (
         <div className="space-y-5">

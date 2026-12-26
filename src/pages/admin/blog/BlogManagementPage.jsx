@@ -3,7 +3,7 @@
  * Loads up to 100 articles once so the counts cover every article, not just the page on screen.
  * Five states: loading (delayed skeleton), empty, error (Try again), populated, offline (global banner).
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { Edit3, ExternalLink, Eye, EyeOff, Plus, Star, StarOff, Trash2 } from 'lucide-react';
@@ -17,6 +17,9 @@ import {
 } from '../../../components/admin/ui/AdminKit';
 import { articleStats, blogCategories, byNewest, matchesSearch, publishText, withFeatured } from '../../../utils/blogView';
 import { ARTICLE_STATUS, FALLBACK_COVER, FEATURED_PILL, NO_BLOG_ACCESS } from '../../../components/admin/blog/blogConfig';
+import usePageCache from '../../../hooks/usePageCache';
+
+const NONE = []; // one empty list, so nothing recalculates for no reason
 
 const PER_PAGE = 9;
 
@@ -26,28 +29,13 @@ const BlogManagementPage = () => {
   const { userPermissions, userRole } = useAuth();
   const canBlog = userRole === 'super_admin' || (userPermissions || []).includes('blog_articles');
 
-  const [articles, setArticles] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const { data: articles = NONE, setData: setArticles, loading, error, reload: load } = usePageCache('blogArticles', async () => byNewest((await blogService.getAdminArticles({ page: 1, limit: 100 })).data || []));
   const [busyId, setBusyId] = useState(null);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [category, setCategory] = useState('all');
   const [page, setPage] = useState(1);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await blogService.getAdminArticles({ page: 1, limit: 100 });
-      setArticles(byNewest(res.data || []));
-    } catch (err) {
-      setError(err);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-  useEffect(() => { load(); }, [load]);
 
   const stats = useMemo(() => articleStats(articles), [articles]);
   const categories = useMemo(() => blogCategories(articles), [articles]);

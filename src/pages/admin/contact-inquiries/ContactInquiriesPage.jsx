@@ -3,7 +3,7 @@
  * Permission key: `messages` (same as the API).
  * Five states: loading (delayed skeleton), empty, error (Try again), populated, offline (global banner).
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { Eye, Mail, MailOpen, RefreshCw, Trash2 } from 'lucide-react';
@@ -18,6 +18,9 @@ import {
 } from '../../../components/admin/ui/AdminKit';
 import { INQUIRY_STATUS, subjectText } from '../../../components/admin/inbox/inboxConfig';
 import { timeAgo } from '../../../utils/activityLogView';
+import usePageCache from '../../../hooks/usePageCache';
+
+const NONE = []; // one empty list, so nothing recalculates for no reason
 
 const PER_PAGE = 15;
 const NO_ACCESS = 'You need the Messages permission';
@@ -28,27 +31,10 @@ const ContactInquiriesPage = () => {
   const { userPermissions, userRole } = useAuth();
   const canManage = isSuperAdmin(userRole) || canAccessFeature(userPermissions, userRole, 'messages');
 
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const { data: items = NONE, setData: setItems, loading, refreshing, error, reload: load } = usePageCache('contactInquiries', async () => (await contactInquiryService.getInquiries({ page: 1, limit: 100 })).data || []);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [page, setPage] = useState(1);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const result = await contactInquiryService.getInquiries({ page: 1, limit: 100 });
-      setItems(result.data || []);
-    } catch (err) {
-      setError(err);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { load(); }, [load]);
 
   const stats = useMemo(() => ({
     total: items.length,
@@ -112,7 +98,7 @@ const ContactInquiriesPage = () => {
       <PageHeader
         title="Contact inquiries"
         subtitle="Messages sent from the website's Contact form."
-        actions={<Button icon={RefreshCw} onClick={load} loading={loading}>Refresh</Button>}
+        actions={<Button icon={RefreshCw} onClick={load} loading={refreshing}>Refresh</Button>}
       />
 
       <div className="max-w-[1480px] space-y-5 pb-8">

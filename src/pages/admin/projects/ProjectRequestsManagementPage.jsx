@@ -2,7 +2,7 @@
  * Project requests (admin) - C-072 redesign in the dashboard style.
  * Five states: loading (delayed skeleton), empty, error (Try again), populated, offline (global banner).
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import {
@@ -21,6 +21,9 @@ import {
 } from '../../../components/admin/projects/ProjectAdminUI';
 import { PACKAGE } from '../../../components/admin/projects/projectAdminConfig';
 import { ageText, pretty, requestStats, submittedText } from '../../../utils/projectAdmin';
+import usePageCache from '../../../hooks/usePageCache';
+
+const NONE = []; // one empty list, so nothing recalculates for no reason
 
 const PER_PAGE = 10;
 const NO_ACCESS = 'You need the Software projects permission';
@@ -31,9 +34,7 @@ const ProjectRequestsManagementPage = () => {
   const { userRole, userPermissions } = useAuth();
   const canManage = isSuperAdmin(userRole) || canAccessFeature(userPermissions, userRole, 'projects');
 
-  const [requests, setRequests] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const { data: requests = NONE, setData: setRequests, loading, error, reload: load } = usePageCache('projectRequests', async () => (await projectRequestService.getAdminProjectRequests({ limit: 1000 })).requests || []);
   const [search, setSearch] = useState('');
   const [pkg, setPkg] = useState('all');
   const [status, setStatus] = useState('all');
@@ -41,20 +42,6 @@ const ProjectRequestsManagementPage = () => {
   const [review, setReview] = useState(null); // { request, decision }
   const [saving, setSaving] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await projectRequestService.getAdminProjectRequests({ limit: 1000 });
-      setRequests(response.requests || []);
-    } catch (err) {
-      setError(err);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { load(); }, [load]);
 
   const stats = useMemo(() => requestStats(requests), [requests]);
 

@@ -3,7 +3,7 @@
  * Centralized state management for the application
  */
 
-import { configureStore } from '@reduxjs/toolkit';
+import { combineReducers, configureStore } from '@reduxjs/toolkit';
 
 // Import all slices
 import authReducer from './slices/authSlice';
@@ -12,16 +12,27 @@ import coursesReducer from './slices/coursesSlice';
 import paymentsReducer from './slices/paymentsSlice';
 import usersReducer from './slices/usersSlice';
 import uiReducer from './slices/uiSlice';
+import pageCacheReducer, { personOf } from './slices/pageCacheSlice';
+
+const appReducer = combineReducers({
+  auth: authReducer,
+  settings: settingsReducer,
+  courses: coursesReducer,
+  payments: paymentsReducer,
+  users: usersReducer,
+  ui: uiReducer,
+  pageCache: pageCacheReducer
+});
+
+/** When another person signs in, or someone signs out, nothing the last person loaded stays behind (C-129). */
+export const rootReducer = (state, action) => {
+  const next = appReducer(state, action);
+  if (!state || personOf(state) === personOf(next)) return next;
+  return appReducer({ auth: next.auth, settings: next.settings, ui: next.ui }, { type: 'app/personChanged' });
+};
 
 export const store = configureStore({
-  reducer: {
-    auth: authReducer,
-    settings: settingsReducer,
-    courses: coursesReducer,
-    payments: paymentsReducer,
-    users: usersReducer,
-    ui: uiReducer
-  },
+  reducer: rootReducer,
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({
       serializableCheck: {

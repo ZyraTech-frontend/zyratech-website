@@ -4,7 +4,7 @@
  * Approve is only offered while an application isn't approved yet (no duplicates).
  * Five states: loading (delayed skeleton), empty, error (Try again), populated, offline (global banner).
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import {
   Building2, CalendarClock, Check, Eye, Globe, LayoutGrid, List, Mail, MapPin, Phone, RefreshCw, Sparkles, Trash2, User, X,
@@ -20,6 +20,9 @@ import {
 } from '../../../components/admin/ui/AdminKit';
 import { APPLICATION_STATUS, ORG_TYPES, TIMELINES, countryText } from '../../../components/admin/inbox/inboxConfig';
 import { timeAgo } from '../../../utils/activityLogView';
+import usePageCache from '../../../hooks/usePageCache';
+
+const NONE = []; // one empty list, so nothing recalculates for no reason
 
 const NO_ACCESS = 'You need the Partnerships permission';
 const when = (d) => (d ? new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
@@ -44,9 +47,7 @@ const PartnershipsManagementPage = () => {
   const { userPermissions, userRole } = useAuth();
   const canManage = userRole === 'super_admin' || (userPermissions?.includes('partnerships') ?? false);
 
-  const [apps, setApps] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const { data: apps = NONE, setData: setApps, loading, refreshing, error, reload: load } = usePageCache('partnerships', async () => (await partnersService.getAdminPartnerships({ limit: 100 })).data || []);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [view, setView] = useState('grid');
@@ -55,21 +56,6 @@ const PartnershipsManagementPage = () => {
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await partnersService.getAdminPartnerships({ limit: 100 });
-      setApps(response.data || []);
-    } catch (err) {
-      setError(err);
-      setApps([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { load(); }, [load]);
 
   const stats = useMemo(() => ({
     total: apps.length,
@@ -148,7 +134,7 @@ const PartnershipsManagementPage = () => {
       <PageHeader
         title="Partnership applications"
         subtitle="Organisations that applied to partner with Zyra. Approving adds them to the website's partners."
-        actions={<Button icon={RefreshCw} onClick={load} loading={loading}>Refresh</Button>}
+        actions={<Button icon={RefreshCw} onClick={load} loading={refreshing}>Refresh</Button>}
       />
 
       <div className="max-w-[1480px] space-y-5 pb-8">

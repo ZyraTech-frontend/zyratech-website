@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 const access = { can: () => true, canPath: () => true, isSuper: true };
-vi.mock('react-redux', () => ({ useSelector: (fn) => fn({ auth: { user: { firstName: 'Yaw' } } }) }));
+vi.mock('react-redux', async () => (await import('../../../test/reduxStub')).default(() => ({ auth: { user: { id: 'u1', firstName: 'Yaw' } } })));
 vi.mock('../../../hooks/useAdminAccess', () => ({ useAdminAccess: () => access }));
 vi.mock('../../../components/states/useDelayedLoading', () => ({ default: () => true, LOADING_DELAY_MS: 0, LOADING_MIN_MS: 0 }));
 
