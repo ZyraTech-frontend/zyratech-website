@@ -52,7 +52,7 @@ list: `API-REFERENCE.md`. All emails are sent **by the API**, never by the brows
 
 ## MSG — Contact and messages
 
-| FR-MSG-01 | Visitor sends the contact form; team alerted (`CONTACT_TEAM_EMAIL`) | `POST /contact` | ✅ |
+| FR-MSG-01 | Visitor sends the contact form; team alerted (`CONTACT_TEAM_EMAIL`); a message with the subject Partnership alerts the partnerships address (C-132) | `POST /contact` | ✅ |
 | --- | --- | --- | --- |
 | FR-MSG-02 | Admin lists inquiries; status `new` → `read` → `replied`; replies by email from the dashboard | `/admin/contact-inquiries…`, `POST …/:id/reply` (`messages`) | ✅ |
 | FR-MSG-03 | General messages inbox (read/unread, delete) | `POST /messages`, `/admin/messages` (`messages`) | ✅ |
