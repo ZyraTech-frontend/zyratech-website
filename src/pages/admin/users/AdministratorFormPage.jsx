@@ -43,7 +43,7 @@ const DEPARTMENTS = [
   { value: 'Media', label: 'Media', description: 'Content, blogs, gallery, partnerships' },
   { value: 'Software', label: 'Software', description: 'Projects, technical work, system settings' },
   { value: 'Training', label: 'Training', description: 'Training courses, student management' },
-  { value: 'CAO', label: 'CAO', description: 'Operations, HR, job management' }
+  { value: 'CAO', label: 'CAO', description: 'HR, payments, job management' }
 ];
 
 
@@ -52,7 +52,7 @@ const DEPARTMENT_PERMISSIONS_MAP = {
   'Media': ['content', 'blog_articles', 'gallery', 'partnerships'],
   'Software': ['projects', 'settings'],
   'Training': ['training_courses', 'enrollments'],
-  'CAO': ['jobs', 'job_applications', 'messages'] // Payments is given to one person at a time (C-137)
+  'CAO': ['jobs', 'job_applications', 'messages', 'transactions'] // HR handles payments until there is a finance manager (C-139)
 };
 
 

@@ -89,7 +89,7 @@ export const PERMISSION_CATALOG = [
 export const ROLE_PRESETS = [
   { id: 'media', label: 'Media', keys: ['content', 'blog_articles', 'gallery', 'partnerships'] },
   { id: 'training', label: 'Training', keys: ['training_courses', 'enrollments'] },
-  { id: 'cao', label: 'CAO', keys: ['jobs', 'job_applications', 'messages'] },
+  { id: 'cao', label: 'CAO', keys: ['jobs', 'job_applications', 'messages', 'transactions'] },
   { id: 'software', label: 'Software', keys: ['projects', 'settings'] },
 ];
 
