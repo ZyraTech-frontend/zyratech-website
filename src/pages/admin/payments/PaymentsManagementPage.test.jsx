@@ -50,4 +50,16 @@ describe('Payments list (C-075)', () => {
     await vi.waitFor(() => expect(pay.refundCalls).toEqual([['ZT-1', { reason: 'Course cancelled' }]]));
     expect(prompt).not.toHaveBeenCalled();
   });
+
+  it('opens the refunds to send from an alert, and says when there are none (C-141)', async () => {
+    pay.counts = { ...pay.counts, refund_due: 2 };
+    pay.list = [{ ...pay.list[0], refundDue: true }];
+    render(<MemoryRouter initialEntries={['/admin/payments']}><PaymentsManagementPage /></MemoryRouter>);
+    expect(await screen.findByText('2 refunds to send')).toBeTruthy();
+    expect(screen.getAllByText('Refund needed').length).toBeGreaterThan(1);
+    pay.list = [];
+    fireEvent.click(screen.getByRole('button', { name: 'Show them' }));
+    expect(await screen.findByText(/No refunds to send/)).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /Refund needed/ }).getAttribute('aria-selected')).toBe('true');
+  });
 });

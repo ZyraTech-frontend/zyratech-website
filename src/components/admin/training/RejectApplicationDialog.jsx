@@ -43,7 +43,7 @@ const RejectApplicationDialog = ({ isOpen, onClose, onConfirm, paymentInfo, appl
               <p className="mt-1">Paid {new Date(payment.paidAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} · {payment.reference}</p>
               <p className="mt-1">{canRefund
                 ? 'You can refund them now through Paystack, or later from Payments.'
-                : 'You need access to Payments to refund them. Ask a super admin or the payments team.'}</p>
+                : 'When you reject them, the payments team is told straight away so they can send the refund.'}</p>
             </div>
           </div>
         )}

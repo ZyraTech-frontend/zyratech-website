@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 
 import dashboardService from '../../../services/dashboardService';
+import paymentService from '../../../services/paymentService';
 import { useAdminAccess } from '../../../hooks/useAdminAccess';
 import { DelayedSkeleton, ErrorState, SkeletonBox } from '../../../components/states';
 import {
@@ -47,11 +48,12 @@ const AdminOverview = ({ user: propUser }) => {
 
 
   const { data: loaded, loading, refreshing, error, reload } = usePageCache(`dashboard:${isSuper ? 'all' : (access.permissions || []).join()}`, async () => {
-    const [data, analytics] = await Promise.all([
+    const [data, analytics, due] = await Promise.all([
       dashboardService.getDashboardData(access),
       seesMoney ? dashboardService.getAnalyticsDashboard() : Promise.resolve(null),
+      seesMoney ? paymentService.getTransactions({ status: 'refund_due', limit: 1 }).catch(() => null) : null,
     ]);
-    return { data, analytics };
+    return { data: { ...data, stats: { ...data?.stats, refundsDue: due?.data?.pagination?.total } }, analytics };
   });
   const { data = null, analytics = null } = loaded || {};
 

@@ -30,7 +30,7 @@ describe('Reject with a refund (C-103)', () => {
   it('without that access: says why, and rejects without a refund', async () => {
     const p = setup({ paymentInfo: paid, canRefund: false });
     expect(screen.queryByRole('button', { name: /^Refund/ })).toBeNull();
-    expect(screen.getByText(/need access to Payments/)).toBeTruthy();
+    expect(screen.getByText(/payments team is told straight away/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Reject without refund' }));
     await waitFor(() => expect(p.onConfirm).toHaveBeenCalledWith(false, 'Course is full'));
   });

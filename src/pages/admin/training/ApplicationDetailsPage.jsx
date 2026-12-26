@@ -499,7 +499,10 @@ const ApplicationDetailsPage = () => {
                                     </div>
                                     
                                     {/* Refund Button - Only show if rejected and payment not refunded */}
-                                    {application.status === 'rejected' && payment.status === 'completed' && (
+                                    {application.status === 'rejected' && payment.status === 'completed' && !canUseKey('transactions', { role: userRole, permissions: userPermissions }) && (
+                                        <p className="pt-3 border-t border-gray-200 text-sm text-gray-600">The payments team sends the refund. They can see it in their alerts.</p>
+                                    )}
+                                    {application.status === 'rejected' && payment.status === 'completed' && canUseKey('transactions', { role: userRole, permissions: userPermissions }) && (
                                         <div className="pt-3 border-t border-gray-200">
                                             <button
                                                 onClick={handleRefundPayment}

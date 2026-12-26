@@ -6,7 +6,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import {
-  ArrowLeft, BookOpen, Briefcase, Check, CheckCircle2, Clock, Copy, CreditCard, Mail, Receipt, RefreshCcw,
+  ArrowLeft, BookOpen, Briefcase, Check, CheckCircle2, Clock, Copy, CreditCard, Mail, Receipt, RefreshCcw, RotateCcw,
   SearchX, XCircle,
 } from 'lucide-react';
 import { addNotification } from '../../../store/slices/uiSlice';
@@ -15,6 +15,9 @@ import AdminLayout from '../../../components/admin/layout/AdminLayout';
 import { DelayedSkeleton, ErrorState, SkeletonDetail } from '../../../components/states';
 import ActivityPanel from '../../../components/admin/common/ActivityPanel';
 import { BRAND, Card, CardHeader } from '../../../components/admin/dashboard/overview/OverviewCards';
+import RefundDialog from '../../../components/admin/payments/RefundDialog';
+import { Button } from '../../../components/admin/ui/AdminKit';
+import { MONEY_CHANGED } from '../../../hooks/useMoneyAlerts';
 import { splitMoney } from '../../../utils/dashboardOverview';
 
 const STATUS = {
@@ -64,6 +67,8 @@ const PaymentDetailsPage = () => {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
   const [downloading, setDownloading] = useState(false);
+  const [askRefund, setAskRefund] = useState(false);
+  const [refunding, setRefunding] = useState(false);
 
   const load = async () => {
     setLoadError(null);
@@ -91,6 +96,22 @@ const PaymentDetailsPage = () => {
       dispatch(addNotification({ type: 'error', message: error.message || "Couldn't download the receipt" }));
     } finally {
       setDownloading(false);
+    }
+  };
+
+  const refund = async (reason) => {
+    setRefunding(true);
+    try {
+      const result = await paymentService.refundPayment(reference, { reason: reason || 'Refund requested by admin' });
+      dispatch(addNotification({ type: 'success', message: result.message || 'Refund sent. The customer has been told.' }));
+      setAskRefund(false);
+      window.dispatchEvent(new CustomEvent(MONEY_CHANGED));
+    } catch (error) {
+      setAskRefund(false);
+      dispatch(addNotification({ type: 'error', message: error.userMessage || "Couldn't refund the payment. Please try again.", duration: 8000 }));
+    } finally {
+      setRefunding(false);
+      load(); // shows the refund, or why it didn't go through
     }
   };
 
@@ -148,6 +169,7 @@ const PaymentDetailsPage = () => {
           {back}
           <div className="flex flex-wrap items-center gap-2">
             <CopyButton value={payment.reference} label="Copy payment reference" />
+            {payment.status === 'completed' && !payment.refundDue && <Button variant="danger" icon={RotateCcw} onClick={() => setAskRefund(true)}>Refund</Button>}
             {isPaid && <button
               type="button"
               onClick={downloadReceipt}
@@ -158,6 +180,17 @@ const PaymentDetailsPage = () => {
             </button>}
           </div>
         </div>
+
+        {(payment.refundDue || payment.refundProblem) && (
+          <section className="flex flex-col gap-4 rounded-3xl bg-red-50 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="font-medium text-red-800">{payment.refundDue ? 'Refund needed' : "The last refund didn't go through"}</p>
+              {payment.refundDue && <p className="mt-0.5 text-sm text-red-700">{name} was rejected{payment.rejectedAt ? ` on ${when(payment.rejectedAt)}` : ''} after paying. The money has not been returned yet.</p>}
+              {payment.refundProblem && <p className="mt-1 text-sm text-red-700">{payment.refundDue ? "The last refund didn't go through: " : 'Paystack said: '}{payment.refundProblem}</p>}
+            </div>
+            {payment.refundDue && <Button variant="danger" icon={RotateCcw} className="shrink-0" onClick={() => setAskRefund(true)}>Refund {money(payment.amount)}</Button>}
+          </section>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Left */}
@@ -297,6 +330,7 @@ const PaymentDetailsPage = () => {
         </div>
 
         <ActivityPanel entity="Payment" entityId={reference} />
+        {askRefund && <RefundDialog payment={payment} saving={refunding} onCancel={() => setAskRefund(false)} onConfirm={refund} />}
       </div>
     </AdminLayout>
   );
